@@ -179,6 +179,8 @@ export interface TiptapWysiwygEditorProps {
   placeholder?: string;
   className?: string;
   fontSize?: number;
+  fontFamily?: string;
+  lineHeight?: number;
   canvasWidth?: 'standard' | 'wide';
 }
 
@@ -250,7 +252,7 @@ const getInitialContent = (md: string): string => {
 
 export const TiptapWysiwygEditor = memo(
   forwardRef<TiptapWysiwygEditorRef, TiptapWysiwygEditorProps>(
-    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, onToast, placeholder, className, fontSize, canvasWidth = 'standard' }, ref) => {
+    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, onToast, placeholder, className, fontSize, fontFamily, lineHeight, canvasWidth = 'standard' }, ref) => {
       const { language } = useLanguage();
       const eventBus = useOptionalEditorEventBus();
       const eventBusRef = useRef(eventBus);
@@ -1248,7 +1250,12 @@ export const TiptapWysiwygEditor = memo(
       return (
         <div
           ref={containerRef}
-          style={{ background: 'var(--bg-editor)' }}
+          style={{
+            background: 'var(--bg-editor)',
+            ...(fontSize ? { '--editor-font-size': `${fontSize}px` } : {}),
+            ...(fontFamily ? { '--vibe-font-family': fontFamily } : {}),
+            ...(lineHeight ? { '--vibe-line-height': String(lineHeight) } : {}),
+          } as React.CSSProperties}
           className={`relative w-full h-full flex flex-col season-shell ${className || ''}`}
         >
           {/* Contextual Table Floating Helper (only shown when user cursor is inside a table) */}
@@ -1404,7 +1411,11 @@ export const TiptapWysiwygEditor = memo(
             <div
               spellCheck={false}
               className={`${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 min-h-full transition-[max-width] duration-200`}
-              style={{ fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)' }}
+              style={{
+                fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+                fontFamily: fontFamily || 'var(--vibe-font-family)',
+                lineHeight: lineHeight ?? 'var(--vibe-line-height, 1.7)',
+              }}
             >
               <EditorContent editor={editor} />
             </div>

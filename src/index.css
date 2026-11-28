@@ -527,10 +527,10 @@ body,
    ========================================================================== */
 .markdown-preview,
 .markdown-body {
-  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--vibe-font-family, 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 13px);
-  line-height: 1.7;
+  font-size: var(--editor-font-size, 16px);
+  line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
 }
@@ -677,10 +677,10 @@ body,
 .tiptap-prosemirror-body.ProseMirror {
   outline: none;
   min-height: 550px;
-  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--vibe-font-family, 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 13px);
-  line-height: 1.7;
+  font-size: var(--editor-font-size, 16px);
+  line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
 }
@@ -736,7 +736,7 @@ body,
 .tiptap-prosemirror-body.ProseMirror p {
   margin-top: 0;
   margin-bottom: 0.75rem;
-  line-height: 1.7;
+  line-height: var(--vibe-line-height, 1.7);
   color: var(--text-secondary, #E2E8F0);
 }
 
@@ -779,7 +779,7 @@ body,
 }
 
 .tiptap-prosemirror-body.ProseMirror li {
-  line-height: 1.7;
+  line-height: var(--vibe-line-height, 1.7);
   color: var(--text-secondary, #E2E8F0);
   margin-bottom: 0.2rem;
 }

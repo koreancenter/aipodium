@@ -59,6 +59,8 @@ export interface OptimizedEditorProps {
   editorTab: 'wysiwyg' | 'edit' | 'split' | 'preview';
   renderMarkdownToHtml: (md: string) => string;
   fontSize?: number;
+  fontFamily?: string;
+  lineHeight?: number;
   canvasWidth?: 'standard' | 'wide';
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
@@ -198,6 +200,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   editorTab,
   renderMarkdownToHtml,
   fontSize,
+  fontFamily,
+  lineHeight,
   canvasWidth = 'standard',
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
@@ -2295,6 +2299,8 @@ ${targetText}
         onToast={onToast}
         placeholder={placeholder}
         fontSize={fontSize}
+        fontFamily={fontFamily}
+        lineHeight={lineHeight}
         canvasWidth={canvasWidth}
       />
     );
@@ -2384,8 +2390,9 @@ ${targetText}
             style={{
               background: 'var(--bg-editor)',
               color: 'var(--text-main)',
-              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 12px)',
-              lineHeight: 1.65
+              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+              fontFamily: fontFamily || undefined,
+              lineHeight: lineHeight ?? 1.65
             }}
             className="w-full flex-1 font-mono px-3.5 pt-9 pb-12 resize-none border-none focus:outline-none leading-[1.65] selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] placeholder:opacity-40 whitespace-pre-wrap break-words [word-break:break-word] [overflow-wrap:anywhere] custom-scrollbar"
           />
@@ -2535,8 +2542,9 @@ ${targetText}
           style={{
             background: 'var(--bg-editor)',
             color: 'var(--text-main)',
-            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 12px)',
-            lineHeight: 1.65
+            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+            fontFamily: fontFamily || undefined,
+            lineHeight: lineHeight ?? 1.65
           }}
           className="w-full flex-1 font-mono resize-none border-none focus:outline-none leading-[1.65] selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] placeholder:opacity-40 whitespace-pre-wrap break-words [word-break:break-word] [overflow-wrap:anywhere] custom-scrollbar"
         />
