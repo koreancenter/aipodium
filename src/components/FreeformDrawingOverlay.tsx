@@ -11,7 +11,8 @@ import {
   X,
   Grid,
   Eye,
-  Check
+  Square,
+  Check,
 } from 'lucide-react';
 
 export interface FreeformDrawingOverlayProps {
@@ -21,16 +22,27 @@ export interface FreeformDrawingOverlayProps {
   onToast: (msg: string, type?: 'info' | 'success' | 'warn' | 'error') => void;
 }
 
-interface StrokePoint {
+export interface StrokePoint {
   x: number;
   y: number;
 }
 
-interface Stroke {
+export interface Stroke {
   tool: 'pen' | 'highlighter' | 'eraser';
   color: string;
   size: number;
   points: StrokePoint[];
+}
+
+export interface CroppedBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  width: number;
+  height: number;
+  offsetX: number;
+  offsetY: number;
 }
 
 const COLOR_PALETTE = [
@@ -43,10 +55,192 @@ const COLOR_PALETTE = [
 ];
 
 const SIZE_PRESETS = [
-  { id: 'thin', size: 2, label: '얇게' },
-  { id: 'medium', size: 4, label: '보통' },
-  { id: 'thick', size: 8, label: '두껍게' },
+  { id: 'thin', size: 2, dotPx: 4, label: '얇게' },
+  { id: 'medium', size: 4, dotPx: 7, label: '보통' },
+  { id: 'thick', size: 8, dotPx: 11, label: '두껍게' },
 ];
+
+/**
+ * Computes a tight bounding box across all visible pen and highlighter strokes
+ * (accounting for stroke thickness) with uniform padding.
+ */
+export function computeStrokesBoundingBox(
+  strokes: Stroke[],
+  padding = 20
+): CroppedBounds | null {
+  const visibleStrokes = strokes.filter(
+    (s): s is Stroke =>
+      Boolean(
+        s &&
+          (s.tool === 'pen' || s.tool === 'highlighter') &&
+          s.points &&
+          s.points.length > 0
+      )
+  );
+
+  if (visibleStrokes.length === 0) {
+    return null;
+  }
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const stroke of visibleStrokes) {
+    const lineWidth = stroke.tool === 'highlighter' ? stroke.size * 4 : stroke.size;
+    const radius = Math.max(1, lineWidth / 2);
+
+    for (const pt of stroke.points) {
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) continue;
+      if (pt.x - radius < minX) minX = pt.x - radius;
+      if (pt.y - radius < minY) minY = pt.y - radius;
+      if (pt.x + radius > maxX) maxX = pt.x + radius;
+      if (pt.y + radius > maxY) maxY = pt.y + radius;
+    }
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+    return null;
+  }
+
+  const width = Math.max(1, Math.ceil(maxX - minX + padding * 2));
+  const height = Math.max(1, Math.ceil(maxY - minY + padding * 2));
+
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    width,
+    height,
+    offsetX: -minX + padding,
+    offsetY: -minY + padding,
+  };
+}
+
+function replayStrokesToContext(
+  ctx: CanvasRenderingContext2D,
+  strokes: Stroke[],
+  offsetX = 0,
+  offsetY = 0
+) {
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+
+  for (const stroke of strokes) {
+    if (!stroke || !stroke.points || stroke.points.length === 0) continue;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (stroke.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = stroke.size * 5;
+    } else if (stroke.tool === 'highlighter') {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = stroke.size * 4;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = stroke.size;
+    }
+
+    const points = stroke.points;
+    if (points.length === 1) {
+      const pt = points[0];
+      if (pt) {
+        const radius =
+          stroke.tool === 'eraser'
+            ? (stroke.size * 5) / 2
+            : stroke.tool === 'highlighter'
+            ? (stroke.size * 4) / 2
+            : stroke.size / 2;
+        ctx.fillStyle = stroke.tool === 'eraser' ? '#000' : stroke.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      const startPt = points[0];
+      if (startPt) {
+        ctx.beginPath();
+        ctx.moveTo(startPt.x, startPt.y);
+
+        for (let i = 1; i < points.length; i++) {
+          const prev = points[i - 1];
+          const curr = points[i];
+          if (!prev || !curr) continue;
+          const midX = (prev.x + curr.x) / 2;
+          const midY = (prev.y + curr.y) / 2;
+          ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+        }
+        const lastPt = points[points.length - 1];
+        if (lastPt) {
+          ctx.lineTo(lastPt.x, lastPt.y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function paintCanvasBackground(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  bgMode: 'transparent' | 'grid' | 'dark',
+  behindExisting = false
+) {
+  if (bgMode === 'transparent') return;
+
+  ctx.save();
+  if (behindExisting) {
+    ctx.globalCompositeOperation = 'destination-over';
+  }
+
+  if (bgMode === 'dark') {
+    ctx.fillStyle = 'rgba(12, 12, 14, 0.88)';
+    ctx.fillRect(0, 0, width, height);
+  } else if (bgMode === 'grid') {
+    if (behindExisting) {
+      // Paint grid dots first under strokes, then base fill behind dots
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      const gridSize = 24;
+      for (let x = gridSize; x < width; x += gridSize) {
+        for (let y = gridSize; y < height; y += gridSize) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = 'rgba(12, 12, 14, 0.45)';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      ctx.fillStyle = 'rgba(12, 12, 14, 0.45)';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      const gridSize = 24;
+      for (let x = gridSize; x < width; x += gridSize) {
+        for (let y = gridSize; y < height; y += gridSize) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  ctx.restore();
+}
 
 export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
   isOpen,
@@ -81,90 +275,12 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
 
-    // Reset and clear
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Background Mode rendering
-    if (bgMode === 'dark') {
-      ctx.fillStyle = 'rgba(12, 12, 14, 0.88)';
-      ctx.fillRect(0, 0, rect.width, rect.height);
-    } else if (bgMode === 'grid') {
-      ctx.fillStyle = 'rgba(12, 12, 14, 0.45)';
-      ctx.fillRect(0, 0, rect.width, rect.height);
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
-      const gridSize = 24;
-      for (let x = gridSize; x < rect.width; x += gridSize) {
-        for (let y = gridSize; y < rect.height; y += gridSize) {
-          ctx.beginPath();
-          ctx.arc(x, y, 1, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    // Replay all strokes
-    for (const stroke of strokes) {
-      if (!stroke || !stroke.points || stroke.points.length === 0) continue;
-
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (stroke.tool === 'eraser') {
-        ctx.globalCompositeOperation = 'destination-out';
-        ctx.lineWidth = stroke.size * 5;
-      } else if (stroke.tool === 'highlighter') {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 0.35;
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = stroke.size * 4;
-      } else {
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = stroke.size;
-      }
-
-      const points = stroke.points;
-      if (!points || points.length === 0) {
-        ctx.restore();
-        continue;
-      }
-
-      if (points.length === 1) {
-        const pt = points[0];
-        if (pt) {
-          ctx.fillStyle = stroke.tool === 'eraser' ? '#000' : stroke.color;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, stroke.size / 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else {
-        const startPt = points[0];
-        if (startPt) {
-          ctx.beginPath();
-          ctx.moveTo(startPt.x, startPt.y);
-
-          for (let i = 1; i < points.length; i++) {
-            const prev = points[i - 1];
-            const curr = points[i];
-            if (!prev || !curr) continue;
-            const midX = (prev.x + curr.x) / 2;
-            const midY = (prev.y + curr.y) / 2;
-            ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
-          }
-          const lastPt = points[points.length - 1];
-          if (lastPt) {
-            ctx.lineTo(lastPt.x, lastPt.y);
-          }
-          ctx.stroke();
-        }
-      }
-
-      ctx.restore();
-    }
+    replayStrokesToContext(ctx, strokes, 0, 0);
+    paintCanvasBackground(ctx, rect.width, rect.height, bgMode, true);
 
     ctx.restore();
   }, [strokes, bgMode]);
@@ -319,7 +435,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
 
     if (finishedStroke && finishedStroke.points && finishedStroke.points.length > 0) {
       setStrokes((prev) => [...prev.filter((s): s is Stroke => Boolean(s && s.points)), finishedStroke]);
-      setRedoStack([]); // Clear redo stack on new action
+      setRedoStack([]);
     }
   };
 
@@ -350,17 +466,36 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
     onToast('전체 메모가 지워졌습니다.');
   };
 
-  // Download drawn canvas as PNG image file
+  // Export tight bounding-box auto-cropped PNG data URL around all visible strokes
+  const exportCroppedDrawingDataUrl = useCallback((): string | null => {
+    const bounds = computeStrokesBoundingBox(strokes, 20);
+    if (!bounds) return null;
+
+    const dpr = window.devicePixelRatio || 1;
+    const offscreen = document.createElement('canvas');
+    offscreen.width = Math.max(1, Math.round(bounds.width * dpr));
+    offscreen.height = Math.max(1, Math.round(bounds.height * dpr));
+
+    const ctx = offscreen.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    replayStrokesToContext(ctx, strokes, bounds.offsetX, bounds.offsetY);
+    paintCanvasBackground(ctx, bounds.width, bounds.height, bgMode, true);
+    ctx.restore();
+
+    return offscreen.toDataURL('image/png');
+  }, [strokes, bgMode]);
+
+  // Download tightly cropped canvas as PNG image file
   const handleDownloadImage = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const activeStrokes = strokes.filter((s) => s && s.points && s.points.length > 0);
-    if (activeStrokes.length === 0) {
+    const dataUrl = exportCroppedDrawingDataUrl();
+    if (!dataUrl) {
       onToast('저장할 메모나 그림이 없습니다.', 'warn');
       return;
     }
 
-    const dataUrl = canvas.toDataURL('image/png');
     const link = document.createElement('a');
     link.download = `자유_형식_메모_${Date.now()}.png`;
     link.href = dataUrl;
@@ -370,24 +505,26 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
     onToast('✓ 메모 이미지가 다운로드되었습니다.', 'success');
   };
 
-  // Insert drawn canvas directly into current editor document
+  // Insert tightly cropped drawing directly into current editor document and close overlay
   const handleInsertToEditor = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const activeStrokes = strokes.filter((s) => s && s.points && s.points.length > 0);
-    if (activeStrokes.length === 0) {
+    const dataUrl = exportCroppedDrawingDataUrl();
+    if (!dataUrl) {
       onToast('삽입할 메모나 그림이 없습니다.', 'warn');
       return;
     }
 
-    const dataUrl = canvas.toDataURL('image/png');
     if (onInsertImageToEditor) {
       onInsertImageToEditor(dataUrl);
       onToast('✓ 자유 형식 메모 다이어그램이 문서에 삽입되었습니다.', 'success');
+      onClose();
     }
   };
 
   if (!isOpen) return null;
+
+  const hasVisibleStrokes = strokes.some(
+    (s) => s && (s.tool === 'pen' || s.tool === 'highlighter') && s.points && s.points.length > 0
+  );
 
   return (
     <div
@@ -395,23 +532,20 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
       id="freeform-drawing-overlay"
       className="absolute inset-0 z-30 flex flex-col pointer-events-auto select-none overflow-hidden"
     >
-      {/* Floating Slim Cool-Slate Header Toolbar */}
-      <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-lg px-2.5 py-1.5 flex items-center gap-2 max-w-[95%] overflow-x-auto scrollbar-none transition-all animate-in fade-in slide-in-from-top-2 duration-150">
-        {/* Title & Drag indicator */}
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-main)] pr-1.5 border-r border-white/[0.07] shrink-0">
-          <PenTool className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-          <span className="whitespace-nowrap">자유 형식 메모</span>
-        </div>
-
+      {/* Streamlined Compact Floating Drawing Toolbar */}
+      <div
+        id="freeform-drawing-toolbar"
+        className="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl px-2 py-1 flex flex-wrap items-center justify-center gap-1.5 max-w-[calc(100%-16px)] transition-all animate-in fade-in slide-in-from-top-2 duration-150"
+      >
         {/* Tools: Pen, Highlighter, Eraser */}
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={() => setTool('pen')}
-            className={`p-1.5 rounded transition flex items-center justify-center cursor-pointer ${
+            className={`w-7 h-7 rounded-lg transition flex items-center justify-center cursor-pointer ${
               tool === 'pen'
-                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 shadow-xs font-medium'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] border border-transparent'
+                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
             title="펜"
             aria-label="펜"
@@ -421,10 +555,10 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
           <button
             type="button"
             onClick={() => setTool('highlighter')}
-            className={`p-1.5 rounded transition flex items-center justify-center cursor-pointer ${
+            className={`w-7 h-7 rounded-lg transition flex items-center justify-center cursor-pointer ${
               tool === 'highlighter'
-                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 shadow-xs font-medium'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] border border-transparent'
+                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
             title="형광펜"
             aria-label="형광펜"
@@ -434,10 +568,10 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
           <button
             type="button"
             onClick={() => setTool('eraser')}
-            className={`p-1.5 rounded transition flex items-center justify-center cursor-pointer ${
+            className={`w-7 h-7 rounded-lg transition flex items-center justify-center cursor-pointer ${
               tool === 'eraser'
-                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border border-[var(--accent-primary)]/30 shadow-xs font-medium'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] border border-transparent'
+                ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
             title="지우개"
             aria-label="지우개"
@@ -446,7 +580,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
           </button>
         </div>
 
-        {/* Color Palette (disabled in eraser mode) */}
+        {/* Color Palette */}
         <div
           className={`flex items-center gap-1 px-1.5 border-l border-r border-white/[0.07] shrink-0 transition-opacity ${
             tool === 'eraser' ? 'opacity-30 pointer-events-none' : ''
@@ -457,73 +591,76 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
               key={c.id}
               type="button"
               onClick={() => setColor(c.value)}
-              className={`w-4 h-4 rounded-full transition-transform cursor-pointer relative flex items-center justify-center ${
-                color === c.value ? 'scale-125 ring-1.5 ring-offset-1 ring-offset-[var(--bg-elevated)] ring-white' : 'hover:scale-110'
+              className={`w-3.5 h-3.5 rounded-full transition-transform cursor-pointer relative flex items-center justify-center ${
+                color === c.value
+                  ? 'scale-120 ring-1.5 ring-offset-1 ring-offset-[var(--bg-elevated)] ring-white'
+                  : 'hover:scale-110'
               }`}
               style={{ backgroundColor: c.value }}
               title={c.label}
               aria-label={c.label}
             >
-              {color === c.value && <Check className="w-2.5 h-2.5 text-black stroke-[3]" />}
+              {color === c.value && <Check className="w-2 h-2 text-black stroke-[3]" />}
             </button>
           ))}
         </div>
 
-        {/* Stroke Size Presets */}
-        <div className="flex items-center gap-1 pr-1.5 border-r border-white/[0.07] shrink-0">
-          {SIZE_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setSize(p.size)}
-              className={`px-1.5 py-0.5 rounded text-[0.6875rem] transition cursor-pointer font-sans ${
-                size === p.size
-                  ? 'bg-white/[0.08] text-[var(--accent-primary)] border border-[var(--accent-primary)]/50 font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-              title={p.label}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Background Overlay Mode Toggle */}
+        {/* Stroke Size Presets (Compact Circular Dot Buttons) */}
         <div className="flex items-center gap-0.5 pr-1.5 border-r border-white/[0.07] shrink-0">
+          {SIZE_PRESETS.map((p) => {
+            const isSelected = size === p.size;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setSize(p.size)}
+                className={`w-6 h-6 rounded-md transition cursor-pointer flex items-center justify-center ${
+                  isSelected
+                    ? 'bg-white/[0.09] text-[var(--text-main)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title={p.label}
+                aria-label={p.label}
+              >
+                <span
+                  className={`rounded-full block transition-colors ${
+                    isSelected ? 'bg-[var(--text-main)]' : 'bg-current'
+                  }`}
+                  style={{ width: `${p.dotPx}px`, height: `${p.dotPx}px` }}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Background Overlay Mode Toggle (Compact Icon Button) */}
+        <div className="flex items-center pr-1.5 border-r border-white/[0.07] shrink-0">
           <button
             type="button"
             onClick={() =>
               setBgMode((prev) => (prev === 'transparent' ? 'grid' : prev === 'grid' ? 'dark' : 'transparent'))
             }
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-white/[0.07] hover:border-white/[0.14] text-[0.6875rem] transition cursor-pointer"
-            title="캔버스 배경 모드 전환"
+            className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
+            title="캔버스 배경 전환"
+            aria-label="캔버스 배경 전환"
           >
             {bgMode === 'transparent' ? (
-              <>
-                <Eye className="w-3 h-3 text-[var(--accent-primary)]" />
-                <span>투명</span>
-              </>
+              <Eye className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             ) : bgMode === 'grid' ? (
-              <>
-                <Grid className="w-3 h-3 text-[var(--accent-primary)]" />
-                <span>모눈</span>
-              </>
+              <Grid className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             ) : (
-              <>
-                <div className="w-2.5 h-2.5 rounded-xs bg-[var(--text-muted)]" />
-                <span>칠판</span>
-              </>
+              <Square className="w-3.5 h-3.5 text-[var(--accent-primary)] fill-current" />
             )}
           </button>
         </div>
 
-        {/* Undo & Redo */}
+        {/* Undo, Redo, Clear */}
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={handleUndo}
             disabled={strokes.length === 0}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
             title="실행 취소"
             aria-label="실행 취소"
           >
@@ -533,7 +670,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             type="button"
             onClick={handleRedo}
             disabled={redoStack.length === 0}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
             title="다시 실행"
             aria-label="다시 실행"
           >
@@ -543,7 +680,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             type="button"
             onClick={handleClear}
             disabled={strokes.length === 0}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-rose-400 hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
             title="모두 지우기"
             aria-label="모두 지우기"
           >
@@ -551,37 +688,36 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
           </button>
         </div>
 
-        {/* Document Insertion & Image Download */}
+        {/* Document Insertion, Save, & Close */}
         <div className="flex items-center gap-1 pl-1.5 border-l border-white/[0.07] shrink-0">
           {onInsertImageToEditor && (
             <button
               type="button"
               onClick={handleInsertToEditor}
-              disabled={strokes.length === 0}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.6875rem] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer shadow-xs"
+              disabled={!hasVisibleStrokes}
+              className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[11px] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer whitespace-nowrap"
               title="에디터 문서에 그림 삽입"
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>문서에 삽입</span>
+              <span>삽입</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleDownloadImage}
-            disabled={strokes.length === 0}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+            disabled={!hasVisibleStrokes}
+            className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
             title="이미지 저장"
             aria-label="이미지 저장"
           >
             <Download className="w-3.5 h-3.5" />
           </button>
 
-          {/* Close Overlay */}
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer ml-0.5"
+            className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer flex items-center justify-center"
             title="닫기"
             aria-label="닫기"
           >

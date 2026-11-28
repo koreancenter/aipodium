@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo, forwardRef, useImperativeHandle, memo } from 'react';
+import { Node, mergeAttributes } from '@tiptap/core';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Table } from '@tiptap/extension-table';
@@ -174,11 +175,65 @@ export interface TiptapWysiwygEditorProps {
     endOffset?: number;
   }) => void;
   isAiLoading?: boolean;
+  onToast?: (message: string, type?: 'info' | 'warn' | 'error' | 'success') => void;
   placeholder?: string;
   className?: string;
   fontSize?: number;
   canvasWidth?: 'standard' | 'wide';
 }
+
+const TiptapImageNode = Node.create({
+  name: 'image',
+  inline: false,
+  group: 'block',
+  draggable: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      alt: { default: null },
+      title: { default: null },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'img[src]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'img',
+      mergeAttributes(HTMLAttributes, {
+        class:
+          'max-w-full rounded-lg border border-white/[0.08] my-3 bg-white/[0.02] block object-contain max-h-[420px]',
+      }),
+    ];
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          const alt = state.esc(node.attrs.alt || '');
+          const src = String(node.attrs.src || '').replace(/[\(\)]/g, '\\$&');
+          const title = node.attrs.title
+            ? ` "${String(node.attrs.title).replace(/"/g, '\\"')}"`
+            : '';
+          state.write(`![${alt}](${src}${title})`);
+          state.closeBlock(node);
+        },
+        parse: {},
+      },
+    };
+  },
+});
+
+const renderMarkdownForTiptapHtml = (md: string): string => {
+  const rawHtml = renderMarkdownToHtml(md);
+  return rawHtml
+    .replace(/^<div class="markdown-body[^"]*">([\s\S]*)<\/div>$/i, '$1')
+    .replace(
+      /<figure\b[^>]*>\s*(<img\b[^>]*>)\s*(?:<figcaption\b[^>]*>[\s\S]*?<\/figcaption>)?\s*<\/figure>/gi,
+      '$1'
+    )
+    .replace(/<p\b[^>]*>\s*<\/p>/gi, '');
+};
 
 const getInitialContent = (md: string): string => {
   if (!md || !md.trim()) return '';
@@ -190,12 +245,12 @@ const getInitialContent = (md: string): string => {
   ) {
     return sanitizeHtml(trimmed);
   }
-  return renderMarkdownToHtml(trimmed);
+  return renderMarkdownForTiptapHtml(trimmed);
 };
 
 export const TiptapWysiwygEditor = memo(
   forwardRef<TiptapWysiwygEditorRef, TiptapWysiwygEditorProps>(
-    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, placeholder, className, fontSize, canvasWidth = 'standard' }, ref) => {
+    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, onToast, placeholder, className, fontSize, canvasWidth = 'standard' }, ref) => {
       const { language } = useLanguage();
       const eventBus = useOptionalEditorEventBus();
       const eventBusRef = useRef(eventBus);
@@ -535,6 +590,7 @@ export const TiptapWysiwygEditor = memo(
             placeholder: () => placeholder || ttRef.current.placeholder,
             emptyEditorClass: 'is-editor-empty'
           }),
+          TiptapImageNode,
           Markdown.configure({
             html: true,
             tightLists: true,
@@ -549,7 +605,8 @@ export const TiptapWysiwygEditor = memo(
         content: getInitialContent(value),
         editorProps: {
           attributes: {
-            class: 'tiptap-prosemirror-body focus:outline-none min-h-[500px] leading-relaxed text-xs'
+            class: 'tiptap-prosemirror-body focus:outline-none min-h-[500px] leading-relaxed text-xs',
+            spellcheck: 'false'
           },
           transformPastedHTML: (html) => sanitizeHtml(html),
           handleKeyDown: (_view, event) => {
@@ -796,8 +853,8 @@ export const TiptapWysiwygEditor = memo(
             const trimmed = markdownText.trim();
             if (!trimmed) return '';
 
-            // 마크다운 본문을 리치 텍스트 HTML로 변환
-            const htmlBody = renderMarkdownToHtml(trimmed);
+            // 마크다운 본문을 리치 텍스트 HTML로 변환 (이미지 figure 래퍼 제거)
+            const htmlBody = renderMarkdownForTiptapHtml(trimmed);
             const isDocEmpty = editor.isEmpty;
             const headerHtml = metadataTitle
               ? `${isDocEmpty ? '' : '<hr />'}<blockquote><p><strong>${metadataTitle}</strong></p></blockquote>`
@@ -1262,6 +1319,7 @@ export const TiptapWysiwygEditor = memo(
               onApplyFormat={handleBubbleApplyFormat}
               onClose={handleCloseBubble}
               onAiEditText={handleBubbleAiEdit}
+              onToast={onToast}
               isAiLoading={isAiLoading || isLocalAiLoading}
               activeMarks={{
                 bold: editor.isActive('bold'),
@@ -1344,6 +1402,7 @@ export const TiptapWysiwygEditor = memo(
             className="flex-1 w-full overflow-y-auto custom-scrollbar"
           >
             <div
+              spellCheck={false}
               className={`${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 min-h-full transition-[max-width] duration-200`}
               style={{ fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)' }}
             >

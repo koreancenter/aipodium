@@ -23,6 +23,8 @@ import {
   Minus,
   Sparkles,
   MoveHorizontal,
+  PenLine,
+  Code2,
   PenTool,
   Maximize2,
   Minimize2
@@ -615,19 +617,21 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     handleCursorActivity();
   }, [value, handleCursorActivity]);
 
-  // Handle drawing insertion directly into editor markdown
+  // Handle drawing insertion directly into editor (WYSIWYG or Markdown)
   const handleInsertDrawing = useCallback(
     (dataUrl: string) => {
       const imageMd = `\n\n![${et.sketchNote}](${dataUrl})\n\n`;
-      onChange(value ? `${value}${imageMd}` : imageMd);
-      if (onToast) {
-        onToast(et.sketchInserted, 'success');
+      if (internalMode === 'wysiwyg' && internalTiptapRef.current) {
+        internalTiptapRef.current.insertFormattedMarkdown(imageMd);
+      } else {
+        onChange(value ? `${value}${imageMd}` : imageMd);
       }
       if (onCloseDrawing) {
         onCloseDrawing();
       }
+      setInternalDrawingOpen(false);
     },
-    [value, onChange, onToast, onCloseDrawing, et]
+    [internalMode, value, onChange, onCloseDrawing, et]
   );
 
   // Global Ctrl+S handler when inside editor
@@ -644,6 +648,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   return (
     <div
       ref={editorContainerRef}
+      spellCheck={false}
       className={`${
         activeFullscreen
           ? 'fixed inset-0 z-50 bg-[var(--bg-editor)] season-shell flex flex-col'
@@ -918,37 +923,42 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
-          {/* View Mode Switcher: Subtle segmented toggle */}
+          {/* View Mode Switcher: Compact icon-only segmented control */}
           <div
+            id="editor-mode-switcher"
             role="group"
             aria-label="편집 모드 전환"
-            className="flex items-center p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.07] shrink-0"
+            className="bg-white/[0.03] border border-white/[0.07] rounded-lg p-0.5 flex items-center gap-0.5 shrink-0"
           >
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('wysiwyg')}
-              className={`h-5 px-2 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'wysiwyg'
-                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
-              title={et.wysiwyg}
+              title="Vibe 편집 (WYSIWYG)"
+              aria-label="Vibe 편집 (WYSIWYG)"
+              aria-pressed={internalMode === 'wysiwyg'}
             >
-              Vibe 편집
+              <PenLine className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('markdown')}
-              className={`h-5 px-2 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'markdown' || internalMode === 'edit'
-                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
-              title={et.markdown}
+              title="마크다운 소스"
+              aria-label="마크다운 소스"
+              aria-pressed={internalMode === 'markdown' || internalMode === 'edit'}
             >
-              마크다운 소스
+              <Code2 className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -1011,6 +1021,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         renderMarkdownToHtml={renderMarkdownToHtml}
         fontSize={fontSize}
         canvasWidth={canvasWidth}
+        onToast={onToast}
         activeProvider={activeProvider}
         localEndpoint={localEndpoint}
         selectedModel={selectedModel}

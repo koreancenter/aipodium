@@ -63,7 +63,7 @@ test('2. TextFloatingBubbleMenu removes redundant block buttons and keeps only 3
   assert.match(bubbleContent, /border-r border-white\/\[0\.08\]/);
 });
 
-test('3. TextFloatingBubbleMenu implements context-aware AI controls, Alt+V inline instruction input, and Review State bar', () => {
+test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verbs, Alt+V icon trigger, toast errors, and Review State bar', () => {
   const bubbleContent = readWorkspaceFile('src/components/TextFloatingBubbleMenu.tsx');
 
   // Matte obsidian surface
@@ -72,18 +72,25 @@ test('3. TextFloatingBubbleMenu implements context-aware AI controls, Alt+V inli
   );
   assert.ok(bubbleContent.includes('shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)]'));
 
-  // Smart context labels
-  assert.ok(bubbleContent.includes('한국어 번역'));
-  assert.ok(bubbleContent.includes('표로 변환'));
-  assert.ok(bubbleContent.includes('간결하게'));
-  assert.ok(bubbleContent.includes('풍부하게'));
-  assert.ok(bubbleContent.includes('영문 번역'));
+  // Borderless buttons & crisp 1-word verbs with 13px muted icons
+  assert.ok(bubbleContent.includes('border border-transparent hover:bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg h-7 px-2 text-xs font-medium transition-colors'));
+  assert.ok(bubbleContent.includes('w-[13px] h-[13px]'));
+  assert.ok(bubbleContent.includes('bt.quickRefine'));
+  assert.ok(bubbleContent.includes('<span>축약</span>'));
+  assert.ok(bubbleContent.includes('<span>확장</span>'));
+  assert.ok(bubbleContent.includes('bt.quickTranslate'));
+  assert.ok(bubbleContent.includes('<span>표 변환</span>'));
 
-  // Inline Direct AI Instruction Input (Alt + V)
-  assert.ok(bubbleContent.includes('직접 지시...'));
+  // Inline Direct AI Instruction Input collapsed by default + compact icon toggle (Alt + V)
+  assert.ok(bubbleContent.includes('MessageSquarePlus'));
+  assert.ok(bubbleContent.includes('title="AI에게 직접 지시 (Alt+V)"'));
   assert.ok(bubbleContent.includes('id="text-bubble-direct-prompt-input"'));
   assert.ok(bubbleContent.includes('w-[260px]'));
   assert.match(bubbleContent, /e\.altKey\s*&&/);
+
+  // Compact engine-missing notice uses onToast instead of inline red banner
+  assert.match(bubbleContent, /onToast\?\.\(/);
+  assert.doesNotMatch(bubbleContent, /setAiError|text-rose-400/);
 
   // Post-Rewrite Instant Action Bar (완료 / 다시 생성 / 원문 복구)
   assert.ok(bubbleContent.includes('id="text-bubble-review-bar"'));

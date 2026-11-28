@@ -38,6 +38,8 @@ export const SANITIZER_ALLOWED_TAGS: string[] = [
   'div',
   // Media & Extended Inline
   'img',
+  'figure',
+  'figcaption',
   'del',
   'ins',
   'mark',

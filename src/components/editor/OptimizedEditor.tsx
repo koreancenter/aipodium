@@ -65,6 +65,7 @@ export interface OptimizedEditorProps {
   selectedModel?: string;
   cloudApiKey?: string;
   apiKeys?: Record<string, string>;
+  onToast?: (message: string, type?: 'info' | 'warn' | 'error' | 'success') => void;
 }
 
 interface SlashCommandBase {
@@ -202,7 +203,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
   cloudApiKey: propCloudApiKey,
-  apiKeys: propApiKeys
+  apiKeys: propApiKeys,
+  onToast
 }) => {
   const [localValue, setLocalValue] = useState(value);
   const internalRef = useRef<HTMLTextAreaElement>(null);
@@ -2290,6 +2292,7 @@ ${targetText}
           });
         }}
         isAiLoading={isAiTextLoading}
+        onToast={onToast}
         placeholder={placeholder}
         fontSize={fontSize}
         canvasWidth={canvasWidth}
@@ -2419,6 +2422,7 @@ ${targetText}
               onCleanText={handleCleanText}
               onClose={handleCloseTextBubble}
               onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
+              onToast={onToast}
               isAiLoading={isAiTextLoading}
             />
           )}
@@ -2569,6 +2573,7 @@ ${targetText}
             onCleanText={handleCleanText}
             onClose={handleCloseTextBubble}
             onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
+            onToast={onToast}
             isAiLoading={isAiTextLoading}
           />
         )}
