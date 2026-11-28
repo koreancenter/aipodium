@@ -228,6 +228,23 @@ export const TiptapWysiwygEditor = memo(
       const [bubblePos, setBubblePos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
       const [isBubbleVisible, setIsBubbleVisible] = useState(false);
       const [isLocalAiLoading, setIsLocalAiLoading] = useState(false);
+      const [reviewState, setReviewState] = useState<{
+        originalText: string;
+        rewrittenText: string;
+        lastPrompt: string;
+        from: number;
+        to: number;
+        originalSlice: any;
+      } | null>(null);
+      const reviewStateRef = useRef<{
+        originalText: string;
+        rewrittenText: string;
+        lastPrompt: string;
+        from: number;
+        to: number;
+        originalSlice: any;
+      } | null>(null);
+      reviewStateRef.current = reviewState;
       const isLoadingRef = useRef(false);
       isLoadingRef.current = Boolean(isAiLoading || isLocalAiLoading);
 
@@ -393,12 +410,44 @@ export const TiptapWysiwygEditor = memo(
         []
       );
 
+      const computeBubbleCoords = useCallback((currentEditor: any, from: number, to: number) => {
+        const containerEl = containerRef.current;
+        if (!containerEl || !currentEditor?.view) return null;
+        try {
+          const containerRect = containerEl.getBoundingClientRect();
+          const docSize = currentEditor.state.doc.content.size;
+          const safeFrom = Math.max(0, Math.min(from, docSize));
+          const safeTo = Math.max(safeFrom, Math.min(to, docSize));
+          const startCoords = currentEditor.view.coordsAtPos(safeFrom);
+          const endCoords = currentEditor.view.coordsAtPos(safeTo);
+          const rawTop = startCoords.top - containerRect.top - 44;
+          const top = rawTop < 6 ? Math.max(6, endCoords.bottom - containerRect.top + 8) : rawTop;
+          const midX = (startCoords.left + endCoords.right) / 2 - containerRect.left;
+          const left = Math.max(8, midX - 250);
+          return { top, left };
+        } catch {
+          return null;
+        }
+      }, []);
+
       const updateSelectionContext = useCallback((currentEditor: any) => {
         if (!currentEditor) return;
         const { from, to, empty } = currentEditor.state.selection;
         const text = empty ? '' : currentEditor.state.doc.textBetween(from, to, '\n');
 
         if (empty || !text.trim()) {
+          if (reviewStateRef.current) {
+            const coords = computeBubbleCoords(
+              currentEditor,
+              reviewStateRef.current.from,
+              reviewStateRef.current.to
+            );
+            if (coords) {
+              setBubblePos(coords);
+            }
+            setIsBubbleVisible(true);
+            return;
+          }
           setIsBubbleVisible(false);
           setHasSelection(false);
           setSelectedText('');
@@ -407,6 +456,11 @@ export const TiptapWysiwygEditor = memo(
             onSelectionChangeRef.current?.(null);
           }
           return;
+        }
+
+        if (!isInternalUpdateRef.current && reviewStateRef.current) {
+          reviewStateRef.current = null;
+          setReviewState(null);
         }
 
         const blockType = detectTiptapBlockType(currentEditor, from, to);
@@ -432,23 +486,14 @@ export const TiptapWysiwygEditor = memo(
         isDismissedRef.current = false;
         lastDismissedRangeRef.current = null;
 
-        const containerEl = containerRef.current;
-        if (containerEl && currentEditor.view) {
-          try {
-            const containerRect = containerEl.getBoundingClientRect();
-            const startCoords = currentEditor.view.coordsAtPos(from);
-            const endCoords = currentEditor.view.coordsAtPos(to);
-            const rawTop = startCoords.top - containerRect.top - 44;
-            const top = rawTop < 6 ? Math.max(6, endCoords.bottom - containerRect.top + 8) : rawTop;
-            const midX = (startCoords.left + endCoords.right) / 2 - containerRect.left;
-            const left = Math.max(8, midX - 250);
-            setBubblePos({ top, left });
-            setIsBubbleVisible(true);
-          } catch {
-            setIsBubbleVisible(false);
-          }
+        const coords = computeBubbleCoords(currentEditor, from, to);
+        if (coords) {
+          setBubblePos(coords);
+          setIsBubbleVisible(true);
+        } else {
+          setIsBubbleVisible(false);
         }
-      }, []);
+      }, [computeBubbleCoords]);
 
       const editor = useEditor({
         immediatelyRender: false,
@@ -585,6 +630,8 @@ export const TiptapWysiwygEditor = memo(
             if (textMenu?.contains(activeEl)) {
               return;
             }
+            reviewStateRef.current = null;
+            setReviewState(null);
             setIsBubbleVisible(false);
           }, 220);
         }
@@ -841,6 +888,8 @@ export const TiptapWysiwygEditor = memo(
           const { from, to } = editor.state.selection;
           lastDismissedRangeRef.current = { from, to };
         }
+        reviewStateRef.current = null;
+        setReviewState(null);
         isDismissedRef.current = true;
         setIsBubbleVisible(false);
       }, [editor]);
@@ -898,6 +947,23 @@ export const TiptapWysiwygEditor = memo(
         [editor]
       );
 
+      const convertEditedTextToTiptapContent = useCallback((edited: string): string => {
+        const isBlockMarkdown =
+          /\n|^#{1,6}\s|^[-*+]\s|^\d+\.\s|^>\s|```|\|.+\|/m.test(edited);
+        const isInlineMarkdown =
+          !isBlockMarkdown && /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/.test(edited);
+
+        if (isBlockMarkdown) {
+          return sanitizeHtml(renderMarkdownToHtml(edited));
+        }
+        if (isInlineMarkdown) {
+          const rawHtml = renderMarkdownToHtml(edited).trim();
+          const unwrapped = rawHtml.replace(/^<p>([\s\S]*)<\/p>$/i, '$1');
+          return sanitizeHtml(unwrapped);
+        }
+        return edited;
+      }, []);
+
       const handleBubbleAiEdit = useCallback(
         async (prompt: string) => {
           if (!editor || !onAiEditTextRef.current) return false;
@@ -911,21 +977,20 @@ export const TiptapWysiwygEditor = memo(
             const result = await onAiEditTextRef.current(prompt, targetText);
             if (typeof result === 'string' && result.trim()) {
               const edited = result.trim();
-              const isBlockMarkdown =
-                /\n|^#{1,6}\s|^[-*+]\s|^\d+\.\s|^>\s|```|\|.+\|/m.test(edited);
-              const isInlineMarkdown =
-                !isBlockMarkdown && /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/.test(edited);
-
-              let contentToInsert: string = edited;
-              if (isBlockMarkdown) {
-                contentToInsert = sanitizeHtml(renderMarkdownToHtml(edited));
-              } else if (isInlineMarkdown) {
-                const rawHtml = renderMarkdownToHtml(edited).trim();
-                const unwrapped = rawHtml.replace(/^<p>([\s\S]*)<\/p>$/i, '$1');
-                contentToInsert = sanitizeHtml(unwrapped);
-              }
-
+              const contentToInsert = convertEditedTextToTiptapContent(edited);
               const beforeMd = (editor.storage as any).markdown?.getMarkdown() ?? '';
+              const originalSlice = editor.state.doc.slice(from, to);
+              const prevDocSize = editor.state.doc.content.size;
+
+              const nextReviewDraft = {
+                originalText: targetText,
+                rewrittenText: edited,
+                lastPrompt: prompt,
+                from,
+                to,
+                originalSlice,
+              };
+              reviewStateRef.current = nextReviewDraft;
 
               isInternalUpdateRef.current = true;
               editor
@@ -933,6 +998,18 @@ export const TiptapWysiwygEditor = memo(
                 .focus()
                 .insertContentAt({ from, to }, contentToInsert)
                 .run();
+
+              const nextDocSize = editor.state.doc.content.size;
+              const insertedEnd = Math.max(
+                from,
+                Math.min(nextDocSize, to + (nextDocSize - prevDocSize))
+              );
+              const finalizedReview = {
+                ...nextReviewDraft,
+                to: insertedEnd,
+              };
+              reviewStateRef.current = finalizedReview;
+              setReviewState(finalizedReview);
 
               try {
                 const md = (editor.storage as any).markdown?.getMarkdown() ?? '';
@@ -955,10 +1032,15 @@ export const TiptapWysiwygEditor = memo(
               }, 60);
 
               selectionRangeRef.current = null;
-              setIsBubbleVisible(false);
               setHasSelection(false);
               setSelectedText('');
               onSelectionChangeRef.current?.(null);
+
+              const coords = computeBubbleCoords(editor, from, insertedEnd);
+              if (coords) {
+                setBubblePos(coords);
+              }
+              setIsBubbleVisible(true);
               return true;
             }
             return result !== false;
@@ -966,8 +1048,124 @@ export const TiptapWysiwygEditor = memo(
             setIsLocalAiLoading(false);
           }
         },
-        [editor, selectedText]
+        [editor, selectedText, convertEditedTextToTiptapContent, computeBubbleCoords]
       );
+
+      const handleAcceptReview = useCallback(() => {
+        reviewStateRef.current = null;
+        setReviewState(null);
+        setIsBubbleVisible(false);
+        editor?.commands.focus();
+      }, [editor]);
+
+      const handleRegenerateReview = useCallback(async () => {
+        const current = reviewStateRef.current;
+        if (!editor || !current || !onAiEditTextRef.current) return false;
+
+        setIsLocalAiLoading(true);
+        try {
+          const result = await onAiEditTextRef.current(current.lastPrompt, current.originalText);
+          if (typeof result === 'string' && result.trim()) {
+            const edited = result.trim();
+            const contentToInsert = convertEditedTextToTiptapContent(edited);
+            const beforeMd = (editor.storage as any).markdown?.getMarkdown() ?? '';
+            const prevDocSize = editor.state.doc.content.size;
+
+            isInternalUpdateRef.current = true;
+            editor
+              .chain()
+              .focus()
+              .insertContentAt({ from: current.from, to: current.to }, contentToInsert)
+              .run();
+
+            const nextDocSize = editor.state.doc.content.size;
+            const insertedEnd = Math.max(
+              current.from,
+              Math.min(nextDocSize, current.to + (nextDocSize - prevDocSize))
+            );
+            const updatedReview = {
+              ...current,
+              rewrittenText: edited,
+              to: insertedEnd,
+            };
+            reviewStateRef.current = updatedReview;
+            setReviewState(updatedReview);
+
+            try {
+              const md = (editor.storage as any).markdown?.getMarkdown() ?? '';
+              onChangeRef.current(md);
+              const span = extractChangedMarkdownSpan(
+                beforeMd,
+                md,
+                current.rewrittenText,
+                edited
+              );
+              if (span.originalText && span.rewrittenText && span.originalText !== span.rewrittenText) {
+                onAiEditAppliedRef.current?.({
+                  prompt: current.lastPrompt,
+                  originalText: current.originalText,
+                  rewrittenText: span.rewrittenText,
+                  startOffset: span.startOffset,
+                  endOffset: span.endOffset,
+                });
+              }
+            } catch (err) {
+              console.error('Failed to sync markdown after inline regenerate:', err);
+            }
+            setTimeout(() => {
+              isInternalUpdateRef.current = false;
+            }, 60);
+
+            const coords = computeBubbleCoords(editor, current.from, insertedEnd);
+            if (coords) {
+              setBubblePos(coords);
+            }
+            setIsBubbleVisible(true);
+            return true;
+          }
+          return false;
+        } finally {
+          setIsLocalAiLoading(false);
+        }
+      }, [editor, convertEditedTextToTiptapContent, computeBubbleCoords]);
+
+      const handleRevertReview = useCallback(() => {
+        const current = reviewStateRef.current;
+        if (!editor || !current) return;
+
+        reviewStateRef.current = null;
+        setReviewState(null);
+        setIsBubbleVisible(false);
+
+        isInternalUpdateRef.current = true;
+        try {
+          if (current.originalSlice) {
+            const docSize = editor.state.doc.content.size;
+            const safeFrom = Math.max(0, Math.min(current.from, docSize));
+            const safeTo = Math.max(safeFrom, Math.min(current.to, docSize));
+            const tr = editor.state.tr.replaceRange(safeFrom, safeTo, current.originalSlice);
+            editor.view.dispatch(tr);
+            editor.commands.focus();
+          } else {
+            editor
+              .chain()
+              .focus()
+              .insertContentAt(
+                { from: current.from, to: current.to },
+                convertEditedTextToTiptapContent(current.originalText)
+              )
+              .run();
+          }
+          const md = (editor.storage as any).markdown?.getMarkdown() ?? '';
+          onChangeRef.current(md);
+        } catch (err) {
+          console.error('Failed to revert inline AI edit:', err);
+        } finally {
+          setTimeout(() => {
+            isInternalUpdateRef.current = false;
+          }, 60);
+        }
+      }, [editor, convertEditedTextToTiptapContent]);
 
       const handleEditorScroll = useCallback(() => {
         const activeEl = document.activeElement;
@@ -1057,7 +1255,7 @@ export const TiptapWysiwygEditor = memo(
           )}
 
           {/* Floating Inline General Text & AI Edit Bubble Menu */}
-          {!isTableActive && isBubbleVisible && hasSelection && onAiEditText && (
+          {!isTableActive && isBubbleVisible && (hasSelection || Boolean(reviewState)) && onAiEditText && (
             <TextFloatingBubbleMenu
               position={bubblePos}
               selectedText={selectedText}
@@ -1065,6 +1263,23 @@ export const TiptapWysiwygEditor = memo(
               onClose={handleCloseBubble}
               onAiEditText={handleBubbleAiEdit}
               isAiLoading={isAiLoading || isLocalAiLoading}
+              activeMarks={{
+                bold: editor.isActive('bold'),
+                italic: editor.isActive('italic'),
+                code: editor.isActive('code'),
+              }}
+              reviewState={
+                reviewState
+                  ? {
+                      originalText: reviewState.originalText,
+                      rewrittenText: reviewState.rewrittenText,
+                      lastPrompt: reviewState.lastPrompt,
+                    }
+                  : null
+              }
+              onAcceptReview={handleAcceptReview}
+              onRegenerateReview={handleRegenerateReview}
+              onRevertReview={handleRevertReview}
             />
           )}
 

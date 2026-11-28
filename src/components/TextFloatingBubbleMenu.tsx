@@ -1,24 +1,20 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import {
-  Heading1,
-  Heading2,
-  Heading3,
   Bold,
   Italic,
-  Strikethrough,
   Code,
-  Link,
-  SquareCode,
-  List,
-  ListOrdered,
-  CheckSquare,
-  Quote,
   Sparkles,
   Wand2,
   X,
   Loader2,
   Languages,
-  FileText
+  FileText,
+  Table2,
+  Minimize2,
+  Maximize2,
+  Check,
+  RotateCw,
+  CornerDownLeft,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { getEditorTranslations } from '../locales/editorLocale';
@@ -38,6 +34,14 @@ export type TextFormatAction =
   | 'quote'
   | 'codeblock';
 
+export type SelectionContentKind = 'non-korean' | 'tabular' | 'korean-prose';
+
+export interface InlineRewriteReviewInfo {
+  originalText: string;
+  rewrittenText: string;
+  lastPrompt: string;
+}
+
 export interface TextFloatingBubbleMenuProps {
   position: { top: number; left: number };
   selectedText: string;
@@ -46,26 +50,95 @@ export interface TextFloatingBubbleMenuProps {
   onClose?: () => void;
   onAiEditText: (prompt: string) => Promise<boolean | void>;
   isAiLoading?: boolean;
+  activeMarks?: {
+    bold?: boolean;
+    italic?: boolean;
+    code?: boolean;
+  };
+  reviewState?: InlineRewriteReviewInfo | null;
+  onAcceptReview?: () => void;
+  onRegenerateReview?: () => Promise<boolean | void> | void;
+  onRevertReview?: () => void;
+}
+
+/**
+ * Classifies selected text into non-Korean prose, tabular/metric data, or standard Korean prose
+ * so the floating AI micro-studio surfaces the highest-intent primary action automatically.
+ */
+export function detectSelectionContextType(text: string): SelectionContentKind {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return 'korean-prose';
+
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const hasPipeOrTab = trimmed.includes('\t') || /\|[^|\n]+\|/.test(trimmed);
+  const delimitedLineCount = lines.filter((line) => /[,;\t|]/.test(line)).length;
+  const listLineCount = lines.filter((line) => /^([-*•]|\d+[.)])\s+/.test(line)).length;
+  const metricTokens =
+    trimmed.match(
+      /\d+(?:[.,]\d+)?(?:\s*(?:%|원|만원|억원|달러|\$|건|명|개|회|배|시간|분|초|kg|km|MB|GB|KRW|USD))?/g
+    ) || [];
+
+  const isTabular =
+    hasPipeOrTab ||
+    (lines.length >= 2 && delimitedLineCount >= 2) ||
+    (lines.length >= 2 &&
+      listLineCount >= 2 &&
+      (metricTokens.length >= 2 || lines.some((line) => /[:：]/.test(line)))) ||
+    (metricTokens.length >= 3 && (lines.length >= 2 || /[,;/|:]/.test(trimmed)));
+
+  if (isTabular) {
+    return 'tabular';
+  }
+
+  const hangulCount = (trimmed.match(/[가-힣]/g) || []).length;
+  const nonKoreanLetterCount = (
+    trimmed.match(/[A-Za-z\u3040-\u30ff\u4e00-\u9faf\u0400-\u04ff]/g) || []
+  ).length;
+
+  if (
+    nonKoreanLetterCount > 0 &&
+    (hangulCount === 0 || nonKoreanLetterCount > hangulCount * 2)
+  ) {
+    return 'non-korean';
+  }
+
+  return 'korean-prose';
 }
 
 export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
   position,
-  selectedText: _selectedText,
+  selectedText,
   onApplyFormat,
-  onCleanText,
   onClose,
   onAiEditText,
-  isAiLoading = false
+  isAiLoading = false,
+  activeMarks,
+  reviewState = null,
+  onAcceptReview,
+  onRegenerateReview,
+  onRevertReview,
 }) => {
   const { language } = useLanguage();
   const bt = getEditorTranslations(language).bubble;
   const [aiError, setAiError] = useState<string | null>(null);
+  const [isDirectPromptOpen, setIsDirectPromptOpen] = useState(false);
+  const [directPrompt, setDirectPrompt] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const directInputRef = useRef<HTMLInputElement>(null);
+
+  const contentKind = useMemo(
+    () => detectSelectionContextType(selectedText),
+    [selectedText]
+  );
 
   // Dynamically adjusted coordinate ensuring menu never bleeds outside boundary
   const [adjustedStyle, setAdjustedStyle] = useState<{ top: number; left: number }>({
     top: position.top,
-    left: position.left
+    left: position.left,
   });
 
   useLayoutEffect(() => {
@@ -76,7 +149,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     const parentWidth = parent.clientWidth;
     const parentHeight = parent.clientHeight;
     const menuWidth = menuRef.current.offsetWidth || 440;
-    const menuHeight = menuRef.current.offsetHeight || 38;
+    const menuHeight = menuRef.current.offsetHeight || 40;
 
     const safeRightMargin = 16;
     const safeLeftMargin = 8;
@@ -103,7 +176,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
       if (prev.left === finalLeft && prev.top === finalTop) return prev;
       return { top: finalTop, left: finalLeft };
     });
-  }, [position.left, position.top]);
+  }, [position.left, position.top, isDirectPromptOpen, Boolean(reviewState), aiError, contentKind]);
 
   // Window/container resize observer for real-time safety
   useEffect(() => {
@@ -138,21 +211,221 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     };
   }, [position.left]);
 
+  // Focus inline prompt input when expanded
+  useEffect(() => {
+    if (isDirectPromptOpen) {
+      const raf = requestAnimationFrame(() => {
+        directInputRef.current?.focus();
+      });
+      return () => cancelAnimationFrame(raf);
+    }
+  }, [isDirectPromptOpen]);
+
+  // Reset inline prompt drawer when entering review state
+  useEffect(() => {
+    if (reviewState) {
+      setIsDirectPromptOpen(false);
+    }
+  }, [reviewState]);
+
+  // Alt + V shortcut to open inline Direct AI Instruction input
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (reviewState) return;
+      if (e.altKey && (e.key.toLowerCase() === 'v' || e.code === 'KeyV')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDirectPromptOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [reviewState]);
+
   const executeAiPrompt = async (promptText: string) => {
     const cleanPrompt = promptText.trim();
-    if (!cleanPrompt || isAiLoading) return;
+    if (!cleanPrompt || isAiLoading) return false;
     setAiError(null);
     try {
-      await onAiEditText(cleanPrompt);
+      const ok = await onAiEditText(cleanPrompt);
+      if (ok !== false) {
+        setDirectPrompt('');
+        setIsDirectPromptOpen(false);
+      }
+      return ok;
     } catch (err: any) {
       setAiError(err?.message || bt.aiError);
+      return false;
     }
   };
 
-  const handleQuickTranslate = async () => {
-    const hasHangul = /[가-힣]/.test(_selectedText || '');
-    const prompt = hasHangul ? bt.quickTranslateToEnPrompt : bt.quickTranslateToKoPrompt;
-    await executeAiPrompt(prompt);
+  const handleDirectPromptSubmit = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!directPrompt.trim() || isAiLoading) return;
+    await executeAiPrompt(directPrompt);
+  };
+
+  const primaryBtnClass =
+    'h-6 px-2 flex items-center gap-1 rounded-md bg-[var(--accent-primary)]/15 hover:bg-[var(--accent-primary)]/25 disabled:opacity-50 text-[var(--text-main)] border border-[var(--accent-primary)]/35 hover:border-[var(--accent-primary)]/55 text-[11px] font-medium transition cursor-pointer whitespace-nowrap';
+  const secondaryBtnClass =
+    'h-6 px-1.5 flex items-center gap-1 rounded-md hover:bg-white/[0.07] disabled:opacity-50 text-[var(--text-secondary)] hover:text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer whitespace-nowrap';
+
+  const renderPrimaryContextActions = () => {
+    if (contentKind === 'non-korean') {
+      return (
+        <>
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => executeAiPrompt(bt.quickTranslateToKoPrompt)}
+            className={primaryBtnClass}
+            title={bt.quickTranslateTitle}
+            aria-label={bt.quickTranslate}
+          >
+            {isAiLoading ? (
+              <Loader2 className="w-3 h-3 text-[var(--accent-primary)] animate-spin" />
+            ) : (
+              <Languages className="w-3 h-3 text-[var(--accent-primary)]" />
+            )}
+            <span>한국어 번역</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => executeAiPrompt(bt.quickRefinePrompt)}
+            className={secondaryBtnClass}
+            title={bt.quickRefineTitle}
+            aria-label={bt.quickRefine}
+          >
+            <Wand2 className="w-3 h-3 text-[var(--accent-primary)]" />
+            <span>{bt.quickRefine}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => executeAiPrompt(bt.quickSummarizePrompt)}
+            className={secondaryBtnClass}
+            title={bt.quickSummarizeTitle}
+            aria-label={bt.quickSummarize}
+          >
+            <FileText className="w-3 h-3 text-[var(--text-secondary)]" />
+            <span>{bt.quickSummarize}</span>
+          </button>
+        </>
+      );
+    }
+
+    if (contentKind === 'tabular') {
+      return (
+        <>
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() =>
+              executeAiPrompt(
+                '선택한 내용과 수치 항목을 깔끔한 마크다운 표 형식으로 구조화하여 변환해줘.'
+              )
+            }
+            className={primaryBtnClass}
+            title="선택한 항목이나 수치를 마크다운 표로 변환"
+            aria-label="표로 변환"
+          >
+            {isAiLoading ? (
+              <Loader2 className="w-3 h-3 text-[var(--accent-primary)] animate-spin" />
+            ) : (
+              <Table2 className="w-3 h-3 text-[var(--accent-primary)]" />
+            )}
+            <span>표로 변환</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => executeAiPrompt(bt.quickRefinePrompt)}
+            className={secondaryBtnClass}
+            title={bt.quickRefineTitle}
+            aria-label={bt.quickRefine}
+          >
+            <Wand2 className="w-3 h-3 text-[var(--accent-primary)]" />
+            <span>{bt.quickRefine}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => executeAiPrompt(bt.quickSummarizePrompt)}
+            className={secondaryBtnClass}
+            title={bt.quickSummarizeTitle}
+            aria-label={bt.quickSummarize}
+          >
+            <FileText className="w-3 h-3 text-[var(--text-secondary)]" />
+            <span>{bt.quickSummarize}</span>
+          </button>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <button
+          type="button"
+          disabled={isAiLoading}
+          onClick={() => executeAiPrompt(bt.quickRefinePrompt)}
+          className={primaryBtnClass}
+          title={bt.quickRefineTitle}
+          aria-label={bt.quickRefine}
+        >
+          {isAiLoading ? (
+            <Loader2 className="w-3 h-3 text-[var(--accent-primary)] animate-spin" />
+          ) : (
+            <Wand2 className="w-3 h-3 text-[var(--accent-primary)]" />
+          )}
+          <span>{bt.quickRefine}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isAiLoading}
+          onClick={() =>
+            executeAiPrompt('선택한 문장의 핵심 의미만 남기고 더 간결하고 명확하게 줄여줘.')
+          }
+          className={secondaryBtnClass}
+          title="선택한 문장을 핵심만 남기고 간결하게 정리"
+          aria-label="간결하게"
+        >
+          <Minimize2 className="w-3 h-3 text-[var(--text-secondary)]" />
+          <span>간결하게</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isAiLoading}
+          onClick={() =>
+            executeAiPrompt('선택한 문장의 맥락과 표현을 더 풍부하고 설득력 있게 보완해줘.')
+          }
+          className={secondaryBtnClass}
+          title="선택한 문장을 더 풍부하고 설득력 있게 확장"
+          aria-label="풍부하게"
+        >
+          <Maximize2 className="w-3 h-3 text-[var(--text-secondary)]" />
+          <span>풍부하게</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isAiLoading}
+          onClick={() => executeAiPrompt(bt.quickTranslateToEnPrompt)}
+          className={secondaryBtnClass}
+          title={bt.quickTranslateTitle}
+          aria-label={bt.quickTranslate}
+        >
+          <Languages className="w-3 h-3 text-[var(--text-secondary)]" />
+          <span>영문 번역</span>
+        </button>
+      </>
+    );
   };
 
   return (
@@ -161,237 +434,198 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
       id="text-floating-bubble-menu"
       style={{
         top: `${adjustedStyle.top}px`,
-        left: `${adjustedStyle.left}px`
+        left: `${adjustedStyle.left}px`,
       }}
       onMouseDown={(e) => {
-        // Prevent textarea blur unless interacting with text input
+        // Prevent editor blur unless interacting directly with the inline input
         const tag = (e.target as HTMLElement).tagName;
         if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
           e.preventDefault();
         }
       }}
-      className="absolute z-50 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 text-xs text-[var(--text-main)] select-none shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[calc(100%-16px)] season-shell"
+      className="absolute z-50 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1.5 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[calc(100%-16px)] season-shell"
     >
-      {/* 1. Primary Formatting Toolbar Row */}
-      <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-        {/* Headings (H1, H2, H3) - Pure Icon Buttons */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onApplyFormat('h1')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.h1}
-            aria-label={bt.h1}
-          >
-            <Heading1 className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('h2')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.h2}
-            aria-label={bt.h2}
-          >
-            <Heading2 className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('h3')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.h3}
-            aria-label={bt.h3}
-          >
-            <Heading3 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="w-[1px] h-3.5 bg-white/[0.07] shrink-0" />
-
-        {/* Text Style: Bold, Italic, Strikethrough, Inline Code */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onApplyFormat('bold')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.bold}
-            aria-label={bt.bold}
-          >
-            <Bold className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('italic')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.italic}
-            aria-label={bt.italic}
-          >
-            <Italic className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('strikethrough')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.strike}
-            aria-label={bt.strike}
-          >
-            <Strikethrough className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('code')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.inlineCode}
-            aria-label={bt.inlineCode}
-          >
-            <Code className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="w-[1px] h-3.5 bg-white/[0.07] shrink-0" />
-
-        {/* Link & Code Block */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onApplyFormat('link')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.link}
-            aria-label={bt.link}
-          >
-            <Link className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('codeblock')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.codeBlock}
-            aria-label={bt.codeBlock}
-          >
-            <SquareCode className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="w-[1px] h-3.5 bg-white/[0.07] shrink-0" />
-
-        {/* Lists & Quote */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onApplyFormat('bullet')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.bullet}
-            aria-label={bt.bullet}
-          >
-            <List className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('number')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.numbered}
-            aria-label={bt.numbered}
-          >
-            <ListOrdered className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('task')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.task}
-            aria-label={bt.task}
-          >
-            <CheckSquare className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onApplyFormat('quote')}
-            className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title={bt.quote}
-            aria-label={bt.quote}
-          >
-            <Quote className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {/* Divider */}
-        <div className="w-[1px] h-3.5 bg-white/[0.07] shrink-0" />
-
-        {/* AI Text Processing Quick Actions */}
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            disabled={isAiLoading}
-            onClick={() => executeAiPrompt(bt.quickRefinePrompt)}
-            className="h-6 px-1.5 flex items-center gap-1 rounded-md bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-50 text-[var(--text-main)] hover:text-[var(--accent-primary)] border border-white/[0.07] hover:border-white/[0.14] text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
-            title={bt.quickRefineTitle}
-            aria-label={bt.quickRefine}
-          >
+      {reviewState ? (
+        /* Post-Rewrite Instant Review Bar */
+        <div
+          id="text-bubble-review-bar"
+          className="flex items-center gap-1 overflow-x-auto scrollbar-none"
+        >
+          <div className="flex items-center gap-1.5 px-2 pr-2.5 border-r border-white/[0.08] shrink-0">
             {isAiLoading ? (
-              <Loader2 className="w-3 h-3 text-[var(--accent-primary)] animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-[var(--accent-primary)] animate-spin" />
             ) : (
-              <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             )}
-            <span>{bt.quickRefine}</span>
+            <span className="text-[11px] font-medium text-[var(--text-secondary)] whitespace-nowrap">
+              {isAiLoading ? '다시 생성 중' : '수정 결과 검토'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={isAiLoading}
+            onClick={() => onAcceptReview?.()}
+            className="h-6 px-2 flex items-center gap-1 rounded-md bg-[var(--accent-primary)]/18 hover:bg-[var(--accent-primary)]/28 disabled:opacity-50 border border-[var(--accent-primary)]/40 text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
+            title="수정된 내용을 유지하고 닫기"
+            aria-label="완료"
+          >
+            <Check className="w-3 h-3 text-[var(--accent-primary)]" />
+            <span>완료</span>
           </button>
 
           <button
             type="button"
             disabled={isAiLoading}
-            onClick={() => executeAiPrompt(bt.quickSummarizePrompt)}
-            className="h-6 px-1.5 flex items-center gap-1 rounded-md hover:bg-white/[0.08] disabled:opacity-50 text-[var(--text-muted)] hover:text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
-            title={bt.quickSummarizeTitle}
-            aria-label={bt.quickSummarize}
+            onClick={() => onRegenerateReview?.()}
+            className="h-6 px-2 flex items-center gap-1 rounded-md hover:bg-white/[0.07] disabled:opacity-50 text-[var(--text-secondary)] hover:text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
+            title="같은 지시로 원문을 다시 생성"
+            aria-label="다시 생성"
           >
-            <FileText className="w-3 h-3 text-[var(--accent-primary)]" />
-            <span>{bt.quickSummarize}</span>
+            <RotateCw className={`w-3 h-3 ${isAiLoading ? 'animate-spin' : ''}`} />
+            <span>다시 생성</span>
           </button>
 
           <button
             type="button"
             disabled={isAiLoading}
-            onClick={handleQuickTranslate}
-            className="h-6 px-1.5 flex items-center gap-1 rounded-md hover:bg-white/[0.08] disabled:opacity-50 text-[var(--text-muted)] hover:text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
-            title={bt.quickTranslateTitle}
-            aria-label={bt.quickTranslate}
+            onClick={() => onRevertReview?.()}
+            className="h-6 px-2 flex items-center gap-1 rounded-md hover:bg-white/[0.07] disabled:opacity-50 text-[var(--text-secondary)] hover:text-rose-300 text-[11px] font-medium transition cursor-pointer whitespace-nowrap"
+            title="원본 텍스트로 즉시 되돌리기"
+            aria-label="원문 복구"
           >
-            <Languages className="w-3 h-3 text-[var(--accent-primary)]" />
-            <span>{bt.quickTranslate}</span>
+            <X className="w-3 h-3" />
+            <span>원문 복구</span>
           </button>
         </div>
+      ) : (
+        <>
+          {/* Primary Context-Aware Floating Micro-Studio Row */}
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+            {/* 3 Essential Inline Marks Only */}
+            <div className="flex items-center gap-0.5 pr-1.5 mr-0.5 border-r border-white/[0.08] shrink-0">
+              <button
+                type="button"
+                onClick={() => onApplyFormat('bold')}
+                className={`w-6 h-6 flex items-center justify-center rounded-md transition cursor-pointer ${
+                  activeMarks?.bold
+                    ? 'bg-white/[0.1] text-[var(--accent-primary)]'
+                    : 'hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                }`}
+                title={bt.bold}
+                aria-label={bt.bold}
+              >
+                <Bold className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onApplyFormat('italic')}
+                className={`w-6 h-6 flex items-center justify-center rounded-md transition cursor-pointer ${
+                  activeMarks?.italic
+                    ? 'bg-white/[0.1] text-[var(--accent-primary)]'
+                    : 'hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                }`}
+                title={bt.italic}
+                aria-label={bt.italic}
+              >
+                <Italic className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onApplyFormat('code')}
+                className={`w-6 h-6 flex items-center justify-center rounded-md transition cursor-pointer ${
+                  activeMarks?.code
+                    ? 'bg-white/[0.1] text-[var(--accent-primary)]'
+                    : 'hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                }`}
+                title={bt.inlineCode}
+                aria-label={bt.inlineCode}
+              >
+                <Code className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-        {/* Quick Utilities: Auto Format / Clean */}
-        {onCleanText && (
-          <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={onCleanText}
-              className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
-              title={bt.tidyTitle}
-              aria-label={bt.tidyLabel}
-            >
-              <Wand2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+            {/* Context-Aware Smart AI Controls */}
+            <div className="flex items-center gap-0.5 shrink-0">
+              {renderPrimaryContextActions()}
 
-        {/* Close Button */}
-        {onClose && (
-          <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
-              title={bt.close}
-              aria-label={bt.close}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              {/* Direct AI Instruction Toggle */}
+              <button
+                type="button"
+                disabled={isAiLoading}
+                onClick={() => setIsDirectPromptOpen((prev) => !prev)}
+                className={`h-6 px-2 flex items-center gap-1 rounded-md border text-[11px] font-medium transition cursor-pointer whitespace-nowrap disabled:opacity-50 ${
+                  isDirectPromptOpen
+                    ? 'bg-white/[0.08] border-[var(--accent-primary)]/45 text-[var(--text-main)]'
+                    : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                }`}
+                title="직접 지시 입력 · Alt+V"
+                aria-label="직접 지시"
+              >
+                <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+                <span>직접 지시...</span>
+              </button>
+            </div>
+
+            {/* Close Button */}
+            {onClose && (
+              <div className="flex items-center shrink-0 pl-0.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
+                  title={bt.close}
+                  aria-label={bt.close}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+
+          {/* Expandable Inline Direct AI Instruction Input */}
+          {isDirectPromptOpen && (
+            <form
+              onSubmit={handleDirectPromptSubmit}
+              className="mt-1.5 pt-1.5 border-t border-white/[0.07] flex items-center gap-1.5"
+            >
+              <input
+                ref={directInputRef}
+                id="text-bubble-direct-prompt-input"
+                type="text"
+                value={directPrompt}
+                disabled={isAiLoading}
+                onChange={(e) => setDirectPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setIsDirectPromptOpen(false);
+                  } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void handleDirectPromptSubmit();
+                  }
+                }}
+                placeholder="객관적인 보고서 어조로 수정해 줘..."
+                className="w-[260px] flex-1 bg-white/[0.04] border border-white/[0.08] focus:border-[var(--accent-primary)]/50 rounded-lg px-2.5 py-1 text-xs text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] focus:outline-none transition-colors"
+              />
+              <button
+                type="submit"
+                disabled={isAiLoading || !directPrompt.trim()}
+                className="h-6 px-2 flex items-center gap-1 rounded-md bg-[var(--accent-primary)]/20 hover:bg-[var(--accent-primary)]/30 disabled:opacity-40 border border-[var(--accent-primary)]/40 text-[var(--text-main)] text-[11px] font-medium transition cursor-pointer shrink-0"
+                title="실행"
+                aria-label="지시 실행"
+              >
+                {isAiLoading ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-[var(--accent-primary)]" />
+                ) : (
+                  <CornerDownLeft className="w-3 h-3 text-[var(--accent-primary)]" />
+                )}
+              </button>
+            </form>
+          )}
+        </>
+      )}
 
       {aiError && (
         <div className="mt-1.5 pt-1 border-t border-white/[0.07] flex items-center justify-between gap-2 text-[10px] text-rose-400 px-1">
@@ -399,7 +633,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           <button
             type="button"
             onClick={() => setAiError(null)}
-            className="text-[var(--text-muted)] hover:text-rose-300 shrink-0 cursor-pointer"
+            className="text-[var(--text-secondary)] hover:text-rose-300 shrink-0 cursor-pointer"
             aria-label={bt.close}
           >
             <X className="w-2.5 h-2.5" />
@@ -409,4 +643,3 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     </div>
   );
 };
-
