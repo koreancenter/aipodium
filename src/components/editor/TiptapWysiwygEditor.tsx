@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, memo } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo, forwardRef, useImperativeHandle, memo } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Table } from '@tiptap/extension-table';
@@ -10,7 +10,17 @@ import { TaskItem } from '@tiptap/extension-task-item';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { Markdown } from 'tiptap-markdown';
 import {
+  Sparkles,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  CheckSquare,
   Table as TableIcon,
+  Quote,
+  Code,
+  Minus,
   Trash2,
   Columns,
   Rows
@@ -19,8 +29,117 @@ import { renderMarkdownToHtml } from '../../utils/markdownParser';
 import { sanitizeHtml } from '../../utils/securitySanitizer';
 import { extractChangedMarkdownSpan } from '../../utils/rewriteHistory';
 import { useLanguage } from '../../context/LanguageContext';
+import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { TextFloatingBubbleMenu, TextFormatAction } from '../TextFloatingBubbleMenu';
+import type { EditorSelectionBlockType } from '../../types';
+
+export interface ActiveEditorFormats {
+  h1: boolean;
+  h2: boolean;
+  h3: boolean;
+  bold: boolean;
+  italic: boolean;
+  strike: boolean;
+  code: boolean;
+  bullet: boolean;
+  number: boolean;
+  task: boolean;
+  quote: boolean;
+  table: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+interface TiptapSlashCommandItem {
+  id: string;
+  label: string;
+  hint: string;
+  keywords: string[];
+  icon: React.ComponentType<{ className?: string }>;
+  isAi?: boolean;
+}
+
+const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
+  {
+    id: 'ai-draft',
+    label: 'AI 초안 작성',
+    hint: 'AI',
+    keywords: ['ai', 'draft', '초안', '작성', '생성', '글쓰기', 'sparkles'],
+    icon: Sparkles,
+    isAi: true,
+  },
+  {
+    id: 'h1',
+    label: '제목 1',
+    hint: '#',
+    keywords: ['h1', 'heading1', '제목', '제목1', '대제목', '#'],
+    icon: Heading1,
+  },
+  {
+    id: 'h2',
+    label: '제목 2',
+    hint: '##',
+    keywords: ['h2', 'heading2', '제목', '제목2', '중제목', '##'],
+    icon: Heading2,
+  },
+  {
+    id: 'h3',
+    label: '제목 3',
+    hint: '###',
+    keywords: ['h3', 'heading3', '제목', '제목3', '소제목', '###'],
+    icon: Heading3,
+  },
+  {
+    id: 'bullet',
+    label: '글머리 기호 목록',
+    hint: '-',
+    keywords: ['bullet', 'ul', 'list', '글머리', '목록', '-'],
+    icon: List,
+  },
+  {
+    id: 'number',
+    label: '번호 매기기 목록',
+    hint: '1.',
+    keywords: ['ordered', 'ol', 'number', 'list', '번호', '목록', '1.'],
+    icon: ListOrdered,
+  },
+  {
+    id: 'task',
+    label: '체크리스트',
+    hint: '[]',
+    keywords: ['task', 'todo', 'check', 'checkbox', '체크', '체크리스트', '할일', '[]'],
+    icon: CheckSquare,
+  },
+  {
+    id: 'table',
+    label: '표 삽입',
+    hint: '3×3',
+    keywords: ['table', '표', '테이블', 'grid'],
+    icon: TableIcon,
+  },
+  {
+    id: 'quote',
+    label: '인용구',
+    hint: '>',
+    keywords: ['quote', 'blockquote', '인용', '인용구', '>'],
+    icon: Quote,
+  },
+  {
+    id: 'codeblock',
+    label: '코드 블록',
+    hint: '```',
+    keywords: ['code', 'codeblock', 'pre', '코드', '코드블록', '```'],
+    icon: Code,
+  },
+  {
+    id: 'rule',
+    label: '구분선',
+    hint: '---',
+    keywords: ['hr', 'rule', 'divider', 'line', '구분선', '가로선', '---'],
+    icon: Minus,
+  },
+];
 
 export interface TiptapWysiwygEditorRef {
   executeCommand: (formatType: string) => void;
@@ -44,7 +163,8 @@ export interface TiptapWysiwygEditorProps {
   value: string;
   onChange: (markdown: string) => void;
   onFocus?: () => void;
-  onSelectionChange?: (selection: { text: string; from?: number; to?: number } | null) => void;
+  onSelectionChange?: (selection: { text: string; from?: number; to?: number; blockType?: EditorSelectionBlockType } | null) => void;
+  onActiveFormatsChange?: (formats: ActiveEditorFormats) => void;
   onAiEditText?: (prompt: string, targetText: string) => Promise<string | boolean>;
   onAiEditApplied?: (info: {
     prompt: string;
@@ -57,6 +177,7 @@ export interface TiptapWysiwygEditorProps {
   placeholder?: string;
   className?: string;
   fontSize?: number;
+  canvasWidth?: 'standard' | 'wide';
 }
 
 const getInitialContent = (md: string): string => {
@@ -74,8 +195,11 @@ const getInitialContent = (md: string): string => {
 
 export const TiptapWysiwygEditor = memo(
   forwardRef<TiptapWysiwygEditorRef, TiptapWysiwygEditorProps>(
-    ({ value, onChange, onFocus, onSelectionChange, onAiEditText, onAiEditApplied, isAiLoading = false, placeholder, className, fontSize }, ref) => {
+    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, placeholder, className, fontSize, canvasWidth = 'standard' }, ref) => {
       const { language } = useLanguage();
+      const eventBus = useOptionalEditorEventBus();
+      const eventBusRef = useRef(eventBus);
+      eventBusRef.current = eventBus;
       const tt = getEditorTranslations(language).tiptap;
       const ttRef = useRef(tt);
       ttRef.current = tt;
@@ -85,6 +209,8 @@ export const TiptapWysiwygEditor = memo(
       onFocusRef.current = onFocus;
       const onSelectionChangeRef = useRef(onSelectionChange);
       onSelectionChangeRef.current = onSelectionChange;
+      const onActiveFormatsChangeRef = useRef(onActiveFormatsChange);
+      onActiveFormatsChangeRef.current = onActiveFormatsChange;
       const onAiEditTextRef = useRef(onAiEditText);
       onAiEditTextRef.current = onAiEditText;
       const onAiEditAppliedRef = useRef(onAiEditApplied);
@@ -105,6 +231,168 @@ export const TiptapWysiwygEditor = memo(
       const isLoadingRef = useRef(false);
       isLoadingRef.current = Boolean(isAiLoading || isLocalAiLoading);
 
+      // Slash Command (/) Menu State
+      const [slashOpen, setSlashOpen] = useState(false);
+      const [slashQuery, setSlashQuery] = useState('');
+      const [slashIndex, setSlashIndex] = useState(0);
+      const [slashPos, setSlashPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+      const [slashRange, setSlashRange] = useState<{ from: number; to: number } | null>(null);
+      const dismissedSlashFromRef = useRef<number | null>(null);
+      const slashItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+      const filteredSlashCommands = useMemo(() => {
+        const q = slashQuery.trim().toLowerCase();
+        if (!q) return TIPTAP_SLASH_COMMANDS;
+        return TIPTAP_SLASH_COMMANDS.filter(
+          (cmd) =>
+            cmd.label.toLowerCase().includes(q) ||
+            cmd.hint.toLowerCase().includes(q) ||
+            cmd.keywords.some((kw) => kw.toLowerCase().includes(q))
+        );
+      }, [slashQuery]);
+
+      const slashOpenRef = useRef(slashOpen);
+      slashOpenRef.current = slashOpen;
+      const slashIndexRef = useRef(slashIndex);
+      slashIndexRef.current = slashIndex;
+      const slashRangeRef = useRef(slashRange);
+      slashRangeRef.current = slashRange;
+      const filteredSlashCommandsRef = useRef(filteredSlashCommands);
+      filteredSlashCommandsRef.current = filteredSlashCommands;
+      const executeSlashCommandRef = useRef<(cmd: TiptapSlashCommandItem) => void>(() => {});
+
+      const closeSlashMenu = useCallback((rememberDismissed = false) => {
+        if (rememberDismissed && slashRangeRef.current) {
+          dismissedSlashFromRef.current = slashRangeRef.current.from;
+        }
+        setSlashOpen(false);
+        setSlashQuery('');
+        setSlashIndex(0);
+        setSlashRange(null);
+      }, []);
+
+      const emitActiveFormats = useCallback((currentEditor: any) => {
+        if (!currentEditor || !onActiveFormatsChangeRef.current) return;
+        onActiveFormatsChangeRef.current({
+          h1: currentEditor.isActive('heading', { level: 1 }),
+          h2: currentEditor.isActive('heading', { level: 2 }),
+          h3: currentEditor.isActive('heading', { level: 3 }),
+          bold: currentEditor.isActive('bold'),
+          italic: currentEditor.isActive('italic'),
+          strike: currentEditor.isActive('strike'),
+          code: currentEditor.isActive('code'),
+          bullet: currentEditor.isActive('bulletList'),
+          number: currentEditor.isActive('orderedList'),
+          task: currentEditor.isActive('taskList'),
+          quote: currentEditor.isActive('blockquote'),
+          table: currentEditor.isActive('table'),
+          canUndo: Boolean(currentEditor.can().undo()),
+          canRedo: Boolean(currentEditor.can().redo()),
+        });
+      }, []);
+
+      const updateSlashMenuState = useCallback((currentEditor: any) => {
+        if (!currentEditor || !currentEditor.isFocused) {
+          setSlashOpen(false);
+          return;
+        }
+
+        const { selection } = currentEditor.state;
+        if (!selection.empty || currentEditor.isActive('codeBlock') || currentEditor.isActive('code')) {
+          setSlashOpen(false);
+          dismissedSlashFromRef.current = null;
+          return;
+        }
+
+        const { $from } = selection;
+        const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
+        const match = textBefore.match(/(?:^|\s)\/([^\s/]*)$/);
+
+        if (!match) {
+          setSlashOpen(false);
+          setSlashRange(null);
+          dismissedSlashFromRef.current = null;
+          return;
+        }
+
+        const query = match[1] || '';
+        const slashFrom = $from.pos - query.length - 1;
+        const slashTo = $from.pos;
+
+        if (dismissedSlashFromRef.current === slashFrom) {
+          setSlashOpen(false);
+          return;
+        }
+        if (dismissedSlashFromRef.current !== null && dismissedSlashFromRef.current !== slashFrom) {
+          dismissedSlashFromRef.current = null;
+        }
+
+        const containerEl = containerRef.current;
+        if (containerEl && currentEditor.view) {
+          try {
+            const containerRect = containerEl.getBoundingClientRect();
+            const coords = currentEditor.view.coordsAtPos(slashFrom);
+            const menuWidth = 240;
+            const estimatedHeight = 296;
+            const left = Math.min(
+              Math.max(12, coords.left - containerRect.left),
+              Math.max(12, containerRect.width - menuWidth - 12)
+            );
+            const belowTop = coords.bottom - containerRect.top + 6;
+            const top =
+              belowTop + estimatedHeight > containerRect.height - 12
+                ? Math.max(8, coords.top - containerRect.top - Math.min(estimatedHeight, 260) - 6)
+                : Math.max(8, belowTop);
+            setSlashPos({ top, left });
+          } catch {
+            setSlashPos({ top: 44, left: 24 });
+          }
+        }
+
+        setSlashQuery((prev) => {
+          if (prev !== query) {
+            setSlashIndex(0);
+          }
+          return query;
+        });
+        setSlashRange({ from: slashFrom, to: slashTo });
+        setSlashOpen(true);
+      }, []);
+
+      const detectTiptapBlockType = useCallback(
+        (currentEditor: any, from?: number, to?: number): EditorSelectionBlockType => {
+          if (!currentEditor) return 'paragraph';
+          if (currentEditor.isActive('table')) return 'table';
+          if (currentEditor.isActive('codeBlock')) return 'codeBlock';
+          if (currentEditor.isActive('heading')) return 'heading';
+          if (typeof from === 'number' && typeof to === 'number' && currentEditor.state?.doc) {
+            let detected: EditorSelectionBlockType | null = null;
+            currentEditor.state.doc.nodesBetween(from, to, (node: any) => {
+              if (detected === 'table') return false;
+              const name = node?.type?.name;
+              if (
+                name === 'table' ||
+                name === 'tableRow' ||
+                name === 'tableCell' ||
+                name === 'tableHeader'
+              ) {
+                detected = 'table';
+                return false;
+              }
+              if (!detected && name === 'codeBlock') {
+                detected = 'codeBlock';
+              } else if (!detected && name === 'heading') {
+                detected = 'heading';
+              }
+              return true;
+            });
+            if (detected) return detected;
+          }
+          return 'paragraph';
+        },
+        []
+      );
+
       const updateSelectionContext = useCallback((currentEditor: any) => {
         if (!currentEditor) return;
         const { from, to, empty } = currentEditor.state.selection;
@@ -121,10 +409,11 @@ export const TiptapWysiwygEditor = memo(
           return;
         }
 
+        const blockType = detectTiptapBlockType(currentEditor, from, to);
         selectionRangeRef.current = { from, to, text };
         setSelectedText(text);
         setHasSelection(true);
-        onSelectionChangeRef.current?.({ text, from, to });
+        onSelectionChangeRef.current?.({ text, from, to, blockType });
 
         if (currentEditor.isActive('table')) {
           setIsBubbleVisible(false);
@@ -217,7 +506,43 @@ export const TiptapWysiwygEditor = memo(
           attributes: {
             class: 'tiptap-prosemirror-body focus:outline-none min-h-[500px] leading-relaxed text-xs'
           },
-          transformPastedHTML: (html) => sanitizeHtml(html)
+          transformPastedHTML: (html) => sanitizeHtml(html),
+          handleKeyDown: (_view, event) => {
+            if (!slashOpenRef.current || event.isComposing) {
+              return false;
+            }
+            const items = filteredSlashCommandsRef.current;
+            if (event.key === 'ArrowDown') {
+              if (items.length === 0) return false;
+              event.preventDefault();
+              setSlashIndex((prev) => (prev + 1) % items.length);
+              return true;
+            }
+            if (event.key === 'ArrowUp') {
+              if (items.length === 0) return false;
+              event.preventDefault();
+              setSlashIndex((prev) => (prev - 1 + items.length) % items.length);
+              return true;
+            }
+            if (event.key === 'Enter') {
+              if (items.length === 0) {
+                closeSlashMenu(true);
+                return false;
+              }
+              event.preventDefault();
+              const selected = items[slashIndexRef.current] || items[0];
+              if (selected) {
+                executeSlashCommandRef.current(selected);
+              }
+              return true;
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              closeSlashMenu(true);
+              return true;
+            }
+            return false;
+          }
         },
         onUpdate: ({ editor: currentEditor }) => {
           isInternalUpdateRef.current = true;
@@ -227,23 +552,35 @@ export const TiptapWysiwygEditor = memo(
           } catch (err) {
             console.error('Failed to get markdown from Tiptap:', err);
           }
+          updateSlashMenuState(currentEditor);
+          emitActiveFormats(currentEditor);
+          if (!currentEditor.state.selection.empty) {
+            updateSelectionContext(currentEditor);
+          }
           setTimeout(() => {
             isInternalUpdateRef.current = false;
           }, 30);
         },
         onSelectionUpdate: ({ editor: currentEditor }) => {
           updateSelectionContext(currentEditor);
+          updateSlashMenuState(currentEditor);
+          emitActiveFormats(currentEditor);
         },
         onFocus: ({ editor: currentEditor }) => {
           onFocusRef.current?.();
           updateSelectionContext(currentEditor);
+          emitActiveFormats(currentEditor);
         },
         onBlur: () => {
           setTimeout(() => {
+            const activeEl = document.activeElement;
+            const slashMenu = document.getElementById('tiptap-slash-command-menu');
+            if (!slashMenu?.contains(activeEl)) {
+              setSlashOpen(false);
+            }
             if (isLoadingRef.current) {
               return;
             }
-            const activeEl = document.activeElement;
             const textMenu = document.getElementById('text-floating-bubble-menu');
             if (textMenu?.contains(activeEl)) {
               return;
@@ -252,6 +589,87 @@ export const TiptapWysiwygEditor = memo(
           }, 220);
         }
       });
+
+      const executeSlashCommand = useCallback(
+        (cmd: TiptapSlashCommandItem) => {
+          if (!editor) return;
+          const range = slashRangeRef.current;
+          closeSlashMenu(false);
+
+          if (cmd.id === 'ai-draft') {
+            if (range) {
+              editor.chain().focus().deleteRange(range).run();
+            }
+            const doc = editor.state.doc;
+            const cursorPos = editor.state.selection.from;
+            const beforeSlice = doc.textBetween(Math.max(0, cursorPos - 600), cursorPos, '\n').trim();
+            const afterSlice = doc.textBetween(cursorPos, Math.min(doc.content.size, cursorPos + 200), '\n').trim();
+            const cursorContext = [beforeSlice, afterSlice].filter(Boolean).join('\n\n').trim();
+            const payload = {
+              cursorContext,
+              surroundingText: cursorContext,
+              mode: 'wysiwyg' as const,
+              cursorOffset: cursorPos,
+              createdAt: Date.now(),
+            };
+            eventBusRef.current?.emit('editor:request-ai-draft', payload);
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('editor:request-ai-draft', { detail: payload }));
+            }
+            return;
+          }
+
+          const chain = editor.chain().focus();
+          if (range) {
+            chain.deleteRange(range);
+          }
+
+          switch (cmd.id) {
+            case 'h1':
+              chain.toggleHeading({ level: 1 }).run();
+              break;
+            case 'h2':
+              chain.toggleHeading({ level: 2 }).run();
+              break;
+            case 'h3':
+              chain.toggleHeading({ level: 3 }).run();
+              break;
+            case 'bullet':
+              chain.toggleBulletList().run();
+              break;
+            case 'number':
+              chain.toggleOrderedList().run();
+              break;
+            case 'task':
+              chain.toggleTaskList().run();
+              break;
+            case 'table':
+              chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+              break;
+            case 'quote':
+              chain.toggleBlockquote().run();
+              break;
+            case 'codeblock':
+              chain.toggleCodeBlock().run();
+              break;
+            case 'rule':
+              chain.setHorizontalRule().run();
+              break;
+            default:
+              chain.run();
+              break;
+          }
+        },
+        [editor, closeSlashMenu]
+      );
+
+      executeSlashCommandRef.current = executeSlashCommand;
+
+      useEffect(() => {
+        if (!slashOpen) return;
+        const activeBtn = slashItemRefs.current[slashIndex];
+        activeBtn?.scrollIntoView({ block: 'nearest' });
+      }, [slashIndex, slashOpen]);
 
       // Expose imperative API for right vertical toolbar controls
       useImperativeHandle(
@@ -650,6 +1068,60 @@ export const TiptapWysiwygEditor = memo(
             />
           )}
 
+          {/* Slash (/) Command Menu */}
+          {slashOpen && (
+            <div
+              id="tiptap-slash-command-menu"
+              style={{ top: `${slashPos.top}px`, left: `${slashPos.left}px` }}
+              onMouseDown={(e) => e.preventDefault()}
+              className="absolute z-40 w-[240px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 animate-in fade-in zoom-in-95 duration-100"
+            >
+              <div className="max-h-[280px] overflow-y-auto scrollbar-none space-y-0.5">
+                {filteredSlashCommands.length === 0 ? (
+                  <div className="h-8 px-2.5 flex items-center justify-center text-[11px] text-[var(--text-tertiary)]">
+                    일치하는 명령어 없음
+                  </div>
+                ) : (
+                  filteredSlashCommands.map((cmd, idx) => {
+                    const Icon = cmd.icon;
+                    const isSelected = idx === slashIndex;
+                    return (
+                      <button
+                        key={cmd.id}
+                        ref={(el) => {
+                          slashItemRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setSlashIndex(idx)}
+                        onClick={() => executeSlashCommand(cmd)}
+                        className={`w-full h-8 px-2.5 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer select-none ${
+                          isSelected
+                            ? 'bg-white/[0.08]'
+                            : 'hover:bg-white/[0.04]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Icon
+                            className={`w-[14px] h-[14px] shrink-0 ${
+                              cmd.isAi || isSelected
+                                ? 'text-[var(--accent-primary)]'
+                                : 'text-[var(--text-secondary)]'
+                            }`}
+                          />
+                          <span className="text-[var(--text-main)] truncate">{cmd.label}</span>
+                        </span>
+                        <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0 ml-2">
+                          {cmd.hint}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Main Document Body (Clean, Open Canvas) */}
           <div
             ref={scrollContainerRef}
@@ -657,7 +1129,7 @@ export const TiptapWysiwygEditor = memo(
             className="flex-1 w-full overflow-y-auto custom-scrollbar"
           >
             <div
-              className="max-w-3xl mx-auto px-12 py-10 min-h-full"
+              className={`${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 min-h-full transition-[max-width] duration-200`}
               style={{ fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)' }}
             >
               <EditorContent editor={editor} />

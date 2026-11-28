@@ -6,7 +6,7 @@
  * - Bottom-Flush UniversalPromptInput
  */
 
-import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   User,
@@ -19,12 +19,7 @@ import {
   ChevronRight,
   MessageSquare,
   Quote,
-  X,
-  History,
-  RotateCcw,
-  Check,
-  ChevronDown,
-  ChevronUp
+  X
 } from 'lucide-react';
 import type {
   ChatMessage,
@@ -41,7 +36,6 @@ import { AIThinkingIndicator } from './AIThinkingIndicator';
 import { WEB_LLM_MODEL_ID, WEB_LLM_MODEL_DISPLAY_NAME } from '../../utils/webllmService';
 
 import { useTranslation } from '../../context/LanguageContext';
-import { buildSessionRewriteHistoryItems } from '../../utils/rewriteHistory';
 
 export interface ChatActivityRailProps {
   onOpen: () => void;
@@ -213,7 +207,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onClearEditorSelection,
   onSendToEditor,
   onDiff,
-  sessionRewriteHistory,
   onApplyRewrite,
   onRevertRewrite,
   onActionChipClick,
@@ -264,43 +257,14 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 }) => {
   const { t: dict, language } = useTranslation();
   const t = dict.core.chat;
-  const rewriteHistoryItems = useMemo(
-    () => buildSessionRewriteHistoryItems(messages, sessionRewriteHistory, activeSessionId),
-    [messages, sessionRewriteHistory, activeSessionId]
-  );
-  const [isRewriteHistoryOpen, setIsRewriteHistoryOpen] = useState<boolean>(
-    () => rewriteHistoryItems.length > 0
-  );
-  const [expandedHistoryIds, setExpandedHistoryIds] = useState<Record<string, boolean>>({});
-  const prevHistoryMetaRef = useRef<{ sessionId: string; count: number }>({
-    sessionId: activeSessionId,
-    count: rewriteHistoryItems.length,
-  });
-
-  useEffect(() => {
-    const prev = prevHistoryMetaRef.current;
-    if (prev.sessionId !== activeSessionId) {
-      setIsRewriteHistoryOpen(rewriteHistoryItems.length > 0);
-      setExpandedHistoryIds({});
-    } else if (rewriteHistoryItems.length > prev.count) {
-      setIsRewriteHistoryOpen(true);
-    }
-    prevHistoryMetaRef.current = {
-      sessionId: activeSessionId,
-      count: rewriteHistoryItems.length,
-    };
-  }, [activeSessionId, rewriteHistoryItems.length]);
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const isUserScrolledUpRef = useRef<boolean>(false);
   const [isScrolledUp, setIsScrolledUp] = useState<boolean>(false);
-
-  const scrollToThreadMessage = useCallback((msgId: string) => {
-    const el = document.getElementById(`chat-msg-${msgId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, []);
+  const prevScrollMetaRef = useRef<{ sessionId: string; count: number }>({
+    sessionId: activeSessionId,
+    count: messages.length,
+  });
 
   // Smart Auto scroll chat: locks to bottom during generation, releases if user scrolls up
   const handleChatScroll = useCallback(() => {
@@ -327,10 +291,41 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!isUserScrolledUpRef.current && chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    const container = chatContainerRef.current;
+    const prev = prevScrollMetaRef.current;
+    const isSameSession = prev.sessionId === activeSessionId;
+    const hasNewMessages = isSameSession && messages.length > prev.count;
+    const lastMsg = messages[messages.length - 1];
+    const isNewInlineResult = Boolean(
+      hasNewMessages && lastMsg?.sender === 'ai' && (lastMsg.originalText || lastMsg.rewriteHistory)
+    );
+
+    prevScrollMetaRef.current = {
+      sessionId: activeSessionId,
+      count: messages.length,
+    };
+
+    if (!container) return;
+
+    if (isNewInlineResult) {
+      isUserScrolledUpRef.current = false;
+      setIsScrolledUp(false);
+      requestAnimationFrame(() => {
+        scrollToChatBottom(true);
+      });
+      return;
     }
-  }, [messages, isAiLoading, activeSessionId]);
+
+    if (!isUserScrolledUpRef.current) {
+      if (hasNewMessages && !isAiLoading) {
+        requestAnimationFrame(() => {
+          scrollToChatBottom(true);
+        });
+      } else {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+  }, [messages, isAiLoading, activeSessionId, scrollToChatBottom]);
 
   if (isCollapsed) {
     return (
@@ -346,197 +341,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     <div className={`flex-1 flex flex-col min-w-0 bg-transparent relative overflow-hidden h-full ${className}`}>
       {/* Top Header: Rendered only when explicit header is provided */}
       {header !== undefined ? header : null}
-
-      {/* Collapsible Session-Scoped Rewrite with AI History View */}
-      {rewriteHistoryItems.length > 0 && (
-        <div
-          id="chat-rewrite-history"
-          className="shrink-0 bg-[var(--bg-editor)]/80 border-b border-white/[0.07] px-3 py-1.5 flex flex-col gap-1.5 select-none z-10"
-        >
-          <div className="flex items-center justify-between gap-2 text-[0.6875rem]">
-            <button
-              type="button"
-              id="chat-rewrite-history-toggle"
-              onClick={() => setIsRewriteHistoryOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 min-w-0 flex-1 text-left hover:text-[var(--text-main)] transition-colors cursor-pointer"
-            >
-              <History className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
-              <span className="font-medium text-[var(--text-main)] truncate">{t.rewriteHistoryTitle}</span>
-              <span className="text-[0.625rem] font-mono text-[var(--text-secondary)] shrink-0">
-                · {t.rewriteHistoryCount(rewriteHistoryItems.length)}
-              </span>
-              {isRewriteHistoryOpen ? (
-                <ChevronUp className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
-              ) : (
-                <ChevronDown className="w-3 h-3 text-[var(--text-secondary)] shrink-0" />
-              )}
-            </button>
-
-            {!isRewriteHistoryOpen && onRevertRewrite && !rewriteHistoryItems[0].isStreaming && (
-              <button
-                type="button"
-                data-revert-history-id={rewriteHistoryItems[0].id}
-                onClick={() =>
-                  onRevertRewrite(
-                    rewriteHistoryItems[0].id,
-                    rewriteHistoryItems[0].originalText
-                  )
-                }
-                title={t.revertRewriteAction}
-                aria-label={t.revertRewriteAction}
-                className="h-5 px-2 rounded-md bg-[var(--bg-elevated)] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] text-[var(--text-secondary)] hover:text-amber-200 text-[0.625rem] font-medium flex items-center gap-1 transition-colors cursor-pointer shrink-0"
-              >
-                <RotateCcw className="w-2.5 h-2.5 text-amber-400" />
-                <span>{t.revertShortAction}</span>
-              </button>
-            )}
-          </div>
-
-          {isRewriteHistoryOpen && (
-            <div className="flex flex-col gap-1.5 max-h-44 overflow-y-auto custom-scrollbar pb-0.5">
-              {rewriteHistoryItems.map((item) => {
-                const isExpanded = Boolean(expandedHistoryIds[item.id]);
-                const isReverted = Boolean(item.revertedAt);
-                const isApplied = !isReverted && (item.appliedCount || 0) > 0;
-                return (
-                  <div
-                    key={item.id}
-                    data-history-entry-id={item.id}
-                    data-history-source={item.source}
-                    className="bg-[var(--bg-surface)] border border-white/[0.07] rounded-md px-2.5 py-1.5 flex flex-col gap-1"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-[0.625rem]">
-                      <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                        <span className="font-mono text-[var(--text-secondary)] shrink-0">{item.timestamp}</span>
-                        <span className="text-[var(--text-tertiary)] shrink-0">·</span>
-                        <span className="text-[var(--text-secondary)] shrink-0">
-                          {item.source === 'inline' ? t.rewriteSourceInline : t.rewriteSourceChat}
-                        </span>
-                        {item.fileName && (
-                          <span className="font-mono text-[var(--text-secondary)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded truncate max-w-[100px]">
-                            {item.fileName}
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1 font-medium shrink-0">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isReverted
-                                ? 'bg-amber-400'
-                                : isApplied
-                                ? 'bg-[var(--secondary-accent)]'
-                                : 'bg-[#475569]'
-                            }`}
-                          />
-                          <span
-                            className={
-                              isReverted
-                                ? 'text-amber-300'
-                                : isApplied
-                                ? 'text-[var(--secondary-accent)]'
-                                : 'text-[var(--text-muted)]'
-                            }
-                          >
-                            {isReverted
-                              ? t.rewriteStatusReverted
-                              : isApplied
-                              ? t.rewriteStatusApplied
-                              : t.rewriteStatusReady}
-                          </span>
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {item.msgId && (
-                          <button
-                            type="button"
-                            onClick={() => scrollToThreadMessage(item.msgId!)}
-                            className="text-[var(--accent-primary)] hover:opacity-85 transition-colors cursor-pointer"
-                          >
-                            {t.jumpToMessage}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedHistoryIds((prev) => ({
-                              ...prev,
-                              [item.id]: !prev[item.id],
-                            }))
-                          }
-                          className="text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
-                        >
-                          {t.toggleRewriteCompare}
-                        </button>
-                      </div>
-                    </div>
-
-                    {item.prompt && (
-                      <div className="text-[0.625rem] text-[var(--accent-primary)] truncate font-sans">
-                        {item.prompt}
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedHistoryIds((prev) => ({
-                          ...prev,
-                          [item.id]: !prev[item.id],
-                        }))
-                      }
-                      className="text-left text-[0.6875rem] text-[var(--text-secondary)] font-sans cursor-pointer hover:text-[var(--text-main)] transition-colors"
-                    >
-                      <div className={isExpanded ? 'whitespace-pre-wrap break-words' : 'truncate'}>
-                        <span className="text-[var(--text-muted)] mr-1">{t.rewriteOriginalLabel}:</span>
-                        <span className="text-[var(--text-secondary)]">
-                          {isExpanded ? item.originalText : item.originalText.replace(/\s+/g, ' ')}
-                        </span>
-                      </div>
-                      {isExpanded && item.rewrittenText && (
-                        <div className="mt-1 pt-1 border-t border-white/[0.07] whitespace-pre-wrap break-words">
-                          <span className="text-[var(--accent-primary)] mr-1">{t.rewriteResultLabel}:</span>
-                          <span className="text-[var(--text-main)]">{item.rewrittenText}</span>
-                        </div>
-                      )}
-                    </button>
-
-                    {!item.isStreaming && (
-                      <div className="flex items-center justify-between gap-1.5 flex-wrap pt-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {onRevertRewrite && (
-                            <button
-                              type="button"
-                              data-revert-history-id={item.id}
-                              onClick={() => onRevertRewrite(item.id, item.originalText)}
-                              title={t.revertRewriteAction}
-                              aria-label={t.revertRewriteAction}
-                              className="h-5 px-2 rounded-md bg-[var(--bg-elevated)] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] text-[var(--text-secondary)] hover:text-amber-200 text-[0.625rem] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                            >
-                              <RotateCcw className="w-2.5 h-2.5 text-amber-400" />
-                              <span>{t.revertShortAction}</span>
-                            </button>
-                          )}
-                          {onApplyRewrite && item.rewrittenText && (
-                            <button
-                              type="button"
-                              data-apply-history-id={item.id}
-                              onClick={() => onApplyRewrite(item.id, item.rewrittenText)}
-                              className="h-5 px-2 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.625rem] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                            >
-                              <Check className="w-2.5 h-2.5" />
-                              <span>{t.applyRewriteAction}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
 
       {/* Middle Message Viewport & Confined Project Drawer Flex Container */}
       <div className="flex-1 min-h-0 relative flex flex-row overflow-hidden">

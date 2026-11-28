@@ -63,24 +63,28 @@ test('3. UnifiedEditor implements applyFormat with dual-mode support', () => {
   assert.match(content, /onChange\(newText\)/, 'Immediately triggers onChange');
 });
 
-test('4. UnifiedEditor top toolbar has Pen, BookOpen, Split mode toggles and onMouseDown preventDefault', () => {
+test('4. UnifiedEditor top toolbar has segmented mode switcher, width toggle, curated icons, and onMouseDown preventDefault', () => {
   const unifiedEditorPath = path.resolve(process.cwd(), 'src/components/editor/UnifiedEditor.tsx');
   const content = fs.readFileSync(unifiedEditorPath, 'utf-8');
 
-  // Verify imports from lucide-react
-  assert.match(content, /import\s*\{[^}]*Pen[^}]*BookOpen[^}]*Split[^}]*\}\s*from\s*'lucide-react'/);
+  // Verify imports from lucide-react for Part 2 curated icons
+  assert.match(content, /import\s*\{[^}]*Undo2[^}]*Redo2[^}]*Strikethrough[^}]*MoveHorizontal[^}]*\}\s*from\s*'lucide-react'/);
 
   // Verify toolbar container
   assert.match(content, /id="unified-editor-top-toolbar"/);
+  assert.ok(content.includes('h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07]'));
+  assert.ok(content.includes('strokeWidth={1.75}'));
 
-  // Verify mode switch calls
+  // Verify segmented mode switch calls & labels
   assert.match(content, /handleModeSelect\('wysiwyg'\)/);
   assert.match(content, /handleModeSelect\('markdown'\)/);
-  assert.match(content, /handleModeSelect\('split'\)/);
+  assert.ok(content.includes('Vibe 편집'));
+  assert.ok(content.includes('마크다운 소스'));
+  assert.ok(content.includes('id="editor-canvas-width-toggle"'));
 
   // Verify onMouseDown preventDefault on toolbar buttons to avoid focus loss
   const preventDefaultMatches = content.match(/onMouseDown=\{\(e\)\s*=>\s*e\.preventDefault\(\)\}/g);
-  assert.ok(preventDefaultMatches && preventDefaultMatches.length >= 10, 'All toolbar buttons must prevent mousedown blur');
+  assert.ok(preventDefaultMatches && preventDefaultMatches.length >= 14, 'All toolbar buttons must prevent mousedown blur');
 });
 
 test('5. Single horizontal toolbar exists at the top; redundant right-side vertical toolbar is removed', () => {
@@ -93,18 +97,20 @@ test('5. Single horizontal toolbar exists at the top; redundant right-side verti
   assert.match(unifiedEditorContent, /handleApplyFormat\('h3'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('bold'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('italic'\)/);
+  assert.match(unifiedEditorContent, /handleApplyFormat\('strike'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('code'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('bullet'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('number'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('task'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('quote'\)/);
   assert.match(unifiedEditorContent, /handleApplyFormat\('table'\)/);
+  assert.match(unifiedEditorContent, /handleToggleCanvasWidth/);
   assert.match(unifiedEditorContent, /handleToggleDrawing/);
   assert.match(unifiedEditorContent, /handleToggleFullscreen/);
 
   // Verify onMouseDown preventDefault is present across all buttons
   const preventDefaultMatches = unifiedEditorContent.match(/onMouseDown=\{\(e\)\s*=>\s*e\.preventDefault\(\)\}/g);
-  assert.ok(preventDefaultMatches && preventDefaultMatches.length >= 14, 'Every toolbar button must prevent mousedown blur');
+  assert.ok(preventDefaultMatches && preventDefaultMatches.length >= 18, 'Every toolbar button must prevent mousedown blur');
 
   // Verify App.tsx has completely removed the redundant vertical toolbar drawer
   const appPath = path.resolve(process.cwd(), 'src/App.tsx');

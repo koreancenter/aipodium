@@ -2606,7 +2606,10 @@ export default function App() {
   );
 
   useEditorEventSubscription('editor:rewrite-applied', (payload) => {
-    if (!payload?.originalText?.trim() || !payload?.rewrittenText?.trim()) return;
+    const originalTrimmed = payload?.originalText?.trim();
+    const rewrittenTrimmed = payload?.rewrittenText?.trim();
+    if (!originalTrimmed || !rewrittenTrimmed) return;
+
     const now = payload.createdAt || Date.now();
     const targetFile = payload.fileName || currentActiveFile || fileName;
     const itemId =
@@ -2616,21 +2619,70 @@ export default function App() {
       minute: '2-digit',
     });
 
-    const newItem: SessionRewriteHistoryItem = {
-      id: itemId,
-      sessionId: activeSessionId,
-      source: 'inline',
-      prompt: payload.prompt,
-      originalText: payload.originalText.trim(),
-      rewrittenText: payload.rewrittenText.trim(),
-      lastAppliedText: payload.rewrittenText.trim(),
-      fileName: targetFile,
-      startOffset: payload.startOffset,
-      endOffset: payload.endOffset,
-      appliedCount: 1,
-      createdAt: now,
+    const promptText = (payload.prompt || '').trim();
+    let actionLabel = '인라인 편집 요청';
+    if (/번역|translat/i.test(promptText)) {
+      actionLabel = '번역 요청';
+    } else if (/요약|summariz/i.test(promptText)) {
+      actionLabel = '요약 요청';
+    } else if (/다듬|refine|polish/i.test(promptText)) {
+      actionLabel = '문장 다듬기';
+    } else if (/간결|줄여|shorten/i.test(promptText)) {
+      actionLabel = '간결하게 다듬기';
+    } else if (/자세|늘려|expand/i.test(promptText)) {
+      actionLabel = '자세하게 확장';
+    } else if (promptText) {
+      actionLabel = promptText.length > 24 ? `${promptText.slice(0, 24)}...` : promptText;
+    }
+
+    const singleLineOriginal = originalTrimmed.replace(/\s+/g, ' ');
+    const excerpt =
+      singleLineOriginal.length > 48
+        ? `${singleLineOriginal.slice(0, 48)}...`
+        : singleLineOriginal;
+
+    const userMsg: ChatMessage = {
+      id: `msg-inline-user-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: 'user',
+      text: `${actionLabel}: "${excerpt}"`,
       timestamp,
+      originalText: originalTrimmed,
+    };
+
+    const aiMsg: ChatMessage = {
+      id: itemId,
+      sender: 'ai',
       model: selectedModel,
+      text: rewrittenTrimmed,
+      timestamp,
+      isStreaming: false,
+      originalText: originalTrimmed,
+      rewrittenText: rewrittenTrimmed,
+      isApplied: true,
+      rewriteHistory: {
+        originalText: originalTrimmed,
+        rewrittenText: rewrittenTrimmed,
+        lastAppliedText: rewrittenTrimmed,
+        fileName: targetFile,
+        startOffset: payload.startOffset,
+        endOffset: payload.endOffset,
+        appliedCount: 1,
+        versions: [
+          {
+            id: `ver-orig-${now}`,
+            label: '원문',
+            text: originalTrimmed,
+            createdAt: now,
+            isOriginal: true,
+          },
+          {
+            id: `ver-rw-${now}`,
+            label: '인라인 편집',
+            text: rewrittenTrimmed,
+            createdAt: now + 1,
+          },
+        ],
+      },
     };
 
     setSessions((prev) =>
@@ -2638,11 +2690,38 @@ export default function App() {
         s.id === activeSessionId
           ? {
               ...s,
-              rewriteHistory: [newItem, ...(s.rewriteHistory || [])].slice(0, 50),
+              messages: [...s.messages, userMsg, aiMsg],
             }
           : s
       )
     );
+  });
+
+  useEditorEventSubscription('editor:request-ai-draft', (payload) => {
+    setIsSection1Collapsed(false);
+    if (isMobile) {
+      setMobileTab('chat');
+    }
+    const contextText = (payload?.cursorContext || payload?.surroundingText || '').trim();
+    if (contextText) {
+      setEditorSelection({
+        text: contextText,
+        fileName: payload?.fileName || currentActiveFile || fileName,
+        mode: payload?.mode || 'wysiwyg',
+        startOffset: payload?.cursorOffset,
+        autoExpand: true,
+        updatedAt: Date.now(),
+      });
+    }
+    const focusOmnibar = () => {
+      if (chatInputRef.current) {
+        chatInputRef.current.focus();
+        const len = chatInputRef.current.value.length;
+        chatInputRef.current.setSelectionRange(len, len);
+      }
+    };
+    requestAnimationFrame(focusOmnibar);
+    setTimeout(focusOmnibar, 80);
   });
 
   // Resolved list of prompt templates for top menu instant injection
@@ -3593,7 +3672,20 @@ export default function App() {
       const chatT = getCoreTranslations(language).chat;
       const targetMsg = messages.find((m) => m.id === itemId);
       const inlineItem = activeSession?.rewriteHistory?.find((item) => item.id === itemId);
-      const history = targetMsg?.rewriteHistory || inlineItem;
+      const history =
+        targetMsg?.rewriteHistory ||
+        inlineItem ||
+        (targetMsg?.originalText
+          ? {
+              originalText: targetMsg.originalText,
+              rewrittenText: targetMsg.rewrittenText || targetMsg.text,
+              lastAppliedText:
+                targetMsg.isApplied === false
+                  ? targetMsg.originalText
+                  : targetMsg.rewrittenText || targetMsg.text,
+              fileName: currentActiveFile,
+            }
+          : undefined);
       if (!history) return;
 
       const targetFile = history.fileName || currentActiveFile;
@@ -3635,18 +3727,24 @@ export default function App() {
                 editorContent: targetFile === currentActiveFile || !targetFile ? updated : s.editorContent,
                 messages: targetMsg
                   ? s.messages.map((m) =>
-                      m.id === itemId && m.rewriteHistory
+                      m.id === itemId
                         ? {
                             ...m,
-                            rewriteHistory: {
-                              ...m.rewriteHistory,
-                              rewrittenText: appliedTrimmed,
-                              lastAppliedText: appliedTrimmed,
-                              appliedCount: (m.rewriteHistory.appliedCount || 0) + 1,
-                              startOffset: matchStart ?? m.rewriteHistory.startOffset,
-                              endOffset: matchEnd ?? m.rewriteHistory.endOffset,
-                              revertedAt: undefined,
-                            },
+                            rewrittenText: appliedTrimmed,
+                            isApplied: true,
+                            ...(m.rewriteHistory
+                              ? {
+                                  rewriteHistory: {
+                                    ...m.rewriteHistory,
+                                    rewrittenText: appliedTrimmed,
+                                    lastAppliedText: appliedTrimmed,
+                                    appliedCount: (m.rewriteHistory.appliedCount || 0) + 1,
+                                    startOffset: matchStart ?? m.rewriteHistory.startOffset,
+                                    endOffset: matchEnd ?? m.rewriteHistory.endOffset,
+                                    revertedAt: undefined,
+                                  },
+                                }
+                              : {}),
                           }
                         : m
                     )
@@ -3681,7 +3779,17 @@ export default function App() {
       const chatT = getCoreTranslations(language).chat;
       const targetMsg = messages.find((m) => m.id === itemId);
       const inlineItem = activeSession?.rewriteHistory?.find((item) => item.id === itemId);
-      const history = targetMsg?.rewriteHistory || inlineItem;
+      const history =
+        targetMsg?.rewriteHistory ||
+        inlineItem ||
+        (targetMsg?.originalText
+          ? {
+              originalText: targetMsg.originalText,
+              rewrittenText: targetMsg.rewrittenText || targetMsg.text,
+              lastAppliedText: targetMsg.rewrittenText || targetMsg.text,
+              fileName: currentActiveFile,
+            }
+          : undefined);
       if (!history) return;
 
       const restoreTarget = (previousText ?? history.originalText).trim();
@@ -3695,7 +3803,7 @@ export default function App() {
 
       const { updated, replaced, matchStart, matchEnd } = replaceTextSegment(
         docContent,
-        [history.lastAppliedText, history.rewrittenText, targetMsg?.text],
+        [history.lastAppliedText, history.rewrittenText, targetMsg?.rewrittenText, targetMsg?.text],
         restoreTarget,
         history.startOffset,
         history.endOffset
@@ -3711,14 +3819,19 @@ export default function App() {
                     ...s,
                     messages: targetMsg
                       ? s.messages.map((m) =>
-                          m.id === itemId && m.rewriteHistory
+                          m.id === itemId
                             ? {
                                 ...m,
-                                rewriteHistory: {
-                                  ...m.rewriteHistory,
-                                  lastAppliedText: restoreTarget,
-                                  revertedAt,
-                                },
+                                isApplied: false,
+                                ...(m.rewriteHistory
+                                  ? {
+                                      rewriteHistory: {
+                                        ...m.rewriteHistory,
+                                        lastAppliedText: restoreTarget,
+                                        revertedAt,
+                                      },
+                                    }
+                                  : {}),
                               }
                             : m
                         )
@@ -3765,16 +3878,21 @@ export default function App() {
                 editorContent: targetFile === currentActiveFile || !targetFile ? updated : s.editorContent,
                 messages: targetMsg
                   ? s.messages.map((m) =>
-                      m.id === itemId && m.rewriteHistory
+                      m.id === itemId
                         ? {
                             ...m,
-                            rewriteHistory: {
-                              ...m.rewriteHistory,
-                              lastAppliedText: restoreTarget,
-                              startOffset: matchStart ?? m.rewriteHistory.startOffset,
-                              endOffset: matchEnd ?? m.rewriteHistory.endOffset,
-                              revertedAt,
-                            },
+                            isApplied: false,
+                            ...(m.rewriteHistory
+                              ? {
+                                  rewriteHistory: {
+                                    ...m.rewriteHistory,
+                                    lastAppliedText: restoreTarget,
+                                    startOffset: matchStart ?? m.rewriteHistory.startOffset,
+                                    endOffset: matchEnd ?? m.rewriteHistory.endOffset,
+                                    revertedAt,
+                                  },
+                                }
+                              : {}),
                           }
                         : m
                     )
@@ -9700,7 +9818,6 @@ ${projectEvents
                 handleSendToEditor(text);
                 if (isMobile) setMobileTab('editor');
               }}
-              sessionRewriteHistory={activeSession?.rewriteHistory}
               onApplyRewrite={handleApplyRewriteSegment}
               onRevertRewrite={handleRevertRewriteSegment}
               onDiff={(text, model) => {

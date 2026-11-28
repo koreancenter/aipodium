@@ -703,15 +703,33 @@ body,
 .tiptap-prosemirror-body.ProseMirror h2,
 .tiptap-prosemirror-body.ProseMirror h3,
 .tiptap-prosemirror-body.ProseMirror h4 {
-  font-size: var(--editor-font-size, 13px) !important;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--text-main, #F8FAFC);
-  margin-top: 1.15rem;
-  margin-bottom: 0.45rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
   padding-bottom: 0;
   border-bottom: none;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+}
+
+.tiptap-prosemirror-body.ProseMirror h1 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.65);
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.tiptap-prosemirror-body.ProseMirror h2 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.32);
+}
+
+.tiptap-prosemirror-body.ProseMirror h3 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.12);
+}
+
+.tiptap-prosemirror-body.ProseMirror h4 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.02);
 }
 
 /* Paragraphs & Text */

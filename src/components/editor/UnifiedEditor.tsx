@@ -6,20 +6,23 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
-  Pen,
-  BookOpen,
-  Split,
+  Undo2,
+  Redo2,
   Heading1,
   Heading2,
   Heading3,
   Bold,
   Italic,
+  Strikethrough,
   Code,
   List,
   ListOrdered,
   CheckSquare,
   Quote,
   Table as TableIcon,
+  Minus,
+  Sparkles,
+  MoveHorizontal,
   PenTool,
   Maximize2,
   Minimize2
@@ -30,7 +33,7 @@ import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
-import { TiptapWysiwygEditorRef } from './TiptapWysiwygEditor';
+import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import type { EditorSelectionContext } from '../../types';
 
@@ -121,8 +124,25 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     apiKeys,
   } = props;
   const [internalMode, setInternalMode] = useState<string>(mode || 'wysiwyg');
+  const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide'>('standard');
   const [internalDrawingOpen, setInternalDrawingOpen] = useState<boolean>(isDrawingOpen);
   const [internalFullscreen, setInternalFullscreen] = useState<boolean>(isFullscreen);
+  const [activeFormats, setActiveFormats] = useState<ActiveEditorFormats>({
+    h1: false,
+    h2: false,
+    h3: false,
+    bold: false,
+    italic: false,
+    strike: false,
+    code: false,
+    bullet: false,
+    number: false,
+    task: false,
+    quote: false,
+    table: false,
+    canUndo: false,
+    canRedo: false,
+  });
   const internalEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const internalTiptapRef = useRef<TiptapWysiwygEditorRef | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
@@ -130,7 +150,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const activeEditorRef = editorRef || internalEditorRef;
 
   const handleSelectionUpdate = useCallback(
-    (sel: EditorSelectionContext | null) => {
+    (rawSel: EditorSelectionContext | null) => {
+      const sel: EditorSelectionContext | null = rawSel
+        ? {
+            ...rawSel,
+            from: rawSel.from ?? rawSel.startOffset,
+            to: rawSel.to ?? rawSel.endOffset,
+            startOffset: rawSel.startOffset ?? rawSel.from,
+            endOffset: rawSel.endOffset ?? rawSel.to,
+            blockType: rawSel.blockType || 'paragraph',
+          }
+        : null;
       eventBus?.publishSelection(sel);
       onSelectionChange?.(sel);
     },
@@ -165,6 +195,10 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       setInternalFullscreen((prev) => !prev);
     }
   }, [onToggleFullscreen]);
+
+  const handleToggleCanvasWidth = useCallback(() => {
+    setCanvasWidth((prev) => (prev === 'standard' ? 'wide' : 'standard'));
+  }, []);
 
   // Keep internal mode in sync with incoming mode prop
   useEffect(() => {
@@ -211,6 +245,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       if (isWysiwyg) {
         const tiptap = internalTiptapRef.current;
         if (tiptap) {
+          if (action === 'undo') {
+            tiptap.undo?.();
+            return;
+          }
+          if (action === 'redo') {
+            tiptap.redo?.();
+            return;
+          }
           const editor = tiptap.getEditor ? tiptap.getEditor() : null;
           if (editor) {
             switch (action) {
@@ -281,6 +323,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               tiptap.executeCommand(action);
             }
           }
+        }
+        return;
+      }
+
+      if (action === 'undo' || action === 'redo') {
+        const textarea = activeEditorRef.current;
+        if (textarea) {
+          textarea.focus();
+          try {
+            document.execCommand(action);
+          } catch {}
         }
         return;
       }
@@ -491,6 +544,30 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
   const handleApplyFormat = applyFormat;
 
+  const handleRequestAiDraft = useCallback(() => {
+    let cursorContext = '';
+    if (internalMode === 'wysiwyg') {
+      const editor = internalTiptapRef.current?.getEditor?.();
+      if (editor) {
+        const { from } = editor.state.selection;
+        cursorContext = editor.state.doc.textBetween(Math.max(0, from - 600), from, '\n').trim();
+      }
+    } else if (activeEditorRef.current) {
+      const pos = activeEditorRef.current.selectionStart || 0;
+      cursorContext = (value || '').slice(Math.max(0, pos - 600), pos).trim();
+    }
+    const payload = {
+      cursorContext,
+      surroundingText: cursorContext,
+      mode: mappedEditorTab,
+      createdAt: Date.now(),
+    };
+    eventBus?.emit('editor:request-ai-draft', payload);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('editor:request-ai-draft', { detail: payload }));
+    }
+  }, [internalMode, activeEditorRef, value, mappedEditorTab, eventBus]);
+
   // Expose imperative API through ref or apiRef prop
   useEffect(() => {
     const effectiveRef = ref || apiRef;
@@ -577,191 +654,303 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       onKeyUp={handleCursorActivity}
       onClick={handleCursorActivity}
     >
-      {/* Top Toolbar: Muted single-row horizontal toolbar receding when idle */}
+      {/* Top Toolbar: Refined single-row essential 10% controls + right-aligned canvas controls */}
       <div
         id="unified-editor-top-toolbar"
-        className="shrink-0 h-8 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2"
+        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2"
       >
-        {/* Left Section: Mode Switcher (Icon-only) */}
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleModeSelect('wysiwyg')}
-            className={`relative h-6 w-6 rounded-md text-xs flex items-center justify-center transition cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title={et.wysiwyg}
-            aria-label={et.wysiwyg}
-          >
-            <Pen className="w-3.5 h-3.5" />
-            {internalMode === 'wysiwyg' && (
-              <span className="absolute bottom-0 left-1 right-1 h-[2px] cyber-active-rail rounded-full" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleModeSelect('markdown')}
-            className={`relative h-6 w-6 rounded-md text-xs flex items-center justify-center transition cursor-pointer select-none shrink-0 ${
-              internalMode === 'markdown' || internalMode === 'edit'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title={et.markdown}
-            aria-label={et.markdown}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            {(internalMode === 'markdown' || internalMode === 'edit') && (
-              <span className="absolute bottom-0 left-1 right-1 h-[2px] cyber-active-rail rounded-full" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleModeSelect('split')}
-            className={`relative h-6 w-6 rounded-md text-xs flex items-center justify-center transition cursor-pointer select-none shrink-0 ${
-              internalMode === 'split'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title={et.split}
-            aria-label={et.split}
-          >
-            <Split className="w-3.5 h-3.5" />
-            {internalMode === 'split' && (
-              <span className="absolute bottom-0 left-1 right-1 h-[2px] cyber-active-rail rounded-full" />
-            )}
-          </button>
-        </div>
-
-        {/* Right Section: Muted Formatting Actions (Icon-only) */}
+        {/* Left Section: Curated Essential 10% Word Processor Controls */}
         <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto whitespace-nowrap scrollbar-none">
-          {/* Headings: Heading1, Heading2, Heading3 */}
+          {/* History: Undo, Redo */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('undo')}
+            disabled={internalMode === 'wysiwyg' && !activeFormats.canUndo}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
+              internalMode === 'wysiwyg' && !activeFormats.canUndo
+                ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
+            }`}
+            title="실행 취소"
+            aria-label="Undo"
+          >
+            <Undo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('redo')}
+            disabled={internalMode === 'wysiwyg' && !activeFormats.canRedo}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
+              internalMode === 'wysiwyg' && !activeFormats.canRedo
+                ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
+            }`}
+            title="다시 실행"
+            aria-label="Redo"
+          >
+            <Redo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+
+          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+          {/* Structure: Heading1, Heading2, Heading3 */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h1')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.h1
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.h1}
             aria-label="Heading 1"
           >
-            <Heading1 className="w-3.5 h-3.5" />
+            <Heading1 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h2')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.h2
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.h2}
             aria-label="Heading 2"
           >
-            <Heading2 className="w-3.5 h-3.5" />
+            <Heading2 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h3')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.h3
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.h3}
             aria-label="Heading 3"
           >
-            <Heading3 className="w-3.5 h-3.5" />
+            <Heading3 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
 
-          {/* Inline Styles: B (Bold), I (Italic), <> (Code) */}
+          {/* Inline Format: Bold, Italic, Strikethrough, Code */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('bold')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.bold
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.boldTitle}
             aria-label="Bold"
           >
-            <Bold className="w-3.5 h-3.5" />
+            <Bold className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('italic')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] italic transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.italic
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.italicTitle}
             aria-label="Italic"
           >
-            <Italic className="w-3.5 h-3.5" />
+            <Italic className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('strike')}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.strike
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title={et.bubble.strike}
+            aria-label="Strikethrough"
+          >
+            <Strikethrough className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('code')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] font-mono text-xs transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.code
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.codeTitle}
             aria-label="Code"
           >
-            <Code className="w-3.5 h-3.5" />
+            <Code className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
 
-          {/* Block Formats: Bullet List, Numbered List, Task List, Blockquote, Table */}
+          {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table, Rule */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('bullet')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.bullet
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.bullet}
             aria-label="Bullet list"
           >
-            <List className="w-3.5 h-3.5" />
+            <List className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('number')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.number
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.numbered}
             aria-label="Numbered list"
           >
-            <ListOrdered className="w-3.5 h-3.5" />
+            <ListOrdered className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('task')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.task
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.task}
             aria-label="Task list"
           >
-            <CheckSquare className="w-3.5 h-3.5" />
+            <CheckSquare className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('quote')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.quote
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.quoteTitle}
             aria-label="Blockquote"
           >
-            <Quote className="w-3.5 h-3.5" />
+            <Quote className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('table')}
-            className="h-6 w-6 rounded-md hover:bg-white/[0.05] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.table
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
             title={et.table}
             aria-label="Table"
           >
-            <TableIcon className="w-3.5 h-3.5" />
+            <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('rule')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="구분선"
+            aria-label="Horizontal rule"
+          >
+            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+          {/* AI Draft Trigger */}
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleRequestAiDraft}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="AI 초안 작성 (/)"
+            aria-label="AI Draft"
+          >
+            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+        </div>
+
+        {/* Right Section: Canvas Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Document Width Toggle: Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
+          <button
+            id="editor-canvas-width-toggle"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleToggleCanvasWidth}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              canvasWidth === 'wide'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title={canvasWidth === 'wide' ? '표준 문서 폭 (768px)' : '넓은 캔버스 폭 (1024px)'}
+            aria-label="Document width toggle"
+            aria-pressed={canvasWidth === 'wide'}
+          >
+            <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+
+          {/* View Mode Switcher: Subtle segmented toggle */}
+          <div
+            role="group"
+            aria-label="편집 모드 전환"
+            className="flex items-center p-0.5 rounded-lg bg-white/[0.03] border border-white/[0.07] shrink-0"
+          >
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleModeSelect('wysiwyg')}
+              className={`h-5 px-2 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+                internalMode === 'wysiwyg'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+              title={et.wysiwyg}
+            >
+              Vibe 편집
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleModeSelect('markdown')}
+              className={`h-5 px-2 rounded-md text-[11px] font-medium transition cursor-pointer select-none ${
+                internalMode === 'markdown' || internalMode === 'edit'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+              title={et.markdown}
+            >
+              마크다운 소스
+            </button>
+          </div>
 
           {/* Drawing Canvas Toggle (PenTool icon) */}
           <button
@@ -771,32 +960,32 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onClick={handleToggleDrawing}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
               activeDrawing
-                ? 'bg-white/[0.08] text-[var(--accent-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
             title={activeDrawing ? et.drawingClose : et.drawingOpen}
             aria-label="Drawing canvas"
           >
-            <PenTool className="w-3.5 h-3.5" />
+            <PenTool className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
-          {/* Fullscreen Toggle (Icon button) */}
+          {/* Fullscreen Focus Toggle */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleToggleFullscreen}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
               activeFullscreen
-                ? 'bg-white/[0.08] text-[var(--accent-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
             title={activeFullscreen ? et.fullscreenExit : et.fullscreen}
             aria-label="Fullscreen toggle"
           >
             {activeFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5" />
+              <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
             ) : (
-              <Maximize2 className="w-3.5 h-3.5" />
+              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
             )}
           </button>
         </div>
@@ -814,12 +1003,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           handleCursorActivity();
         }}
         onSelectionChange={handleSelectionUpdate}
+        onActiveFormatsChange={setActiveFormats}
         editorRef={activeEditorRef}
         tiptapRef={handleTiptapRef}
         placeholder={placeholder}
         editorTab={mappedEditorTab}
         renderMarkdownToHtml={renderMarkdownToHtml}
         fontSize={fontSize}
+        canvasWidth={canvasWidth}
         activeProvider={activeProvider}
         localEndpoint={localEndpoint}
         selectedModel={selectedModel}

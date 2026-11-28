@@ -13,9 +13,19 @@ export interface EditorRewriteAppliedPayload {
   createdAt?: number;
 }
 
+export interface EditorRequestAiDraftPayload {
+  cursorContext?: string;
+  surroundingText?: string;
+  fileName?: string;
+  mode?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  cursorOffset?: number;
+  createdAt?: number;
+}
+
 export interface EditorBusEventMap {
   'editor:selection-change': EditorSelectionContext | null;
   'editor:rewrite-applied': EditorRewriteAppliedPayload;
+  'editor:request-ai-draft': EditorRequestAiDraftPayload;
 }
 
 export type EditorBusEventName = keyof EditorBusEventMap;
