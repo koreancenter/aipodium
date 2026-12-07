@@ -29,7 +29,11 @@ import {
   Maximize2,
   Minimize2,
   ChevronDown,
-  Check
+  Check,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Highlighter
 } from 'lucide-react';
 import { OptimizedEditor } from './OptimizedEditor';
 import { useLanguage } from '../../context/LanguageContext';
@@ -78,6 +82,42 @@ export const VIBE_LINE_HEIGHT_PRESETS = [
 export const VIBE_FONT_FAMILY_STORAGE_KEY = 'aipodium_vibe_font_family';
 export const VIBE_FONT_SIZE_STORAGE_KEY = 'aipodium_vibe_font_size';
 export const VIBE_LINE_HEIGHT_STORAGE_KEY = 'aipodium_vibe_line_height';
+
+export interface VibeColorSwatch {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export const VIBE_TEXT_COLORS: VibeColorSwatch[] = [
+  { id: 'default', label: '기본', value: 'inherit' },
+  { id: 'slate', label: '슬레이트', value: '#94A3B8' },
+  { id: 'sky', label: '스카이', value: '#38BDF8' },
+  { id: 'emerald', label: '에메랄드', value: '#34D399' },
+  { id: 'amber', label: '앰버', value: '#FBBF24' },
+  { id: 'rose', label: '로즈', value: '#FB7185' },
+];
+
+export const VIBE_TEXT_HIGHLIGHTS: VibeColorSwatch[] = [
+  { id: 'none', label: '없음', value: 'none' },
+  { id: 'soft-blue', label: '소프트 블루', value: 'rgba(56, 189, 248, 0.18)' },
+  { id: 'mint', label: '민트', value: 'rgba(52, 211, 153, 0.18)' },
+  { id: 'warm-amber', label: '웜 앰버', value: 'rgba(251, 191, 36, 0.20)' },
+  { id: 'rose', label: '로즈', value: 'rgba(251, 113, 133, 0.18)' },
+];
+
+function normalizeCssColorForCompare(raw: string | null | undefined): string {
+  if (!raw) return '';
+  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '');
+  const hexMap: Record<string, string> = {
+    '#94a3b8': 'rgb(148,163,184)',
+    '#38bdf8': 'rgb(56,189,248)',
+    '#34d399': 'rgb(52,211,153)',
+    '#fbbf24': 'rgb(251,191,36)',
+    '#fb7185': 'rgb(251,113,133)',
+  };
+  return hexMap[cleaned] || cleaned;
+}
 
 export interface UnifiedEditorRef {
   applyFormat: (action: string) => void;
@@ -201,7 +241,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     return 1.7;
   });
   const [openTypographyMenu, setOpenTypographyMenu] = useState<'font' | 'size' | null>(null);
+  const [colorPopoverOpen, setColorPopoverOpen] = useState<boolean>(false);
+  const [colorPopoverPos, setColorPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 160 });
   const typographyMenuRef = useRef<HTMLDivElement | null>(null);
+  const colorButtonRef = useRef<HTMLButtonElement | null>(null);
+  const colorPopoverRef = useRef<HTMLDivElement | null>(null);
   const prevPropFontSizeRef = useRef<number>(fontSize);
   const [internalDrawingOpen, setInternalDrawingOpen] = useState<boolean>(isDrawingOpen);
   const [internalFullscreen, setInternalFullscreen] = useState<boolean>(isFullscreen);
@@ -218,6 +262,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     task: false,
     quote: false,
     table: false,
+    textAlign: 'left',
+    textColor: null,
+    textHighlight: null,
     canUndo: false,
     canRedo: false,
   });
@@ -314,15 +361,29 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   }, [vibeLineHeight]);
 
   useEffect(() => {
-    if (!openTypographyMenu) return;
+    if (!openTypographyMenu && !colorPopoverOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (typographyMenuRef.current && !typographyMenuRef.current.contains(e.target as globalThis.Node)) {
+      const target = e.target as globalThis.Node;
+      if (
+        openTypographyMenu &&
+        typographyMenuRef.current &&
+        !typographyMenuRef.current.contains(target)
+      ) {
         setOpenTypographyMenu(null);
+      }
+      if (
+        colorPopoverOpen &&
+        colorPopoverRef.current &&
+        !colorPopoverRef.current.contains(target) &&
+        (!colorButtonRef.current || !colorButtonRef.current.contains(target))
+      ) {
+        setColorPopoverOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenTypographyMenu(null);
+        setColorPopoverOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -331,7 +392,24 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [openTypographyMenu]);
+  }, [openTypographyMenu, colorPopoverOpen]);
+
+  const handleToggleColorPopover = useCallback(() => {
+    setOpenTypographyMenu(null);
+    setColorPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && colorButtonRef.current && editorContainerRef.current) {
+        const btnRect = colorButtonRef.current.getBoundingClientRect();
+        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        const popoverWidth = 224;
+        const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+        const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+        const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+        setColorPopoverPos({ top, left });
+      }
+      return next;
+    });
+  }, []);
 
   const activeFontPreset =
     VIBE_FONT_PRESETS.find((preset) => preset.id === vibeFontFamily) || VIBE_FONT_PRESETS[0];
@@ -431,6 +509,15 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               case 'strikethrough':
                 editor.chain().focus().toggleStrike().run();
                 break;
+              case 'alignLeft':
+                (editor.chain().focus() as any).setTextAlign('left').run();
+                break;
+              case 'alignCenter':
+                (editor.chain().focus() as any).setTextAlign('center').run();
+                break;
+              case 'alignRight':
+                (editor.chain().focus() as any).setTextAlign('right').run();
+                break;
               case 'table': {
                 const r = options?.rows || 3;
                 const c = options?.cols || 3;
@@ -442,7 +529,15 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 break;
               }
               default:
-                tiptap.executeCommand(action);
+                if (action.startsWith('textColor:')) {
+                  const colorVal = action.slice('textColor:'.length);
+                  (editor.chain().focus() as any).setTextColor(colorVal === 'inherit' ? null : colorVal).run();
+                } else if (action.startsWith('textHighlight:')) {
+                  const bgVal = action.slice('textHighlight:'.length);
+                  (editor.chain().focus() as any).setTextHighlight(bgVal === 'none' ? null : bgVal).run();
+                } else {
+                  tiptap.executeCommand(action);
+                }
                 break;
             }
           } else {
@@ -650,6 +745,56 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         newText = currentVal.slice(0, start) + tableBlock + currentVal.slice(end);
         newStart = start + tableBlock.length;
         newEnd = start + tableBlock.length;
+      } else if (action === 'alignLeft' || action === 'alignCenter' || action === 'alignRight') {
+        const align = action === 'alignCenter' ? 'center' : action === 'alignRight' ? 'right' : 'left';
+        const lineStart = currentVal.lastIndexOf('\n', start - 1) + 1;
+        let lineEnd = currentVal.indexOf('\n', start);
+        if (lineEnd === -1) lineEnd = currentVal.length;
+        const currentLine = currentVal.slice(lineStart, lineEnd);
+        const unwrapped = currentLine
+          .replace(/^<(p|h[1-6])\s+style="text-align:\s*(?:left|center|right);?"\s*>([\s\S]*)<\/\1>$/i, '$2')
+          .trim();
+        const headingMatch = unwrapped.match(/^(#{1,6})\s+(.*)$/);
+        let newLine = unwrapped;
+        if (align !== 'left') {
+          if (headingMatch) {
+            const level = headingMatch[1].length;
+            newLine = `<h${level} style="text-align: ${align};">${headingMatch[2]}</h${level}>`;
+          } else {
+            newLine = `<p style="text-align: ${align};">${unwrapped}</p>`;
+          }
+        }
+        newText = currentVal.slice(0, lineStart) + newLine + currentVal.slice(lineEnd);
+        newStart = lineStart;
+        newEnd = lineStart + newLine.length;
+      } else if (action.startsWith('textColor:')) {
+        const colorVal = action.slice('textColor:'.length);
+        const stripped = selectedText.replace(/^<span\s+style="color:[^"]+">([\s\S]*)<\/span>$/i, '$1');
+        if (colorVal === 'inherit') {
+          newText = currentVal.slice(0, start) + stripped + currentVal.slice(end);
+          newStart = start;
+          newEnd = start + stripped.length;
+        } else {
+          const inner = stripped || '텍스트';
+          const wrapped = `<span style="color: ${colorVal}">${inner}</span>`;
+          newText = currentVal.slice(0, start) + wrapped + currentVal.slice(end);
+          newStart = start;
+          newEnd = start + wrapped.length;
+        }
+      } else if (action.startsWith('textHighlight:')) {
+        const bgVal = action.slice('textHighlight:'.length);
+        const stripped = selectedText.replace(/^<mark\b[^>]*>([\s\S]*)<\/mark>$/i, '$1');
+        if (bgVal === 'none') {
+          newText = currentVal.slice(0, start) + stripped + currentVal.slice(end);
+          newStart = start;
+          newEnd = start + stripped.length;
+        } else {
+          const inner = stripped || '강조';
+          const wrapped = `<mark style="background-color: ${bgVal}" class="vibe-highlight-mark">${inner}</mark>`;
+          newText = currentVal.slice(0, start) + wrapped + currentVal.slice(end);
+          newStart = start;
+          newEnd = start + wrapped.length;
+        }
       }
 
       // Immediately trigger onChange
@@ -1069,6 +1214,82 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             <Code className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
+          {/* Text Color & Highlight Popover Trigger */}
+          <button
+            ref={colorButtonRef}
+            id="vibe-color-highlight-trigger"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleToggleColorPopover}
+            className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              colorPopoverOpen || (internalMode === 'wysiwyg' && (activeFormats.textColor || activeFormats.textHighlight))
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title="글자 색상 및 배경 강조"
+            aria-label="글자 색상 및 배경 강조"
+            aria-expanded={colorPopoverOpen}
+          >
+            <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
+            {(activeFormats.textColor || activeFormats.textHighlight) && (
+              <span
+                className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
+                style={{
+                  backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
+                }}
+              />
+            )}
+          </button>
+
+          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+          {/* Paragraph & Heading Alignment: Left, Center, Right */}
+          <button
+            id="vibe-align-left-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('alignLeft')}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.textAlign === 'left'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title="왼쪽 정렬"
+            aria-label="왼쪽 정렬"
+          >
+            <AlignLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-align-center-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('alignCenter')}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.textAlign === 'center'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title="가운데 정렬"
+            aria-label="가운데 정렬"
+          >
+            <AlignCenter className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-align-right-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('alignRight')}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              internalMode === 'wysiwyg' && activeFormats.textAlign === 'right'
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title="오른쪽 정렬"
+            aria-label="오른쪽 정렬"
+          >
+            <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
 
           {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table, Rule */}
@@ -1266,6 +1487,97 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           </button>
         </div>
       </div>
+
+      {/* Matte Text Color & Editorial Highlight Popover (Anchored outside overflow-x-auto strip) */}
+      {colorPopoverOpen && (
+        <div
+          ref={colorPopoverRef}
+          id="vibe-color-highlight-popover"
+          style={{ top: `${colorPopoverPos.top}px`, left: `${colorPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-50 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl space-y-2.5 select-none"
+          role="dialog"
+          aria-label="글자 색상 및 배경 강조"
+        >
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">글자 색상</div>
+            <div className="flex items-center gap-1.5">
+              {VIBE_TEXT_COLORS.map((swatch) => {
+                const isDefault = swatch.value === 'inherit';
+                const isActive = isDefault
+                  ? !activeFormats.textColor
+                  : normalizeCssColorForCompare(activeFormats.textColor) ===
+                    normalizeCssColorForCompare(swatch.value);
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      handleApplyFormat(`textColor:${swatch.value}`);
+                      setColorPopoverOpen(false);
+                    }}
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center transition cursor-pointer border ${
+                      isActive
+                        ? 'border-[var(--accent-primary)] bg-white/[0.08]'
+                        : 'border-white/[0.08] hover:border-white/[0.2] hover:bg-white/[0.05]'
+                    }`}
+                    title={swatch.label}
+                    aria-label={swatch.label}
+                  >
+                    <span
+                      className="text-xs font-semibold leading-none"
+                      style={{ color: isDefault ? 'var(--text-main)' : swatch.value }}
+                    >
+                      가
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-white/[0.07] pt-2">
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">배경 강조</div>
+            <div className="flex items-center gap-1.5">
+              {VIBE_TEXT_HIGHLIGHTS.map((swatch) => {
+                const isNone = swatch.value === 'none';
+                const isActive = isNone
+                  ? !activeFormats.textHighlight
+                  : normalizeCssColorForCompare(activeFormats.textHighlight) ===
+                    normalizeCssColorForCompare(swatch.value);
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      handleApplyFormat(`textHighlight:${swatch.value}`);
+                      setColorPopoverOpen(false);
+                    }}
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center transition cursor-pointer border ${
+                      isActive
+                        ? 'border-[var(--accent-primary)] ring-1 ring-[var(--accent-primary)]/40'
+                        : 'border-white/[0.1] hover:border-white/[0.25]'
+                    }`}
+                    style={{
+                      backgroundColor: isNone ? 'transparent' : swatch.value,
+                    }}
+                    title={swatch.label}
+                    aria-label={swatch.label}
+                  >
+                    {isNone ? (
+                      <span className="w-3.5 h-[1.5px] bg-[var(--text-tertiary)] -rotate-45 block rounded-full" />
+                    ) : isActive ? (
+                      <Check className="w-3 h-3 text-[var(--text-main)]" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <OptimizedEditor
         value={value}

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo, forwardRef, useImperativeHandle, memo } from 'react';
-import { Node, mergeAttributes } from '@tiptap/core';
+import { Extension, Mark, Node, mergeAttributes, getHTMLFromFragment } from '@tiptap/core';
+import { Fragment } from '@tiptap/pm/model';
+import { defaultMarkdownSerializer } from 'prosemirror-markdown';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Table } from '@tiptap/extension-table';
@@ -48,6 +50,9 @@ export interface ActiveEditorFormats {
   task: boolean;
   quote: boolean;
   table: boolean;
+  textAlign: 'left' | 'center' | 'right';
+  textColor: string | null;
+  textHighlight: string | null;
   canUndo: boolean;
   canRedo: boolean;
 }
@@ -226,6 +231,194 @@ const TiptapImageNode = Node.create({
   },
 });
 
+const TiptapTextAlignExtension = Extension.create({
+  name: 'textAlign',
+  priority: 10,
+  addOptions() {
+    return {
+      types: ['heading', 'paragraph'],
+      alignments: ['left', 'center', 'right'] as const,
+      defaultAlignment: 'left' as const,
+    };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          textAlign: {
+            default: this.options.defaultAlignment,
+            parseHTML: (element: HTMLElement) => {
+              const align = element.style?.textAlign;
+              return align === 'center' || align === 'right' || align === 'left' ? align : 'left';
+            },
+            renderHTML: (attributes: Record<string, any>) => {
+              if (!attributes.textAlign || attributes.textAlign === 'left') {
+                return {};
+              }
+              return { style: `text-align: ${attributes.textAlign}` };
+            },
+          },
+        },
+      },
+    ];
+  },
+  addCommands(): any {
+    return {
+      setTextAlign:
+        (alignment: 'left' | 'center' | 'right') =>
+        ({ commands }: any) => {
+          const updatedHeading = commands.updateAttributes('heading', { textAlign: alignment });
+          const updatedParagraph = commands.updateAttributes('paragraph', { textAlign: alignment });
+          return updatedHeading || updatedParagraph;
+        },
+      unsetTextAlign:
+        () =>
+        ({ commands }: any) => {
+          const resetHeading = commands.resetAttributes('heading', 'textAlign');
+          const resetParagraph = commands.resetAttributes('paragraph', 'textAlign');
+          return resetHeading || resetParagraph;
+        },
+    };
+  },
+  onBeforeCreate() {
+    const mdStorage = (this.editor.storage as any).markdown;
+    if (mdStorage?.serializer) {
+      const serializer = mdStorage.serializer;
+      const proto = Object.getPrototypeOf(serializer);
+      const baseNodesDescriptor = Object.getOwnPropertyDescriptor(proto, 'nodes');
+      if (baseNodesDescriptor?.get) {
+        Object.defineProperty(serializer, 'nodes', {
+          configurable: true,
+          get() {
+            const baseNodes = baseNodesDescriptor.get!.call(this);
+            return {
+              ...baseNodes,
+              paragraph: (state: any, node: any, parent: any, index: number) => {
+                const align = node.attrs?.textAlign;
+                if (align && align !== 'left') {
+                  state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+                  state.closeBlock(node);
+                  return;
+                }
+                if (typeof baseNodes.paragraph === 'function') {
+                  baseNodes.paragraph(state, node, parent, index);
+                } else {
+                  defaultMarkdownSerializer.nodes.paragraph(state, node, parent, index);
+                }
+              },
+              heading: (state: any, node: any, parent: any, index: number) => {
+                const align = node.attrs?.textAlign;
+                if (align && align !== 'left') {
+                  state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+                  state.closeBlock(node);
+                  return;
+                }
+                if (typeof baseNodes.heading === 'function') {
+                  baseNodes.heading(state, node, parent, index);
+                } else {
+                  defaultMarkdownSerializer.nodes.heading(state, node, parent, index);
+                }
+              },
+            };
+          },
+        });
+      }
+    }
+  },
+});
+
+const TiptapTextColorMark = Mark.create({
+  name: 'textColor',
+  addAttributes() {
+    return {
+      color: {
+        default: null,
+        parseHTML: (element: HTMLElement) => element.style?.color || null,
+        renderHTML: (attributes: Record<string, any>) => {
+          if (!attributes.color) return {};
+          return { style: `color: ${attributes.color}` };
+        },
+      },
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'span',
+        getAttrs: (element: string | HTMLElement) => {
+          if (typeof element === 'string') return false;
+          return element.style?.color ? {} : false;
+        },
+      },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', mergeAttributes(HTMLAttributes), 0];
+  },
+  addCommands(): any {
+    return {
+      setTextColor:
+        (color: string | null) =>
+        ({ chain }: any) => {
+          if (!color || color === 'inherit') {
+            return chain().unsetMark('textColor').run();
+          }
+          return chain().setMark('textColor', { color }).run();
+        },
+      unsetTextColor:
+        () =>
+        ({ chain }: any) => {
+          return chain().unsetMark('textColor').run();
+        },
+    };
+  },
+});
+
+const TiptapTextHighlightMark = Mark.create({
+  name: 'textHighlight',
+  addAttributes() {
+    return {
+      color: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          element.style?.backgroundColor ||
+          (element.tagName === 'MARK' ? 'rgba(251, 191, 36, 0.20)' : null),
+        renderHTML: (attributes: Record<string, any>) => {
+          if (!attributes.color) return {};
+          return {
+            style: `background-color: ${attributes.color}`,
+            class: 'vibe-highlight-mark',
+          };
+        },
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'mark' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['mark', mergeAttributes(HTMLAttributes), 0];
+  },
+  addCommands(): any {
+    return {
+      setTextHighlight:
+        (color: string | null) =>
+        ({ chain }: any) => {
+          if (!color || color === 'none') {
+            return chain().unsetMark('textHighlight').run();
+          }
+          return chain().setMark('textHighlight', { color }).run();
+        },
+      unsetTextHighlight:
+        () =>
+        ({ chain }: any) => {
+          return chain().unsetMark('textHighlight').run();
+        },
+    };
+  },
+});
+
 const renderMarkdownForTiptapHtml = (md: string): string => {
   const rawHtml = renderMarkdownToHtml(md);
   return rawHtml
@@ -347,6 +540,11 @@ export const TiptapWysiwygEditor = memo(
 
       const emitActiveFormats = useCallback((currentEditor: any) => {
         if (!currentEditor || !onActiveFormatsChangeRef.current) return;
+        const activeAlign: 'left' | 'center' | 'right' = currentEditor.isActive({ textAlign: 'center' })
+          ? 'center'
+          : currentEditor.isActive({ textAlign: 'right' })
+          ? 'right'
+          : 'left';
         onActiveFormatsChangeRef.current({
           h1: currentEditor.isActive('heading', { level: 1 }),
           h2: currentEditor.isActive('heading', { level: 2 }),
@@ -360,6 +558,9 @@ export const TiptapWysiwygEditor = memo(
           task: currentEditor.isActive('taskList'),
           quote: currentEditor.isActive('blockquote'),
           table: currentEditor.isActive('table'),
+          textAlign: activeAlign,
+          textColor: (currentEditor.getAttributes('textColor')?.color as string) || null,
+          textHighlight: (currentEditor.getAttributes('textHighlight')?.color as string) || null,
           canUndo: Boolean(currentEditor.can().undo()),
           canRedo: Boolean(currentEditor.can().redo()),
         });
@@ -593,6 +794,9 @@ export const TiptapWysiwygEditor = memo(
             emptyEditorClass: 'is-editor-empty'
           }),
           TiptapImageNode,
+          TiptapTextAlignExtension,
+          TiptapTextColorMark,
+          TiptapTextHighlightMark,
           Markdown.configure({
             html: true,
             tightLists: true,
@@ -842,7 +1046,23 @@ export const TiptapWysiwygEditor = memo(
               case 'image':
                 editor.chain().focus().insertContent(`![${ttRef.current.imageAlt}](https://)`).run();
                 break;
+              case 'alignLeft':
+                (editor.chain().focus() as any).setTextAlign('left').run();
+                break;
+              case 'alignCenter':
+                (editor.chain().focus() as any).setTextAlign('center').run();
+                break;
+              case 'alignRight':
+                (editor.chain().focus() as any).setTextAlign('right').run();
+                break;
               default:
+                if (formatType.startsWith('textColor:')) {
+                  const colorVal = formatType.slice('textColor:'.length);
+                  (editor.chain().focus() as any).setTextColor(colorVal === 'inherit' ? null : colorVal).run();
+                } else if (formatType.startsWith('textHighlight:')) {
+                  const bgVal = formatType.slice('textHighlight:'.length);
+                  (editor.chain().focus() as any).setTextHighlight(bgVal === 'none' ? null : bgVal).run();
+                }
                 break;
             }
           },

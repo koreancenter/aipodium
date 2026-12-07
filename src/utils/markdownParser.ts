@@ -625,8 +625,8 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
       continue;
     }
 
-    // Raw Block-level HTML elements: <details>, <summary>, <div>, <p>, table, <iframe ...>, <svg>, <canvas>, <figure>, <style>, etc.
-    const isBlockHtml = /^\s*<(\/)?(details|summary|div|p|table|thead|tbody|tr|th|td|iframe|svg|canvas|figure|figcaption|video|audio|form|center|blockquote|section|header|footer|nav|aside|article|style|script)\b/i.test(trimmed);
+    // Raw Block-level HTML elements: <details>, <summary>, <div>, <p>, <h1-h6>, table, <iframe ...>, <svg>, <canvas>, <figure>, <style>, etc.
+    const isBlockHtml = /^\s*<(\/)?(details|summary|div|p|h1|h2|h3|h4|h5|h6|table|thead|tbody|tr|th|td|iframe|svg|canvas|figure|figcaption|video|audio|form|center|blockquote|section|header|footer|nav|aside|article|style|script)\b/i.test(trimmed);
     if (isBlockHtml) {
       closeList();
       closeTable();
