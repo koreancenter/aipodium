@@ -4,7 +4,7 @@
  * into a single controlled component adhering to Phase 2 modularization.
  */
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import {
   Undo2,
   Redo2,
@@ -117,6 +117,61 @@ function normalizeCssColorForCompare(raw: string | null | undefined): string {
     '#fb7185': 'rgb(251,113,133)',
   };
   return hexMap[cleaned] || cleaned;
+}
+
+export interface DocumentTextStats {
+  charWithSpaces: number;
+  charWithoutSpaces: number;
+  wordCount: number;
+  readingMinutes: number;
+}
+
+export function computeDocumentTextStats(rawValue: string | null | undefined): DocumentTextStats {
+  if (!rawValue) {
+    return { charWithSpaces: 0, charWithoutSpaces: 0, wordCount: 0, readingMinutes: 1 };
+  }
+
+  let text = String(rawValue).replace(/\r\n?/g, '\n');
+
+  // Remove embedded images (including base64 drawings) and page-break markers
+  text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  text = text.replace(/<div\b[^>]*class=["'][^"']*\bvibe-page-break\b[^"']*["'][^>]*>\s*<\/div>/gi, '');
+
+  // Strip HTML tags while preserving inner prose text
+  text = text.replace(/<br\s*\/?>/gi, '\n');
+  text = text.replace(/<\/?(?:p|div|h[1-6]|li|blockquote|span|mark|strong|em|del|ins|sub|sup|kbd|a|code|pre|table|thead|tbody|tr|th|td)\b[^>]*>/gi, '');
+
+  // Keep link labels, strip URLs
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+
+  // Strip fenced code block delimiters and block-level Markdown syntax prefixes
+  text = text.replace(/^```[^\n]*$/gm, '');
+  text = text.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+  text = text.replace(/^\s*>\s*(?:\[!(?:NOTE|TIP|WARNING|IMPORTANT|CAUTION)\]\s*)?/gim, '');
+  text = text.replace(/^\s*[-*+]\s+(?:\[[ xX]\]\s+)?/gm, '');
+  text = text.replace(/^\s*\d+[.)]\s+/gm, '');
+  text = text.replace(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/gm, '');
+
+  // Strip inline emphasis/code/highlight markers
+  text = text.replace(/(\*\*|__|~~|==|`)/g, '');
+  text = text.replace(/(^|[\s(])\*([^*\n]+)\*([\s).,!?]|$)/g, '$1$2$3');
+
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return { charWithSpaces: 0, charWithoutSpaces: 0, wordCount: 0, readingMinutes: 1 };
+  }
+
+  const charWithSpaces = trimmed.replace(/\n+/g, '').length;
+  const charWithoutSpaces = trimmed.replace(/\s+/g, '').length;
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  const readingMinutes = Math.max(1, Math.ceil(charWithoutSpaces / 500));
+
+  return {
+    charWithSpaces,
+    charWithoutSpaces,
+    wordCount,
+    readingMinutes,
+  };
 }
 
 export interface UnifiedEditorRef {
@@ -271,6 +326,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const internalEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const internalTiptapRef = useRef<TiptapWysiwygEditorRef | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
+  const docStats = useMemo(() => computeDocumentTextStats(value), [value]);
 
   const activeEditorRef = editorRef || internalEditorRef;
 
@@ -1579,35 +1635,57 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
       )}
 
-      <OptimizedEditor
-        value={value}
-        onChange={(val) => {
-          if (!readOnly) {
-            onChange(val);
-          }
-        }}
-        onFocus={() => {
-          onFocus?.();
-          handleCursorActivity();
-        }}
-        onSelectionChange={handleSelectionUpdate}
-        onActiveFormatsChange={setActiveFormats}
-        editorRef={activeEditorRef}
-        tiptapRef={handleTiptapRef}
-        placeholder={placeholder}
-        editorTab={mappedEditorTab}
-        renderMarkdownToHtml={renderMarkdownToHtml}
-        fontSize={vibeFontSize}
-        fontFamily={activeFontPreset.stack}
-        lineHeight={vibeLineHeight}
-        canvasWidth={canvasWidth}
-        onToast={onToast}
-        activeProvider={activeProvider}
-        localEndpoint={localEndpoint}
-        selectedModel={selectedModel}
-        cloudApiKey={cloudApiKey}
-        apiKeys={apiKeys}
-      />
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <OptimizedEditor
+          value={value}
+          onChange={(val) => {
+            if (!readOnly) {
+              onChange(val);
+            }
+          }}
+          onFocus={() => {
+            onFocus?.();
+            handleCursorActivity();
+          }}
+          onSelectionChange={handleSelectionUpdate}
+          onActiveFormatsChange={setActiveFormats}
+          editorRef={activeEditorRef}
+          tiptapRef={handleTiptapRef}
+          placeholder={placeholder}
+          editorTab={mappedEditorTab}
+          renderMarkdownToHtml={renderMarkdownToHtml}
+          fontSize={vibeFontSize}
+          fontFamily={activeFontPreset.stack}
+          lineHeight={vibeLineHeight}
+          canvasWidth={canvasWidth}
+          onToast={onToast}
+          activeProvider={activeProvider}
+          localEndpoint={localEndpoint}
+          selectedModel={selectedModel}
+          cloudApiKey={cloudApiKey}
+          apiKeys={apiKeys}
+        />
+      </div>
+
+      {/* Whisper-quiet Live Character & Word Counter Footer */}
+      <footer
+        id="vibe-canvas-status-footer"
+        aria-label="문서 글자 수 및 읽기 시간"
+        className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[10.5px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+      >
+        <span>
+          공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
+        </span>
+        <span>
+          공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
+        </span>
+        <span>
+          단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
+        </span>
+        <span>
+          예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
+        </span>
+      </footer>
 
       {/* Freeform Drawing Canvas Overlay encapsulated within editor layer */}
       {activeDrawing && (
