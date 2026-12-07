@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback, useMemo, forwardRef, u
 import { Extension, Mark, Node, mergeAttributes, getHTMLFromFragment } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import { defaultMarkdownSerializer } from 'prosemirror-markdown';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, ReactNodeViewRenderer, NodeViewWrapper, NodeViewContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
@@ -26,7 +26,11 @@ import {
   Minus,
   Trash2,
   Columns,
-  Rows
+  Rows,
+  Info,
+  Lightbulb,
+  AlertTriangle,
+  SeparatorHorizontal
 } from 'lucide-react';
 import { renderMarkdownToHtml } from '../../utils/markdownParser';
 import { sanitizeHtml } from '../../utils/securitySanitizer';
@@ -132,6 +136,13 @@ const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
     icon: Quote,
   },
   {
+    id: 'callout',
+    label: '콜아웃 박스',
+    hint: '>!',
+    keywords: ['callout', 'alert', 'note', 'tip', 'warning', '콜아웃', '알림', '박스', '메모', '주의'],
+    icon: Info,
+  },
+  {
     id: 'codeblock',
     label: '코드 블록',
     hint: '```',
@@ -144,6 +155,13 @@ const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
     hint: '---',
     keywords: ['hr', 'rule', 'divider', 'line', '구분선', '가로선', '---'],
     icon: Minus,
+  },
+  {
+    id: 'pagebreak',
+    label: '페이지 나누기',
+    hint: '쪽',
+    keywords: ['pagebreak', 'page', 'break', 'print', '페이지', '페이지나누기', '나누기', '인쇄'],
+    icon: SeparatorHorizontal,
   },
 ];
 
@@ -415,6 +433,300 @@ const TiptapTextHighlightMark = Mark.create({
         ({ chain }: any) => {
           return chain().unsetMark('textHighlight').run();
         },
+    };
+  },
+});
+
+export type CalloutVariant = 'info' | 'warning' | 'tip';
+
+const CALLOUT_VARIANT_ORDER: CalloutVariant[] = ['info', 'tip', 'warning'];
+
+const CalloutNodeView: React.FC<any> = ({ node, updateAttributes }) => {
+  const rawVariant = node?.attrs?.variant;
+  const variant: CalloutVariant =
+    rawVariant === 'tip' || rawVariant === 'warning' ? rawVariant : 'info';
+
+  const borderAccentClass =
+    variant === 'tip'
+      ? 'border-l-emerald-400'
+      : variant === 'warning'
+      ? 'border-l-amber-400'
+      : 'border-l-[var(--accent-primary)]';
+
+  const iconColorClass =
+    variant === 'tip'
+      ? 'text-emerald-400'
+      : variant === 'warning'
+      ? 'text-amber-400'
+      : 'text-[var(--accent-primary)]';
+
+  const VariantIcon =
+    variant === 'tip' ? Lightbulb : variant === 'warning' ? AlertTriangle : Info;
+
+  const handleCycleVariant = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const idx = CALLOUT_VARIANT_ORDER.indexOf(variant);
+    const nextVariant = CALLOUT_VARIANT_ORDER[(idx + 1) % CALLOUT_VARIANT_ORDER.length];
+    updateAttributes({ variant: nextVariant });
+  };
+
+  return (
+    <NodeViewWrapper
+      data-callout={variant}
+      className={`vibe-callout vibe-callout-${variant} my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] flex gap-3 items-start border-l-2 ${borderAccentClass}`}
+    >
+      <button
+        type="button"
+        contentEditable={false}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={handleCycleVariant}
+        title="콜아웃 유형 변경"
+        aria-label="콜아웃 유형 변경"
+        className={`mt-0.5 shrink-0 rounded-md p-0.5 hover:bg-white/[0.06] transition-colors cursor-pointer select-none ${iconColorClass}`}
+      >
+        <VariantIcon className="w-4 h-4" />
+      </button>
+      <NodeViewContent className="vibe-callout-body flex-1 min-w-0" />
+    </NodeViewWrapper>
+  );
+};
+
+export const TiptapCalloutNode = Node.create({
+  name: 'callout',
+  group: 'block',
+  content: 'block+',
+  defining: true,
+  addAttributes() {
+    return {
+      variant: {
+        default: 'info' as CalloutVariant,
+        parseHTML: (element: HTMLElement) => {
+          const attr = element.getAttribute('data-callout');
+          if (attr === 'tip' || attr === 'warning' || attr === 'info') {
+            return attr;
+          }
+          if (element.classList.contains('vibe-callout-tip')) return 'tip';
+          if (element.classList.contains('vibe-callout-warning')) return 'warning';
+          return 'info';
+        },
+        renderHTML: (attributes: Record<string, any>) => ({
+          'data-callout': attributes.variant || 'info',
+        }),
+      },
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'div.vibe-callout',
+        contentElement: (node: any) => node?.querySelector?.('div.vibe-callout-body') || node,
+      },
+      {
+        tag: 'div[data-callout]',
+        contentElement: (node: any) => node?.querySelector?.('div.vibe-callout-body') || node,
+      },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    const rawVariant = HTMLAttributes['data-callout'] || HTMLAttributes.variant;
+    const variant: CalloutVariant =
+      rawVariant === 'tip' || rawVariant === 'warning' ? rawVariant : 'info';
+    const borderAccentClass =
+      variant === 'tip'
+        ? 'border-l-emerald-400'
+        : variant === 'warning'
+        ? 'border-l-amber-400'
+        : 'border-l-[var(--accent-primary)]';
+    const badgeLabel = variant === 'tip' ? 'TIP' : variant === 'warning' ? 'WARNING' : 'NOTE';
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-callout': variant,
+        class: `vibe-callout vibe-callout-${variant} my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] flex gap-3 items-start border-l-2 ${borderAccentClass}`,
+      }),
+      ['span', { class: 'vibe-callout-badge shrink-0 select-none text-[11px] font-semibold mt-0.5', contenteditable: 'false' }, badgeLabel],
+      ['div', { class: 'vibe-callout-body flex-1 min-w-0' }, 0],
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(CalloutNodeView);
+  },
+  addCommands(): any {
+    return {
+      setCallout:
+        (attributes?: { variant?: CalloutVariant }) =>
+        ({ commands }: any) => {
+          return commands.wrapIn(this.name, attributes || { variant: 'info' });
+        },
+      toggleCallout:
+        (attributes?: { variant?: CalloutVariant }) =>
+        ({ commands }: any) => {
+          return commands.toggleWrap(this.name, attributes || { variant: 'info' });
+        },
+      unsetCallout:
+        () =>
+        ({ commands }: any) => {
+          return commands.lift(this.name);
+        },
+    };
+  },
+  addKeyboardShortcuts() {
+    return {
+      Backspace: () => {
+        const { selection } = this.editor.state;
+        const { empty, $from } = selection;
+        if (!empty || $from.parentOffset !== 0 || !this.editor.isActive(this.name)) {
+          return false;
+        }
+        if ($from.parent.textContent.length === 0) {
+          return this.editor.commands.lift(this.name);
+        }
+        return false;
+      },
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          const variant = node.attrs?.variant;
+          const tag =
+            variant === 'tip'
+              ? '[!TIP]'
+              : variant === 'warning'
+              ? '[!WARNING]'
+              : '[!NOTE]';
+          const innerState = new state.constructor(state.nodes, state.marks, state.options);
+          innerState.renderContent(node);
+          const innerMd = (innerState.out || '').replace(/\n+$/, '');
+          const lines = innerMd ? innerMd.split('\n') : [''];
+          const allLines = [
+            `> ${tag}`,
+            ...lines.map((line: string) => (line.length > 0 ? `> ${line}` : '>')),
+          ];
+          allLines.forEach((line: string, idx: number) => {
+            state.write(line);
+            if (idx < allLines.length - 1) {
+              state.ensureNewLine();
+            }
+          });
+          state.closeBlock(node);
+        },
+        parse: {
+          updateDOM(element: HTMLElement) {
+            const blockquotes = Array.from(element.querySelectorAll('blockquote'));
+            for (const bq of blockquotes) {
+              const firstEl = bq.firstElementChild;
+              if (!firstEl || firstEl.tagName !== 'P') continue;
+              const rawText = firstEl.textContent || '';
+              const alertMatch = rawText.match(/^\s*\[!(NOTE|TIP|WARNING)\]\s*/i);
+              if (!alertMatch) continue;
+
+              const alertKey = alertMatch[1].toUpperCase();
+              const variant: CalloutVariant =
+                alertKey === 'TIP' ? 'tip' : alertKey === 'WARNING' ? 'warning' : 'info';
+
+              // Strip leading [!NOTE] / [!TIP] / [!WARNING] token (and immediate <br>)
+              if (firstEl.firstChild && firstEl.firstChild.nodeType === 3) {
+                firstEl.firstChild.textContent = (firstEl.firstChild.textContent || '').replace(
+                  /^\s*\[!(?:NOTE|TIP|WARNING)\][ \t]*\n?/i,
+                  ''
+                );
+                if (!firstEl.firstChild.textContent && firstEl.firstChild.nextSibling?.nodeName === 'BR') {
+                  firstEl.removeChild(firstEl.firstChild.nextSibling);
+                }
+              } else {
+                firstEl.innerHTML = firstEl.innerHTML.replace(
+                  /^\s*\[!(?:NOTE|TIP|WARNING)\]\s*(?:<br\s*\/?>)?\s*/i,
+                  ''
+                );
+              }
+              if (!(firstEl.textContent || '').trim() && !firstEl.querySelector('*')) {
+                firstEl.remove();
+              }
+
+              const doc = element.ownerDocument;
+              const wrapper = doc.createElement('div');
+              wrapper.className = `vibe-callout vibe-callout-${variant}`;
+              wrapper.setAttribute('data-callout', variant);
+              const body = doc.createElement('div');
+              body.className = 'vibe-callout-body';
+              while (bq.firstChild) {
+                body.appendChild(bq.firstChild);
+              }
+              if (!body.firstElementChild) {
+                const emptyP = doc.createElement('p');
+                body.appendChild(emptyP);
+              }
+              wrapper.appendChild(body);
+              bq.replaceWith(wrapper);
+            }
+          },
+        },
+      },
+    };
+  },
+});
+
+export const TiptapPageBreakNode = Node.create({
+  name: 'pageBreak',
+  inline: false,
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: false,
+  parseHTML() {
+    return [
+      { tag: 'div.vibe-page-break' },
+      { tag: 'div[data-page-break]' },
+      { tag: 'hr[data-page-break]' },
+      {
+        tag: 'div',
+        getAttrs: (element: string | HTMLElement) => {
+          if (typeof element === 'string') return false;
+          const pba = element.style?.pageBreakAfter || element.style?.breakAfter;
+          return pba === 'always' || pba === 'page' ? {} : false;
+        },
+      },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-page-break': 'true',
+        contenteditable: 'false',
+        class: 'vibe-page-break my-5 flex items-center gap-3 select-none',
+      }),
+      ['span', { class: 'vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]' }],
+      [
+        'span',
+        { class: 'vibe-page-break-label text-[11px] font-mono text-[var(--text-tertiary)] shrink-0' },
+        '--- 다음 페이지 ---',
+      ],
+      ['span', { class: 'vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]' }],
+    ];
+  },
+  addCommands(): any {
+    return {
+      setPageBreak:
+        () =>
+        ({ chain }: any) => {
+          return chain()
+            .insertContent([{ type: 'pageBreak' }, { type: 'paragraph' }])
+            .run();
+        },
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          state.write('<div class="vibe-page-break"></div>');
+          state.closeBlock(node);
+        },
+        parse: {},
+      },
     };
   },
 });
@@ -794,6 +1106,8 @@ export const TiptapWysiwygEditor = memo(
             emptyEditorClass: 'is-editor-empty'
           }),
           TiptapImageNode,
+          TiptapCalloutNode,
+          TiptapPageBreakNode,
           TiptapTextAlignExtension,
           TiptapTextColorMark,
           TiptapTextHighlightMark,
@@ -959,11 +1273,27 @@ export const TiptapWysiwygEditor = memo(
             case 'quote':
               chain.toggleBlockquote().run();
               break;
+            case 'callout':
+              if (!(chain as any).setCallout({ variant: 'info' }).run()) {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: 'callout',
+                    attrs: { variant: 'info' },
+                    content: [{ type: 'paragraph' }],
+                  })
+                  .run();
+              }
+              break;
             case 'codeblock':
               chain.toggleCodeBlock().run();
               break;
             case 'rule':
               chain.setHorizontalRule().run();
+              break;
+            case 'pagebreak':
+              (chain as any).setPageBreak().run();
               break;
             default:
               chain.run();
@@ -1031,8 +1361,25 @@ export const TiptapWysiwygEditor = memo(
               case 'blockquote':
                 editor.chain().focus().toggleBlockquote().run();
                 break;
+              case 'callout':
+                if (!(editor.chain().focus() as any).toggleCallout({ variant: 'info' }).run()) {
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({
+                      type: 'callout',
+                      attrs: { variant: 'info' },
+                      content: [{ type: 'paragraph' }],
+                    })
+                    .run();
+                }
+                break;
               case 'rule':
                 editor.chain().focus().setHorizontalRule().run();
+                break;
+              case 'pagebreak':
+              case 'pageBreak':
+                (editor.chain().focus() as any).setPageBreak().run();
                 break;
               case 'table':
                 editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();

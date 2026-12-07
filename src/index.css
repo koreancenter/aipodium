@@ -844,6 +844,39 @@ body,
   color: inherit;
 }
 
+/* Editorial Callout Box */
+.tiptap-prosemirror-body.ProseMirror .vibe-callout-body > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Explicit Page Break Indicator & Print Pagination */
+.tiptap-prosemirror-body.ProseMirror .vibe-page-break {
+  margin: 1.35rem 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tiptap-prosemirror-body.ProseMirror .vibe-page-break.ProseMirror-selectednode {
+  outline: 1px dashed rgba(var(--accent-rgb, 56, 189, 248), 0.55);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+@media print {
+  .vibe-page-break,
+  [data-page-break] {
+    page-break-after: always !important;
+    break-after: page !important;
+    border: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
+}
+
 /* Inline Code & Code Blocks */
 .tiptap-prosemirror-body.ProseMirror code {
   font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', ui-monospace, Consolas, monospace;

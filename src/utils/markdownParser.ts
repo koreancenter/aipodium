@@ -397,17 +397,41 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
         return formatInline(line);
       }).join('<br/>');
       
+      const buildCalloutBodyHtml = () => {
+        const paragraphs: string[][] = [[]];
+        for (const bqLine of blockquoteLines) {
+          if (!bqLine.trim()) {
+            if (paragraphs[paragraphs.length - 1].length > 0) {
+              paragraphs.push([]);
+            }
+          } else {
+            const innerTrimmed = bqLine.trim();
+            if (innerTrimmed.startsWith('>')) {
+              const nested = innerTrimmed.replace(/^>+\s?/, '');
+              paragraphs[paragraphs.length - 1].push(
+                `<blockquote class="border-l-2 border-[var(--border-luminous)] bg-[var(--bg-surface)] pl-2.5 py-1 my-1 text-[var(--text-muted)] text-xs italic">${formatInline(nested)}</blockquote>`
+              );
+            } else {
+              paragraphs[paragraphs.length - 1].push(formatInline(bqLine));
+            }
+          }
+        }
+        const nonEmpty = paragraphs.filter((p) => p.length > 0);
+        if (nonEmpty.length === 0) return '<p></p>';
+        return nonEmpty.map((p) => `<p>${p.join('<br/>')}</p>`).join('');
+      };
+
       if (options?.isChat) {
         // Chat mode: no emoji badges, flat borderless quote styling
         result.push(`<blockquote class="border-l-2 border-[var(--accent-primary)]/70 pl-2.5 py-1 my-2 text-[var(--text-muted)] text-xs">${processedHtml}</blockquote>`);
       } else if (blockquoteType === 'note') {
-        result.push(`<div class="my-3 border-l-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--accent-primary)]"><div class="font-semibold text-[var(--accent-primary)] text-[0.6875rem] mb-1 flex items-center gap-1.5">NOTE</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-info my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-[var(--accent-primary)] flex gap-3 items-start text-xs leading-[1.65]" data-callout="info"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-[var(--accent-primary)] text-[0.6875rem] mt-0.5">NOTE</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'tip') {
-        result.push(`<div class="my-3 border-l-2 border-[var(--secondary-accent)] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--secondary-accent)]"><div class="font-semibold text-[var(--secondary-accent)] text-[0.6875rem] mb-1 flex items-center gap-1.5">TIP</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-tip my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-emerald-400 flex gap-3 items-start text-xs leading-[1.65]" data-callout="tip"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-emerald-400 text-[0.6875rem] mt-0.5">TIP</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'important') {
         result.push(`<div class="my-3 border-l-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--text-main)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--accent-primary)]"><div class="font-semibold text-[var(--accent-primary)] text-[0.6875rem] mb-1 flex items-center gap-1.5">IMPORTANT</div><div>${processedHtml}</div></div>`);
       } else if (blockquoteType === 'warning') {
-        result.push(`<div class="my-3 border-l-2 border-amber-500 bg-[var(--bg-surface)] text-amber-200 px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-amber-500"><div class="font-semibold text-amber-400 text-[0.6875rem] mb-1 flex items-center gap-1.5">WARNING</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-warning my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-amber-400 flex gap-3 items-start text-xs leading-[1.65]" data-callout="warning"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-amber-400 text-[0.6875rem] mt-0.5">WARNING</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'caution') {
         result.push(`<div class="my-3 border-l-2 border-rose-500 bg-[var(--bg-surface)] text-rose-200 px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-rose-500"><div class="font-semibold text-rose-400 text-[0.6875rem] mb-1 flex items-center gap-1.5">CAUTION</div><div>${processedHtml}</div></div>`);
       } else {
@@ -622,6 +646,17 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
         </dl>`
       );
       i++; // Skip the definition line
+      continue;
+    }
+
+    // Explicit Page Break block (<div class="vibe-page-break"></div>)
+    if (!options?.isChat && /^\s*<div\b[^>]*class=["'][^"']*\bvibe-page-break\b[^"']*["'][^>]*>\s*<\/div>\s*$/i.test(trimmed)) {
+      closeList();
+      closeTable();
+      closeBlockquote();
+      result.push(
+        '<div class="vibe-page-break my-5 flex items-center gap-3 select-none" style="page-break-after: always;"><span class="vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]"></span><span class="vibe-page-break-label text-[11px] font-mono text-[var(--text-tertiary)] shrink-0">--- 다음 페이지 ---</span><span class="vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]"></span></div>'
+      );
       continue;
     }
 
