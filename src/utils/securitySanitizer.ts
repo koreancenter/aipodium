@@ -125,6 +125,11 @@ export const SANITIZER_FORBIDDEN_TAGS: string[] = [
   'form',
   'applet',
   'noscript',
+  'animate',
+  'animateMotion',
+  'animateTransform',
+  'set',
+  'foreignObject',
 ];
 
 /**
@@ -144,6 +149,7 @@ export const SANITIZER_FORBIDDEN_ATTR: string[] = [
   'onkeyup',
   'onkeypress',
   'srcdoc',
+  'xlink:href',
 ];
 
 /**
