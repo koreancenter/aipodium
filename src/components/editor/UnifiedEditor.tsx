@@ -24,6 +24,7 @@ import {
   Sparkles,
   MoveHorizontal,
   PenLine,
+  BookOpen,
   Code2,
   PenTool,
   Maximize2,
@@ -180,6 +181,16 @@ export function computeDocumentTextStats(rawValue: string | null | undefined): D
   };
 }
 
+export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'markdown';
+
+export function normalizeUnifiedEditorMode(rawMode: string | null | undefined): string {
+  if (!rawMode) return 'wysiwyg';
+  if (rawMode === 'vibe' || rawMode === 'vibe-canvas') return 'vibe-canvas';
+  if (rawMode === 'edit' || rawMode === 'markdown') return 'markdown';
+  if (rawMode === 'split' || rawMode === 'preview') return rawMode;
+  return 'wysiwyg';
+}
+
 export interface UnifiedEditorRef {
   applyFormat: (action: string) => void;
   focus?: () => void;
@@ -190,8 +201,8 @@ export interface UnifiedEditorRef {
 export interface UnifiedEditorProps {
   value: string;
   onChange: (newValue: string) => void;
-  mode: 'wysiwyg' | 'markdown' | string;
-  onModeChange?: (mode: 'wysiwyg' | 'markdown' | string) => void;
+  mode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | string;
+  onModeChange?: (mode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | string) => void;
   readOnly?: boolean;
   fontSize?: number;
   theme?: string;
@@ -266,7 +277,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     cloudApiKey,
     apiKeys,
   } = props;
-  const [internalMode, setInternalMode] = useState<string>(mode || 'wysiwyg');
+  const [internalMode, setInternalMode] = useState<string>(() => normalizeUnifiedEditorMode(mode));
+  const isRichTextMode = internalMode === 'wysiwyg' || internalMode === 'vibe-canvas';
+  const isVibeCanvasMode = internalMode === 'vibe-canvas';
   const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide'>('standard');
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
     try {
@@ -390,10 +403,15 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
   // Keep internal mode in sync with incoming mode prop
   useEffect(() => {
-    if (mode && mode !== internalMode) {
-      setInternalMode(mode);
+    const normalized = normalizeUnifiedEditorMode(mode);
+    if (normalized !== internalMode) {
+      setInternalMode(normalized);
+      if (normalized !== 'vibe-canvas') {
+        setOpenTypographyMenu(null);
+        setColorPopoverOpen(false);
+      }
     }
-  }, [mode]);
+  }, [mode, internalMode]);
 
   // Persist editorial typography presets and keep global menu changes synced if adjusted
   useEffect(() => {
@@ -478,9 +496,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     VIBE_FONT_PRESETS.find((preset) => preset.id === vibeFontFamily) || VIBE_FONT_PRESETS[0];
 
   const handleModeSelect = useCallback(
-    (newMode: 'wysiwyg' | 'markdown' | 'split') => {
-      setInternalMode(newMode);
-      onModeChange?.(newMode);
+    (newMode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'split') => {
+      const normalized = normalizeUnifiedEditorMode(newMode);
+      setInternalMode(normalized);
+      if (normalized !== 'vibe-canvas') {
+        setOpenTypographyMenu(null);
+        setColorPopoverOpen(false);
+      }
+      onModeChange?.(normalized);
     },
     [onModeChange]
   );
@@ -499,7 +522,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
   // Map UnifiedEditor mode to underlying tab
   const mappedEditorTab: 'wysiwyg' | 'edit' | 'split' | 'preview' =
-    internalMode === 'wysiwyg'
+    isRichTextMode
       ? 'wysiwyg'
       : internalMode === 'split'
       ? 'split'
@@ -510,7 +533,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   // Dual-Mode formatting handler
   const applyFormat = useCallback(
     (action: string, options?: { rows?: number; cols?: number }) => {
-      const isWysiwyg = internalMode === 'wysiwyg';
+      const isWysiwyg = isRichTextMode;
 
       if (isWysiwyg) {
         const tiptap = internalTiptapRef.current;
@@ -890,14 +913,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         }
       }, 10);
     },
-    [internalMode, internalTiptapRef, activeEditorRef, value, onChange, et]
+    [isRichTextMode, internalTiptapRef, activeEditorRef, value, onChange, et]
   );
 
   const handleApplyFormat = applyFormat;
 
   const handleRequestAiDraft = useCallback(() => {
     let cursorContext = '';
-    if (internalMode === 'wysiwyg') {
+    if (isRichTextMode) {
       const editor = internalTiptapRef.current?.getEditor?.();
       if (editor) {
         const { from } = editor.state.selection;
@@ -917,7 +940,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('editor:request-ai-draft', { detail: payload }));
     }
-  }, [internalMode, activeEditorRef, value, mappedEditorTab, eventBus]);
+  }, [isRichTextMode, activeEditorRef, value, mappedEditorTab, eventBus]);
 
   // Expose imperative API through ref or apiRef prop
   useEffect(() => {
@@ -926,7 +949,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     const api: UnifiedEditorRef = {
       applyFormat,
       focus: () => {
-        if (internalMode === 'wysiwyg' && internalTiptapRef.current) {
+        if (isRichTextMode && internalTiptapRef.current) {
           internalTiptapRef.current.focus?.();
         } else if (activeEditorRef.current) {
           activeEditorRef.current.focus?.();
@@ -940,7 +963,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     } else if (effectiveRef && 'current' in effectiveRef) {
       (effectiveRef as any).current = api;
     }
-  }, [ref, apiRef, applyFormat, internalMode, handleModeSelect, activeEditorRef]);
+  }, [ref, apiRef, applyFormat, internalMode, isRichTextMode, handleModeSelect, activeEditorRef]);
 
   // Compute cursor metadata and fire onCursorActivity
   const handleCursorActivity = useCallback(() => {
@@ -970,7 +993,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const handleInsertDrawing = useCallback(
     (dataUrl: string) => {
       const imageMd = `\n\n![${et.sketchNote}](${dataUrl})\n\n`;
-      if (internalMode === 'wysiwyg' && internalTiptapRef.current) {
+      if (isRichTextMode && internalTiptapRef.current) {
         internalTiptapRef.current.insertFormattedMarkdown(imageMd);
       } else {
         onChange(value ? `${value}${imageMd}` : imageMd);
@@ -980,16 +1003,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       }
       setInternalDrawingOpen(false);
     },
-    [internalMode, value, onChange, onCloseDrawing, et]
+    [isRichTextMode, value, onChange, onCloseDrawing, et]
   );
 
   const handleOpenExternalImagePicker = useCallback(() => {
-    if (internalMode === 'wysiwyg' && internalTiptapRef.current?.openImagePicker) {
+    if (isRichTextMode && internalTiptapRef.current?.openImagePicker) {
       internalTiptapRef.current.openImagePicker();
       return;
     }
     markdownImageInputRef.current?.click();
-  }, [internalMode]);
+  }, [isRichTextMode]);
 
   const handleMarkdownImageFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1040,12 +1063,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     [onSave, value]
   );
 
+  const shouldUseOverlayFullscreen = !onToggleFullscreen && internalFullscreen;
+
   return (
     <div
       ref={editorContainerRef}
       spellCheck={false}
       className={`${
-        activeFullscreen
+        shouldUseOverlayFullscreen
           ? 'fixed inset-0 z-50 bg-[var(--bg-editor)] season-shell flex flex-col'
           : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
       } ${className}`}
@@ -1058,14 +1083,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       onKeyUp={handleCursorActivity}
       onClick={handleCursorActivity}
     >
-      {/* Top Toolbar: Refined single-row essential 10% controls + right-aligned canvas controls */}
+      {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
       <div
         id="unified-editor-top-toolbar"
         className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2"
       >
-        {/* Left Section: Typography Controls (Non-clipped Popovers) + Curated Essential 10% Word Processor Controls */}
+        {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
         <div className="flex items-center min-w-0 flex-1">
-          <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0 relative">
+          {isVibeCanvasMode && (
+            <>
+              <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0 relative">
             {/* Font Family Switcher */}
             <div className="relative" id="vibe-font-family-dropdown">
               <button
@@ -1194,9 +1221,10 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 </div>
               )}
             </div>
-          </div>
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1.5 shrink-0" />
+              </div>
+              <div className="h-3.5 w-px bg-white/[0.07] mx-1.5 shrink-0" />
+            </>
+          )}
 
           <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto whitespace-nowrap scrollbar-none">
           {/* History: Undo, Redo */}
@@ -1204,9 +1232,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('undo')}
-            disabled={internalMode === 'wysiwyg' && !activeFormats.canUndo}
+            disabled={isRichTextMode && !activeFormats.canUndo}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
-              internalMode === 'wysiwyg' && !activeFormats.canUndo
+              isRichTextMode && !activeFormats.canUndo
                 ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
             }`}
@@ -1219,9 +1247,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('redo')}
-            disabled={internalMode === 'wysiwyg' && !activeFormats.canRedo}
+            disabled={isRichTextMode && !activeFormats.canRedo}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
-              internalMode === 'wysiwyg' && !activeFormats.canRedo
+              isRichTextMode && !activeFormats.canRedo
                 ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
             }`}
@@ -1239,7 +1267,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h1')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.h1
+              isRichTextMode && activeFormats.h1
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1253,7 +1281,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h2')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.h2
+              isRichTextMode && activeFormats.h2
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1267,7 +1295,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('h3')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.h3
+              isRichTextMode && activeFormats.h3
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1285,7 +1313,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('bold')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.bold
+              isRichTextMode && activeFormats.bold
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1299,7 +1327,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('italic')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.italic
+              isRichTextMode && activeFormats.italic
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1313,7 +1341,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('strike')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.strike
+              isRichTextMode && activeFormats.strike
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1327,7 +1355,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('code')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.code
+              isRichTextMode && activeFormats.code
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1337,91 +1365,95 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             <Code className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
 
-          {/* Text Color & Highlight Popover Trigger */}
-          <button
-            ref={colorButtonRef}
-            id="vibe-color-highlight-trigger"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleToggleColorPopover}
-            className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              colorPopoverOpen || (internalMode === 'wysiwyg' && (activeFormats.textColor || activeFormats.textHighlight))
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title="글자 색상 및 배경 강조"
-            aria-label="글자 색상 및 배경 강조"
-            aria-expanded={colorPopoverOpen}
-          >
-            <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
-            {(activeFormats.textColor || activeFormats.textHighlight) && (
-              <span
-                className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
-                style={{
-                  backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
-                }}
-              />
-            )}
-          </button>
+          {isVibeCanvasMode && (
+            <>
+              {/* Text Color & Highlight Popover Trigger */}
+              <button
+                ref={colorButtonRef}
+                id="vibe-color-highlight-trigger"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleToggleColorPopover}
+                className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  colorPopoverOpen || (isRichTextMode && (activeFormats.textColor || activeFormats.textHighlight))
+                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title="글자 색상 및 배경 강조"
+                aria-label="글자 색상 및 배경 강조"
+                aria-expanded={colorPopoverOpen}
+              >
+                <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {(activeFormats.textColor || activeFormats.textHighlight) && (
+                  <span
+                    className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
+                    style={{
+                      backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
+                    }}
+                  />
+                )}
+              </button>
+
+              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+              {/* Paragraph & Heading Alignment: Left, Center, Right */}
+              <button
+                id="vibe-align-left-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('alignLeft')}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  isRichTextMode && activeFormats.textAlign === 'left'
+                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title="왼쪽 정렬"
+                aria-label="왼쪽 정렬"
+              >
+                <AlignLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-align-center-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('alignCenter')}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  isRichTextMode && activeFormats.textAlign === 'center'
+                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title="가운데 정렬"
+                aria-label="가운데 정렬"
+              >
+                <AlignCenter className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-align-right-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('alignRight')}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  isRichTextMode && activeFormats.textAlign === 'right'
+                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title="오른쪽 정렬"
+                aria-label="오른쪽 정렬"
+              >
+                <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+            </>
+          )}
 
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
 
-          {/* Paragraph & Heading Alignment: Left, Center, Right */}
-          <button
-            id="vibe-align-left-btn"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('alignLeft')}
-            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.textAlign === 'left'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title="왼쪽 정렬"
-            aria-label="왼쪽 정렬"
-          >
-            <AlignLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
-          <button
-            id="vibe-align-center-btn"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('alignCenter')}
-            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.textAlign === 'center'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title="가운데 정렬"
-            aria-label="가운데 정렬"
-          >
-            <AlignCenter className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
-          <button
-            id="vibe-align-right-btn"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('alignRight')}
-            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.textAlign === 'right'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title="오른쪽 정렬"
-            aria-label="오른쪽 정렬"
-          >
-            <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table, Rule */}
+          {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('bullet')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.bullet
+              isRichTextMode && activeFormats.bullet
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1435,7 +1467,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('number')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.number
+              isRichTextMode && activeFormats.number
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1449,7 +1481,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('task')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.task
+              isRichTextMode && activeFormats.task
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1463,7 +1495,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('quote')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.quote
+              isRichTextMode && activeFormats.quote
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1477,7 +1509,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleApplyFormat('table')}
             className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              internalMode === 'wysiwyg' && activeFormats.table
+              isRichTextMode && activeFormats.table
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
             }`}
@@ -1486,76 +1518,83 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('rule')}
-            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-            title="구분선"
-            aria-label="Horizontal rule"
-          >
-            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
-          <button
-            id="vibe-insert-diagram-btn"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('diagramBlock')}
-            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-            title="도형 캔버스 삽입"
-            aria-label="도형 캔버스 삽입"
-          >
-            <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
-          <button
-            id="vibe-insert-image-btn"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleOpenExternalImagePicker}
-            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-            title="이미지 / 외부 SVG 삽입"
-            aria-label="이미지 / 외부 SVG 삽입"
-          >
-            <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
 
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+          {isVibeCanvasMode && (
+            <>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('rule')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="구분선"
+                aria-label="Horizontal rule"
+              >
+                <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-diagram-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('diagramBlock')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="도형 캔버스 삽입"
+                aria-label="도형 캔버스 삽입"
+              >
+                <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-image-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleOpenExternalImagePicker}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="이미지 / 외부 SVG 삽입"
+                aria-label="이미지 / 외부 SVG 삽입"
+              >
+                <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
 
-          {/* AI Draft Trigger */}
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleRequestAiDraft}
-            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-            title="AI 초안 작성 (/)"
-            aria-label="AI Draft"
-          >
-            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
+              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+              {/* AI Draft Trigger */}
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleRequestAiDraft}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="AI 초안 작성 (/)"
+                aria-label="AI Draft"
+              >
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+            </>
+          )}
         </div>
         </div>
 
         {/* Right Section: Canvas Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Document Width Toggle: Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
-          <button
-            id="editor-canvas-width-toggle"
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleToggleCanvasWidth}
-            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              canvasWidth === 'wide'
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title={canvasWidth === 'wide' ? '표준 문서 폭 (768px)' : '넓은 캔버스 폭 (1024px)'}
-            aria-label="Document width toggle"
-            aria-pressed={canvasWidth === 'wide'}
-          >
-            <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
+          {/* Document Width Toggle (Vibe Canvas mode only): Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
+          {isVibeCanvasMode && (
+            <button
+              id="editor-canvas-width-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleCanvasWidth}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                canvasWidth === 'wide'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={canvasWidth === 'wide' ? '표준 문서 폭 (768px)' : '넓은 캔버스 폭 (1024px)'}
+              aria-label="Document width toggle"
+              aria-pressed={canvasWidth === 'wide'}
+            >
+              <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+          )}
 
-          {/* View Mode Switcher: Compact icon-only segmented control */}
+          {/* View Mode Switcher: Compact icon-only 3-mode segmented control */}
           <div
             id="editor-mode-switcher"
             role="group"
@@ -1571,11 +1610,26 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                   ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
-              title="Vibe 편집 (WYSIWYG)"
-              aria-label="Vibe 편집 (WYSIWYG)"
+              title="위지윅 에디터"
+              aria-label="위지윅 에디터"
               aria-pressed={internalMode === 'wysiwyg'}
             >
               <PenLine className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleModeSelect('vibe-canvas')}
+              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
+                internalMode === 'vibe-canvas'
+                  ? 'bg-white/[0.09] text-[var(--accent-primary)] shadow-sm'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+              title="바이브 캔버스"
+              aria-label="바이브 캔버스"
+              aria-pressed={internalMode === 'vibe-canvas'}
+            >
+              <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
@@ -1633,8 +1687,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
       </div>
 
-      {/* Matte Text Color & Editorial Highlight Popover (Anchored outside overflow-x-auto strip) */}
-      {colorPopoverOpen && (
+      {/* Matte Text Color & Editorial Highlight Popover (Anchored outside overflow-x-auto strip, Vibe Canvas only) */}
+      {isVibeCanvasMode && colorPopoverOpen && (
         <div
           ref={colorPopoverRef}
           id="vibe-color-highlight-popover"
@@ -1746,7 +1800,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           fontSize={vibeFontSize}
           fontFamily={activeFontPreset.stack}
           lineHeight={vibeLineHeight}
-          canvasWidth={canvasWidth}
+          canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
           onToast={onToast}
           activeProvider={activeProvider}
           localEndpoint={localEndpoint}
@@ -1756,25 +1810,27 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         />
       </div>
 
-      {/* Whisper-quiet Live Character & Word Counter Footer */}
-      <footer
-        id="vibe-canvas-status-footer"
-        aria-label="문서 글자 수 및 읽기 시간"
-        className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[10.5px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
-      >
-        <span>
-          공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
-        </span>
-        <span>
-          공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
-        </span>
-        <span>
-          단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
-        </span>
-        <span>
-          예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
-        </span>
-      </footer>
+      {/* Whisper-quiet Live Character & Word Counter Footer (Vibe Canvas mode only) */}
+      {isVibeCanvasMode && (
+        <footer
+          id="vibe-canvas-status-footer"
+          aria-label="문서 글자 수 및 읽기 시간"
+          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[10.5px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+        >
+          <span>
+            공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
+          </span>
+          <span>
+            공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
+          </span>
+          <span>
+            단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
+          </span>
+          <span>
+            예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
+          </span>
+        </footer>
+      )}
 
       {/* Freeform Drawing Canvas Overlay encapsulated within editor layer */}
       {activeDrawing && (

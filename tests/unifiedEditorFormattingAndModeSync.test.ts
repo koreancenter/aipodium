@@ -76,10 +76,12 @@ test('4. UnifiedEditor top toolbar has segmented mode switcher, width toggle, cu
   assert.ok(content.includes('strokeWidth={1.75}'));
 
   // Verify compact icon-only segmented mode switcher & spellCheck disabled
-  assert.match(content, /import\s*\{[^}]*PenLine[^}]*Code2[^}]*\}\s*from\s*'lucide-react'/);
+  assert.match(content, /import\s*\{[^}]*PenLine[^}]*BookOpen[^}]*Code2[^}]*\}\s*from\s*'lucide-react'/);
   assert.match(content, /handleModeSelect\('wysiwyg'\)/);
+  assert.match(content, /handleModeSelect\('vibe-canvas'\)/);
   assert.match(content, /handleModeSelect\('markdown'\)/);
-  assert.ok(content.includes('title="Vibe 편집 (WYSIWYG)"'));
+  assert.ok(content.includes('title="위지윅 에디터"'));
+  assert.ok(content.includes('title="바이브 캔버스"'));
   assert.ok(content.includes('title="마크다운 소스"'));
   assert.ok(content.includes('w-7 h-6 rounded-md transition flex items-center justify-center'));
   assert.ok(content.includes('bg-white/[0.09] text-[var(--text-main)] shadow-sm'));

@@ -118,6 +118,8 @@ export interface ChatMessage {
   }[];
 }
 
+export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'markdown';
+
 export interface ChatSession {
   id: string;
   title: string;
@@ -127,7 +129,7 @@ export interface ChatSession {
   rewriteHistory?: SessionRewriteHistoryItem[];
   fileName?: string;
   editorContent?: string;
-  editorTab?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  editorTab?: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview';
 }
 
 export interface ProjectEvent {

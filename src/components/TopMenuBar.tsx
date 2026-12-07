@@ -615,23 +615,32 @@ const MENU_DIVIDER_CLASS =
 
             {[
               { id: 'wysiwyg', label: t.wysiwygEditor },
+              { id: 'vibe-canvas', label: t.vibeCanvas },
               { id: 'markdown', label: t.markdownEditor },
               { id: 'split', label: t.splitEditor },
-              { id: 'vibe', label: t.vibeCanvas },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onUpdateSessionEditorTab(tab.id as any);
-                }}
-                className={editorTab === tab.id ? MENU_ITEM_ACTIVE_CLASS : MENU_ITEM_CLASS}
-              >
-                <span>{tab.label}</span>
-                {editorTab === tab.id && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />}
-              </button>
-            ))}
+            ].map((tab) => {
+              const normalizedActiveTab =
+                editorTab === 'edit'
+                  ? 'markdown'
+                  : editorTab === 'vibe'
+                  ? 'vibe-canvas'
+                  : editorTab;
+              const isSelected = normalizedActiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onUpdateSessionEditorTab(tab.id as any);
+                  }}
+                  className={isSelected ? MENU_ITEM_ACTIVE_CLASS : MENU_ITEM_CLASS}
+                >
+                  <span>{tab.label}</span>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />}
+                </button>
+              );
+            })}
 
             <div className={MENU_DIVIDER_CLASS} />
 

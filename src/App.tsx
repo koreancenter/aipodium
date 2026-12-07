@@ -1483,7 +1483,7 @@ export default function App() {
   // Editor State
   const [fileName, setFileName] = useState<string>('Untitled-1');
   const [editorContent, setEditorContent] = useState<string>('');
-  const [editorTab, setEditorTab] = useState<'wysiwyg' | 'edit' | 'split' | 'preview'>('wysiwyg');
+  const [editorTab, setEditorTab] = useState<'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview'>('wysiwyg');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
   const [activeTocIndex, setActiveTocIndex] = useState<number>(0);
   const tocItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -2534,6 +2534,32 @@ export default function App() {
     }
     setIsSection2Collapsed(false);
   }, []);
+
+  const handleSelectEditorViewMode = useCallback(
+    (nextMode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview' | string) => {
+      const normalizedMode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'split' | 'preview' =
+        nextMode === 'vibe-canvas' || nextMode === 'vibe'
+          ? 'vibe-canvas'
+          : nextMode === 'markdown' || nextMode === 'edit'
+          ? 'markdown'
+          : nextMode === 'split'
+          ? 'split'
+          : nextMode === 'preview'
+          ? 'preview'
+          : 'wysiwyg';
+
+      setEditorTab(normalizedMode);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: normalizedMode } : s))
+      );
+
+      if (normalizedMode === 'vibe-canvas') {
+        setIsSection1Collapsed(true);
+        setIsSection3Collapsed(true);
+      }
+    },
+    [activeSessionId, setIsSection1Collapsed, setIsSection3Collapsed]
+  );
 
   // Responsive fallback on mobile/tablet viewport resize and default golden ratio calculation
   useEffect(() => {
@@ -3611,7 +3637,7 @@ export default function App() {
       ? `# ${currentFolder}\n\n`
       : editorContent;
 
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current && !isGuideFile && currentActiveFile !== 'Untitled-1') {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current && !isGuideFile && currentActiveFile !== 'Untitled-1') {
       // 1. 서식 모드 (워드프로세서 방식): 서식 그대로 리치 텍스트 노드로 주입
       const syncedMd = tiptapEditorRef.current.insertFormattedMarkdown(msgText, headerTitle);
       const updated = syncedMd || (editorContent ? `${editorContent}\n\n---\n> [${headerTitle}]\n\n${msgText.trim()}\n` : `> [${headerTitle}]\n\n${msgText.trim()}\n`);
@@ -5482,7 +5508,7 @@ export default function App() {
         unifiedEditorRef.current.applyFormat(formatType);
         return;
       }
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.executeCommand(formatType);
         return;
       }
@@ -5699,7 +5725,7 @@ export default function App() {
   // Smart Word-Processor Grade Table Creator Handler
   const handleInsertTable = useCallback(
     (rows: number, cols: number) => {
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.insertTable(rows, cols);
         setShowTablePicker(false);
         showToast(translateMessage('m062', rows, cols));
@@ -5748,7 +5774,7 @@ export default function App() {
 
   // Undo & Redo handlers for Unified Toolbar
   const handleUndo = useCallback(() => {
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
       tiptapEditorRef.current.undo();
       return;
     }
@@ -5760,7 +5786,7 @@ export default function App() {
   }, [editorTab]);
 
   const handleRedo = useCallback(() => {
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
       tiptapEditorRef.current.redo();
       return;
     }
@@ -5775,7 +5801,7 @@ export default function App() {
   const handleInsertDrawingToEditor = useCallback(
     (dataUrl: string) => {
       const markdownImage = `\n\n![자유 형식 메모](${dataUrl})\n\n`;
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.insertFormattedMarkdown(markdownImage, '자유 형식 메모');
       } else {
         const textarea = editorRef.current;
@@ -9304,12 +9330,7 @@ ${projectEvents
             setIsTocOpen={setIsTocOpen}
             editorTab={editorTab}
             setEditorTab={setEditorTab}
-            onUpdateSessionEditorTab={(tab) => {
-              setEditorTab(tab);
-              setSessions((prev) =>
-                prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: tab } : s))
-              );
-            }}
+            onUpdateSessionEditorTab={handleSelectEditorViewMode}
             editorFontSize={editorFontSize}
             handleEditorZoomIn={handleEditorZoomIn}
             handleEditorZoomOut={handleEditorZoomOut}
@@ -10268,14 +10289,7 @@ ${projectEvents
                           value={editorContent}
                           onChange={handleEditorChange}
                           mode={editorTab}
-                          onModeChange={(newMode) => {
-                            const targetTab: 'wysiwyg' | 'edit' | 'split' =
-                              newMode === 'wysiwyg' ? 'wysiwyg' : newMode === 'split' ? 'split' : 'edit';
-                            setEditorTab(targetTab);
-                            setSessions((prev) =>
-                              prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: targetTab } : s))
-                            );
-                          }}
+                          onModeChange={handleSelectEditorViewMode}
                           onSave={() => handleSaveDocument()}
                           onFocus={() => {
                             lastActiveTextTargetRef.current = 'editor';
