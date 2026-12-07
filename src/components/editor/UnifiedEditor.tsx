@@ -34,6 +34,9 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignJustify,
+  IndentIncrease,
+  IndentDecrease,
   Highlighter,
   Shapes,
   ImagePlus
@@ -79,9 +82,9 @@ export const VIBE_FONT_PRESETS: VibeFontPreset[] = [
 export const VIBE_FONT_SIZES = [14, 16, 18, 20] as const;
 
 export const VIBE_LINE_HEIGHT_PRESETS = [
-  { value: 1.55, label: '조밀' },
+  { value: 1.45, label: '조밀' },
   { value: 1.7, label: '표준' },
-  { value: 1.85, label: '여유' },
+  { value: 1.95, label: '여유' },
 ] as const;
 
 export const VIBE_FONT_FAMILY_STORAGE_KEY = 'aipodium_vibe_font_family';
@@ -307,14 +310,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       const saved = localStorage.getItem(VIBE_LINE_HEIGHT_STORAGE_KEY);
       if (saved) {
         const parsed = Number(saved);
-        if (parsed === 1.55 || parsed === 1.7 || parsed === 1.85) {
+        if (parsed === 1.45 || parsed === 1.7 || parsed === 1.95) {
           return parsed;
         }
+        if (parsed === 1.55) return 1.45;
+        if (parsed === 1.85) return 1.95;
       }
     } catch {}
     return 1.7;
   });
-  const [openTypographyMenu, setOpenTypographyMenu] = useState<'font' | 'size' | null>(null);
+  const [openTypographyMenu, setOpenTypographyMenu] = useState<'font' | 'size' | 'lineHeight' | null>(null);
   const [colorPopoverOpen, setColorPopoverOpen] = useState<boolean>(false);
   const [colorPopoverPos, setColorPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 160 });
   const typographyMenuRef = useRef<HTMLDivElement | null>(null);
@@ -337,6 +342,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     quote: false,
     table: false,
     textAlign: 'left',
+    indentLevel: 0,
     textColor: null,
     textHighlight: null,
     canUndo: false,
@@ -604,6 +610,12 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               case 'alignRight':
                 (editor.chain().focus() as any).setTextAlign('right').run();
                 break;
+              case 'indent':
+                (editor.chain().focus() as any).increaseIndent().run();
+                break;
+              case 'outdent':
+                (editor.chain().focus() as any).decreaseIndent().run();
+                break;
               case 'table': {
                 const r = options?.rows || 3;
                 const c = options?.cols || 3;
@@ -852,6 +864,49 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             newLine = `<h${level} style="text-align: ${align};">${headingMatch[2]}</h${level}>`;
           } else {
             newLine = `<p style="text-align: ${align};">${unwrapped}</p>`;
+          }
+        }
+        newText = currentVal.slice(0, lineStart) + newLine + currentVal.slice(lineEnd);
+        newStart = lineStart;
+        newEnd = lineStart + newLine.length;
+      } else if (action === 'indent' || action === 'outdent') {
+        const delta = action === 'indent' ? 1 : -1;
+        const lineStart = currentVal.lastIndexOf('\n', start - 1) + 1;
+        let lineEnd = currentVal.indexOf('\n', start);
+        if (lineEnd === -1) lineEnd = currentVal.length;
+        const currentLine = currentVal.slice(lineStart, lineEnd);
+        const wrappedMatch = currentLine.match(/^<(p|h[1-6])([^>]*)>([\s\S]*)<\/\1>$/i);
+        let newLine = currentLine;
+        if (wrappedMatch) {
+          const tag = wrappedMatch[1];
+          const rawAttrs = wrappedMatch[2] || '';
+          const inner = wrappedMatch[3];
+          const mlMatch = rawAttrs.match(/margin-left:\s*([\d.]+)rem/i);
+          const curLevel = mlMatch ? Math.round(Number.parseFloat(mlMatch[1]) / 2) : 0;
+          const nextLevel = Math.max(0, Math.min(6, curLevel + delta));
+          const cleanedAttrs = rawAttrs
+            .replace(/\s*margin-left:\s*[\d.]+rem;?/gi, '')
+            .replace(/\s*style="\s*"/gi, '')
+            .trim();
+          if (nextLevel > 0) {
+            if (/style="/i.test(cleanedAttrs)) {
+              const updatedAttrs = cleanedAttrs.replace(
+                /style="([^"]*)"/i,
+                (_m, st) => `style="${st.trim().replace(/;?$/, ';')} margin-left: ${nextLevel * 2}rem"`
+              );
+              newLine = `<${tag} ${updatedAttrs}>${inner}</${tag}>`;
+            } else {
+              newLine = `<${tag}${cleanedAttrs ? ' ' + cleanedAttrs : ''} style="margin-left: ${nextLevel * 2}rem">${inner}</${tag}>`;
+            }
+          } else {
+            newLine = cleanedAttrs ? `<${tag} ${cleanedAttrs}>${inner}</${tag}>` : inner;
+          }
+        } else if (delta > 0) {
+          const headingMatch = currentLine.match(/^(#{1,6})\s+(.*)$/);
+          if (headingMatch) {
+            newLine = `<h${headingMatch[1].length} style="margin-left: 2rem">${headingMatch[2]}</h${headingMatch[1].length}>`;
+          } else {
+            newLine = `<p style="margin-left: 2rem">${currentLine}</p>`;
           }
         }
         newText = currentVal.slice(0, lineStart) + newLine + currentVal.slice(lineEnd);
@@ -1150,7 +1205,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               )}
             </div>
 
-            {/* Base Font Size & Line-Height Control */}
+            {/* Base Font Size Control */}
             <div className="relative" id="vibe-font-size-control">
               <button
                 id="vibe-font-size-trigger"
@@ -1158,8 +1213,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setOpenTypographyMenu((prev) => (prev === 'size' ? null : 'size'))}
                 className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-                title="글자 크기 및 줄간격"
-                aria-label="글자 크기 및 줄간격"
+                title="글자 크기"
+                aria-label="글자 크기"
                 aria-expanded={openTypographyMenu === 'size'}
               >
                 <span>{vibeFontSize}px</span>
@@ -1168,56 +1223,88 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
               {openTypographyMenu === 'size' && (
                 <div
-                  className="absolute left-0 top-full mt-1.5 z-50 w-48 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-2 space-y-2"
+                  className="absolute left-0 top-full mt-1.5 z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5"
                   role="menu"
                 >
-                  <div>
-                    <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">글자 크기</div>
-                    <div className="grid grid-cols-4 gap-1">
-                      {VIBE_FONT_SIZES.map((sz) => {
-                        const isSelected = vibeFontSize === sz;
-                        return (
-                          <button
-                            key={sz}
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => setVibeFontSize(sz)}
-                            className={`h-6 rounded-md text-[11px] font-mono tabular-nums transition cursor-pointer ${
-                              isSelected
-                                ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
-                                : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
-                            }`}
-                          >
-                            {sz}px
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">글자 크기</div>
+                  <div className="grid grid-cols-4 gap-1">
+                    {VIBE_FONT_SIZES.map((sz) => {
+                      const isSelected = vibeFontSize === sz;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setVibeFontSize(sz);
+                            setOpenTypographyMenu(null);
+                          }}
+                          className={`h-6 rounded-md text-[11px] font-mono tabular-nums transition cursor-pointer ${
+                            isSelected
+                              ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
+                              : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                          }`}
+                        >
+                          {sz}px
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div className="border-t border-white/[0.07] pt-1.5">
-                    <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">줄간격</div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
-                        const isSelected = vibeLineHeight === lh.value;
-                        return (
-                          <button
-                            key={lh.value}
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => setVibeLineHeight(lh.value)}
-                            className={`h-6 rounded-md text-[10px] transition cursor-pointer flex items-center justify-center gap-1 ${
-                              isSelected
-                                ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
-                                : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
-                            }`}
-                          >
-                            <span>{lh.label}</span>
-                            <span className="font-mono opacity-70">{lh.value}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Line-Height Selector Control */}
+            <div className="relative" id="vibe-line-height-control">
+              <button
+                id="vibe-line-height-trigger"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  setOpenTypographyMenu((prev) => (prev === 'lineHeight' ? null : 'lineHeight'))
+                }
+                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
+                title="줄간격"
+                aria-label="줄간격"
+                aria-expanded={openTypographyMenu === 'lineHeight'}
+              >
+                <AlignJustify className="w-3 h-3 opacity-65 shrink-0" strokeWidth={1.75} />
+                <span>{vibeLineHeight}</span>
+                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+              </button>
+
+              {openTypographyMenu === 'lineHeight' && (
+                <div
+                  className="absolute left-0 top-full mt-1.5 z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5"
+                  role="menu"
+                >
+                  {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
+                    const isSelected = vibeLineHeight === lh.value;
+                    return (
+                      <button
+                        key={lh.value}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setVibeLineHeight(lh.value);
+                          setOpenTypographyMenu(null);
+                        }}
+                        className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                            : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                        }`}
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                      >
+                        <span>{lh.label}</span>
+                        <span className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-tertiary)]">
+                          <span>{lh.value}</span>
+                          {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1441,6 +1528,42 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 aria-label="오른쪽 정렬"
               >
                 <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+
+              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+
+              {/* Paragraph & Heading Indentation: Outdent / Indent */}
+              <button
+                id="vibe-indent-decrease-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('outdent')}
+                disabled={isRichTextMode && activeFormats.indentLevel <= 0}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
+                  isRichTextMode && activeFormats.indentLevel <= 0
+                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
+                }`}
+                title="내어쓰기"
+                aria-label="내어쓰기"
+              >
+                <IndentDecrease className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-indent-increase-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('indent')}
+                disabled={isRichTextMode && activeFormats.indentLevel >= 6}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
+                  isRichTextMode && activeFormats.indentLevel >= 6
+                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
+                }`}
+                title="들여쓰기"
+                aria-label="들여쓰기"
+              >
+                <IndentIncrease className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
             </>
           )}

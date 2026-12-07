@@ -74,6 +74,7 @@ export interface ActiveEditorFormats {
   quote: boolean;
   table: boolean;
   textAlign: 'left' | 'center' | 'right';
+  indentLevel: number;
   textColor: string | null;
   textHighlight: string | null;
   canUndo: boolean;
@@ -393,7 +394,68 @@ export const TiptapImageNode = Node.create({
 
 export const TiptapResizableImageNode = TiptapImageNode;
 
-const TiptapTextAlignExtension = Extension.create({
+const MIN_INDENT_LEVEL = 0;
+const MAX_INDENT_LEVEL = 6;
+
+function clampIndentLevel(value: unknown): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return MIN_INDENT_LEVEL;
+  return Math.max(MIN_INDENT_LEVEL, Math.min(MAX_INDENT_LEVEL, Math.round(num)));
+}
+
+function attachParagraphAndHeadingHtmlFallback(editor: any) {
+  const mdStorage = (editor?.storage as any)?.markdown;
+  if (!mdStorage?.serializer) return;
+  const serializer = mdStorage.serializer;
+  if ((serializer as any).__vibeBlockHtmlFallbackAttached) return;
+  (serializer as any).__vibeBlockHtmlFallbackAttached = true;
+
+  const proto = Object.getPrototypeOf(serializer);
+  const baseNodesDescriptor =
+    Object.getOwnPropertyDescriptor(serializer, 'nodes') ||
+    Object.getOwnPropertyDescriptor(proto, 'nodes');
+  if (baseNodesDescriptor?.get) {
+    Object.defineProperty(serializer, 'nodes', {
+      configurable: true,
+      get() {
+        const baseNodes = baseNodesDescriptor.get!.call(this);
+        return {
+          ...baseNodes,
+          paragraph: (state: any, node: any, parent: any, index: number) => {
+            const align = node.attrs?.textAlign;
+            const indent = clampIndentLevel(node.attrs?.indent);
+            if ((align && align !== 'left') || indent > 0) {
+              state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+              state.closeBlock(node);
+              return;
+            }
+            if (typeof baseNodes.paragraph === 'function') {
+              baseNodes.paragraph(state, node, parent, index);
+            } else {
+              defaultMarkdownSerializer.nodes.paragraph(state, node, parent, index);
+            }
+          },
+          heading: (state: any, node: any, parent: any, index: number) => {
+            const align = node.attrs?.textAlign;
+            const indent = clampIndentLevel(node.attrs?.indent);
+            if ((align && align !== 'left') || indent > 0) {
+              state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
+              state.closeBlock(node);
+              return;
+            }
+            if (typeof baseNodes.heading === 'function') {
+              baseNodes.heading(state, node, parent, index);
+            } else {
+              defaultMarkdownSerializer.nodes.heading(state, node, parent, index);
+            }
+          },
+        };
+      },
+    });
+  }
+}
+
+export const TiptapTextAlignExtension = Extension.create({
   name: 'textAlign',
   priority: 10,
   addOptions() {
@@ -444,49 +506,149 @@ const TiptapTextAlignExtension = Extension.create({
     };
   },
   onBeforeCreate() {
-    const mdStorage = (this.editor.storage as any).markdown;
-    if (mdStorage?.serializer) {
-      const serializer = mdStorage.serializer;
-      const proto = Object.getPrototypeOf(serializer);
-      const baseNodesDescriptor = Object.getOwnPropertyDescriptor(proto, 'nodes');
-      if (baseNodesDescriptor?.get) {
-        Object.defineProperty(serializer, 'nodes', {
-          configurable: true,
-          get() {
-            const baseNodes = baseNodesDescriptor.get!.call(this);
-            return {
-              ...baseNodes,
-              paragraph: (state: any, node: any, parent: any, index: number) => {
-                const align = node.attrs?.textAlign;
-                if (align && align !== 'left') {
-                  state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
-                  state.closeBlock(node);
-                  return;
-                }
-                if (typeof baseNodes.paragraph === 'function') {
-                  baseNodes.paragraph(state, node, parent, index);
-                } else {
-                  defaultMarkdownSerializer.nodes.paragraph(state, node, parent, index);
-                }
-              },
-              heading: (state: any, node: any, parent: any, index: number) => {
-                const align = node.attrs?.textAlign;
-                if (align && align !== 'left') {
-                  state.write(getHTMLFromFragment(Fragment.from(node), node.type.schema));
-                  state.closeBlock(node);
-                  return;
-                }
-                if (typeof baseNodes.heading === 'function') {
-                  baseNodes.heading(state, node, parent, index);
-                } else {
-                  defaultMarkdownSerializer.nodes.heading(state, node, parent, index);
-                }
-              },
-            };
-          },
-        });
-      }
+    attachParagraphAndHeadingHtmlFallback(this.editor);
+  },
+});
+
+function updateSelectionBlockIndent(state: any, tr: any, dispatch: any, deltaOrLevel: { delta?: 1 | -1; level?: number }): boolean {
+  const { from, to } = state.selection;
+  let changed = false;
+
+  state.doc.nodesBetween(from, to, (node: any, pos: number, parent: any) => {
+    const typeName = node?.type?.name;
+    if (
+      typeName === 'bulletList' ||
+      typeName === 'orderedList' ||
+      typeName === 'taskList' ||
+      typeName === 'codeBlock' ||
+      typeName === 'table'
+    ) {
+      return false;
     }
+    if (typeName === 'paragraph' || typeName === 'heading') {
+      const parentName = parent?.type?.name;
+      if (parentName === 'listItem' || parentName === 'taskItem') {
+        return false;
+      }
+      const current = clampIndentLevel(node.attrs?.indent);
+      const next =
+        typeof deltaOrLevel.level === 'number'
+          ? clampIndentLevel(deltaOrLevel.level)
+          : clampIndentLevel(current + (deltaOrLevel.delta || 0));
+      if (next !== current) {
+        tr.setNodeMarkup(pos, undefined, {
+          ...node.attrs,
+          indent: next,
+        });
+        changed = true;
+      }
+      return false;
+    }
+    return true;
+  });
+
+  if (changed && dispatch) {
+    dispatch(tr);
+  }
+  return changed;
+}
+
+export const TiptapIndentExtension = Extension.create({
+  name: 'indent',
+  priority: 50,
+  addOptions() {
+    return {
+      types: ['heading', 'paragraph'],
+      minLevel: MIN_INDENT_LEVEL,
+      maxLevel: MAX_INDENT_LEVEL,
+      isSlashMenuOpen: undefined as (() => boolean) | undefined,
+    };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          indent: {
+            default: MIN_INDENT_LEVEL,
+            parseHTML: (element: HTMLElement) => {
+              const rawAttr = element.getAttribute('data-indent');
+              if (rawAttr !== null) {
+                const parsed = Number.parseInt(rawAttr, 10);
+                if (!Number.isNaN(parsed)) {
+                  return clampIndentLevel(parsed);
+                }
+              }
+              const ml = (element.style?.marginLeft || '').trim();
+              const remMatch = ml.match(/^([\d.]+)\s*r?em$/i);
+              if (remMatch) {
+                return clampIndentLevel(Number.parseFloat(remMatch[1]) / 2);
+              }
+              const pxMatch = ml.match(/^([\d.]+)\s*px$/i);
+              if (pxMatch) {
+                return clampIndentLevel(Number.parseFloat(pxMatch[1]) / 32);
+              }
+              return MIN_INDENT_LEVEL;
+            },
+            renderHTML: (attributes: Record<string, any>) => {
+              const level = clampIndentLevel(attributes.indent);
+              if (level <= 0) {
+                return {};
+              }
+              return {
+                'data-indent': String(level),
+                style: `margin-left: ${level * 2}rem`,
+              };
+            },
+          },
+        },
+      },
+    ];
+  },
+  addCommands(): any {
+    return {
+      increaseIndent:
+        () =>
+        ({ state, tr, dispatch }: any) =>
+          updateSelectionBlockIndent(state, tr, dispatch, { delta: 1 }),
+      decreaseIndent:
+        () =>
+        ({ state, tr, dispatch }: any) =>
+          updateSelectionBlockIndent(state, tr, dispatch, { delta: -1 }),
+      setIndent:
+        (level: number) =>
+        ({ state, tr, dispatch }: any) =>
+          updateSelectionBlockIndent(state, tr, dispatch, { level }),
+    };
+  },
+  addKeyboardShortcuts() {
+    const isBlockedContext = () =>
+      Boolean(this.options.isSlashMenuOpen?.()) ||
+      this.editor.isActive('bulletList') ||
+      this.editor.isActive('orderedList') ||
+      this.editor.isActive('taskList') ||
+      this.editor.isActive('table') ||
+      this.editor.isActive('codeBlock');
+
+    return {
+      Tab: () => {
+        if (isBlockedContext()) {
+          return false;
+        }
+        (this.editor.commands as any).increaseIndent();
+        return true;
+      },
+      'Shift-Tab': () => {
+        if (isBlockedContext()) {
+          return false;
+        }
+        (this.editor.commands as any).decreaseIndent();
+        return true;
+      },
+    };
+  },
+  onBeforeCreate() {
+    attachParagraphAndHeadingHtmlFallback(this.editor);
   },
 });
 
@@ -1108,6 +1270,10 @@ export const TiptapWysiwygEditor = memo(
           : currentEditor.isActive({ textAlign: 'right' })
           ? 'right'
           : 'left';
+        const activeBlockAttrs = currentEditor.isActive('heading')
+          ? currentEditor.getAttributes('heading')
+          : currentEditor.getAttributes('paragraph');
+        const indentLevel = clampIndentLevel(activeBlockAttrs?.indent);
         onActiveFormatsChangeRef.current({
           h1: currentEditor.isActive('heading', { level: 1 }),
           h2: currentEditor.isActive('heading', { level: 2 }),
@@ -1122,6 +1288,7 @@ export const TiptapWysiwygEditor = memo(
           quote: currentEditor.isActive('blockquote'),
           table: currentEditor.isActive('table'),
           textAlign: activeAlign,
+          indentLevel,
           textColor: (currentEditor.getAttributes('textColor')?.color as string) || null,
           textHighlight: (currentEditor.getAttributes('textHighlight')?.color as string) || null,
           canUndo: Boolean(currentEditor.can().undo()),
@@ -1361,6 +1528,9 @@ export const TiptapWysiwygEditor = memo(
           TiptapPageBreakNode,
           TiptapDiagramNode,
           TiptapTextAlignExtension,
+          TiptapIndentExtension.configure({
+            isSlashMenuOpen: () => slashOpenRef.current,
+          }),
           TiptapTextColorMark,
           TiptapTextHighlightMark,
           Markdown.configure({
@@ -1497,6 +1667,10 @@ export const TiptapWysiwygEditor = memo(
               return false;
             }
             const items = filteredSlashCommandsRef.current;
+            if (event.key === 'Tab') {
+              event.preventDefault();
+              return true;
+            }
             if (event.key === 'ArrowDown') {
               if (items.length === 0) return false;
               event.preventDefault();
@@ -1808,6 +1982,12 @@ export const TiptapWysiwygEditor = memo(
                 break;
               case 'alignRight':
                 (editor.chain().focus() as any).setTextAlign('right').run();
+                break;
+              case 'indent':
+                (editor.chain().focus() as any).increaseIndent().run();
+                break;
+              case 'outdent':
+                (editor.chain().focus() as any).decreaseIndent().run();
                 break;
               default:
                 if (formatType.startsWith('textColor:')) {
