@@ -139,17 +139,28 @@ test('Vibe Canvas Step 2 Part 2 — External SVG / Image Insertion & Interactive
     assert.equal(normalizeImageAlign('invalid'), 'left');
   });
 
-  await t.test('TiptapWysiwygEditor and UnifiedEditor wire Slash command, toolbar button, clipboard paste, and text stats exclusion', () => {
+  await t.test('TiptapWysiwygEditor and UnifiedEditor wire Slash commands, toolbar icons, clipboard paste, and text stats exclusion', () => {
     const tiptapSrc = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
-    assert.ok(tiptapSrc.includes("label: '외부 이미지 / SVG 삽입'"));
+    assert.ok(tiptapSrc.includes("label: '도형 캔버스'"));
+    assert.ok(tiptapSrc.includes("label: '이미지 / SVG 삽입'"));
+    assert.ok(tiptapSrc.includes("'도형'"));
+    assert.ok(tiptapSrc.includes("'diagram'"));
+    assert.ok(tiptapSrc.includes("'shape'"));
+    assert.ok(tiptapSrc.includes("'이미지'"));
+    assert.ok(tiptapSrc.includes("'svg'"));
+    assert.ok(tiptapSrc.includes("'image'"));
     assert.ok(tiptapSrc.includes('handlePaste:'));
     assert.ok(tiptapSrc.includes('handleDrop:'));
     assert.ok(tiptapSrc.includes('ReactNodeViewRenderer(ResizableImageNodeView)'));
     assert.ok(tiptapSrc.includes('openImagePicker'));
 
     const unifiedSrc = readWorkspaceFile('src/components/editor/UnifiedEditor.tsx');
+    assert.ok(unifiedSrc.includes('id="vibe-insert-diagram-btn"'));
+    assert.ok(unifiedSrc.includes('title="도형 캔버스 삽입"'));
+    assert.ok(unifiedSrc.includes('<Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />'));
     assert.ok(unifiedSrc.includes('id="vibe-insert-image-btn"'));
-    assert.ok(unifiedSrc.includes('title="외부 이미지 / SVG 삽입"'));
+    assert.ok(unifiedSrc.includes('title="이미지 / 외부 SVG 삽입"'));
+    assert.ok(unifiedSrc.includes('<ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />'));
 
     const mdWithResizedImg =
       '본문 텍스트\n\n<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" alt="테스트" width="50%" align="center" style="width: 50%; display: block; margin-left: auto; margin-right: auto;" />\n\n마무리';

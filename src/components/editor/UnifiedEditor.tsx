@@ -34,6 +34,7 @@ import {
   AlignCenter,
   AlignRight,
   Highlighter,
+  Shapes,
   ImagePlus
 } from 'lucide-react';
 import { OptimizedEditor } from './OptimizedEditor';
@@ -43,6 +44,7 @@ import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
 import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import { DEFAULT_DIAGRAM_SHAPES, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDiagramBlock';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
@@ -589,6 +591,10 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 }
                 break;
               }
+              case 'diagram':
+              case 'diagramBlock':
+                (editor.chain().focus() as any).setDiagramBlock().run();
+                break;
               default:
                 if (action.startsWith('textColor:')) {
                   const colorVal = action.slice('textColor:'.length);
@@ -856,6 +862,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           newStart = start;
           newEnd = start + wrapped.length;
         }
+      } else if (action === 'diagram' || action === 'diagramBlock') {
+        const defaultPayload = JSON.stringify({
+          height: DIAGRAM_DEFAULT_HEIGHT,
+          showGrid: true,
+          shapes: DEFAULT_DIAGRAM_SHAPES,
+        });
+        const diagramBlockMd = `\n\`\`\`diagram\n${defaultPayload}\n\`\`\`\n`;
+        newText = currentVal.slice(0, start) + diagramBlockMd + currentVal.slice(end);
+        newStart = start + diagramBlockMd.length;
+        newEnd = start + diagramBlockMd.length;
       }
 
       // Immediately trigger onChange
@@ -1481,13 +1497,24 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
           <button
+            id="vibe-insert-diagram-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('diagramBlock')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="도형 캔버스 삽입"
+            aria-label="도형 캔버스 삽입"
+          >
+            <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
             id="vibe-insert-image-btn"
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleOpenExternalImagePicker}
             className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-            title="외부 이미지 / SVG 삽입"
-            aria-label="외부 이미지 / SVG 삽입"
+            title="이미지 / 외부 SVG 삽입"
+            aria-label="이미지 / 외부 SVG 삽입"
           >
             <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>

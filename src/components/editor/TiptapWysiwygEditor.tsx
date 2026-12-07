@@ -31,7 +31,7 @@ import {
   Lightbulb,
   AlertTriangle,
   SeparatorHorizontal,
-  Workflow,
+  Shapes,
   ImagePlus
 } from 'lucide-react';
 import { renderMarkdownToHtml } from '../../utils/markdownParser';
@@ -184,16 +184,16 @@ const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
   },
   {
     id: 'diagram',
-    label: '다이어그램 캔버스',
+    label: '도형 캔버스',
     hint: '도형',
-    keywords: ['diagram', 'flowchart', 'shape', 'canvas', 'box', 'arrow', '다이어그램', '도형', '순서도', '캔버스'],
-    icon: Workflow,
+    keywords: ['diagram', 'shape', 'flowchart', 'canvas', 'box', 'arrow', '도형', '다이어그램', '순서도', '캔버스'],
+    icon: Shapes,
   },
   {
     id: 'image',
-    label: '외부 이미지 / SVG 삽입',
+    label: '이미지 / SVG 삽입',
     hint: '이미지',
-    keywords: ['image', 'img', 'svg', 'png', 'jpg', 'webp', 'upload', 'picture', '이미지', '사진', '그림', '외부', '업로드', '삽입'],
+    keywords: ['image', 'svg', 'img', 'png', 'jpg', 'webp', 'upload', 'picture', '이미지', '사진', '그림', '외부', '업로드', '삽입'],
     icon: ImagePlus,
   },
 ];

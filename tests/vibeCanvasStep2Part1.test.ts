@@ -54,9 +54,10 @@ test('Vibe Canvas Step 2 Part 1 — Interactive Vector Shape & Diagram Canvas No
     assert.ok(src.includes("name: 'diagramBlock'"));
     assert.ok(src.includes('ReactNodeViewRenderer(InteractiveDiagramBlock)'));
     assert.ok(src.includes("id: 'diagram'"));
-    assert.ok(src.includes("label: '다이어그램 캔버스'"));
-    assert.ok(src.includes("'다이어그램'"));
+    assert.ok(src.includes("label: '도형 캔버스'"));
+    assert.ok(src.includes("'도형'"));
     assert.ok(src.includes("'diagram'"));
+    assert.ok(src.includes("'shape'"));
     assert.ok(src.includes('TiptapDiagramNode'));
     assert.ok(src.includes('language-diagram'));
   });
