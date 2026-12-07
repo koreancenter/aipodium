@@ -30,15 +30,34 @@ import {
   Info,
   Lightbulb,
   AlertTriangle,
-  SeparatorHorizontal
+  SeparatorHorizontal,
+  Workflow,
+  ImagePlus
 } from 'lucide-react';
 import { renderMarkdownToHtml } from '../../utils/markdownParser';
-import { sanitizeHtml } from '../../utils/securitySanitizer';
+import { sanitizeHtml, sanitizeUrl } from '../../utils/securitySanitizer';
+import {
+  ACCEPTED_IMAGE_INPUT_ACCEPT,
+  isSupportedImageFile,
+  processImageOrSvgFile,
+  processRawSvgMarkup,
+} from '../../utils/imageUploadHelper';
 import { extractChangedMarkdownSpan } from '../../utils/rewriteHistory';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { TextFloatingBubbleMenu, TextFormatAction } from '../TextFloatingBubbleMenu';
+import {
+  InteractiveDiagramBlock,
+  DEFAULT_DIAGRAM_SHAPES,
+  DIAGRAM_DEFAULT_HEIGHT,
+  normalizeDiagramPayload,
+} from './InteractiveDiagramBlock';
+import {
+  ResizableImageNodeView,
+  normalizeImageAlign,
+  normalizeImageWidth,
+} from './ResizableImageNodeView';
 import type { EditorSelectionBlockType } from '../../types';
 
 export interface ActiveEditorFormats {
@@ -163,6 +182,20 @@ const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
     keywords: ['pagebreak', 'page', 'break', 'print', '페이지', '페이지나누기', '나누기', '인쇄'],
     icon: SeparatorHorizontal,
   },
+  {
+    id: 'diagram',
+    label: '다이어그램 캔버스',
+    hint: '도형',
+    keywords: ['diagram', 'flowchart', 'shape', 'canvas', 'box', 'arrow', '다이어그램', '도형', '순서도', '캔버스'],
+    icon: Workflow,
+  },
+  {
+    id: 'image',
+    label: '외부 이미지 / SVG 삽입',
+    hint: '이미지',
+    keywords: ['image', 'img', 'svg', 'png', 'jpg', 'webp', 'upload', 'picture', '이미지', '사진', '그림', '외부', '업로드', '삽입'],
+    icon: ImagePlus,
+  },
 ];
 
 export interface TiptapWysiwygEditorRef {
@@ -170,6 +203,7 @@ export interface TiptapWysiwygEditorRef {
   getEditor: () => any;
   insertTable: (rows?: number, cols?: number) => void;
   insertFormattedMarkdown: (markdownText: string, metadataTitle?: string) => string;
+  openImagePicker: () => void;
   undo: () => void;
   redo: () => void;
   canUndo: () => boolean;
@@ -207,40 +241,148 @@ export interface TiptapWysiwygEditorProps {
   canvasWidth?: 'standard' | 'wide';
 }
 
-const TiptapImageNode = Node.create({
+function escapeHtmlAttr(val: string): string {
+  return val
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export const TiptapImageNode = Node.create({
   name: 'image',
   inline: false,
   group: 'block',
+  atom: true,
+  selectable: true,
   draggable: true,
   addAttributes() {
     return {
       src: { default: null },
       alt: { default: null },
       title: { default: null },
+      width: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          normalizeImageWidth(element.style?.width || element.getAttribute('width')),
+      },
+      align: {
+        default: 'left',
+        parseHTML: (element: HTMLElement) => {
+          const explicit = element.getAttribute('align') || element.getAttribute('data-align');
+          if (explicit === 'center' || explicit === 'right' || explicit === 'left') {
+            return explicit;
+          }
+          const ml = element.style?.marginLeft;
+          const mr = element.style?.marginRight;
+          if (ml === 'auto' && mr === 'auto') return 'center';
+          if (ml === 'auto') return 'right';
+          return 'left';
+        },
+      },
     };
   },
   parseHTML() {
     return [{ tag: 'img[src]' }];
   },
-  renderHTML({ HTMLAttributes }) {
+  renderHTML({ HTMLAttributes, node }) {
+    const safeSrc = sanitizeUrl(String(HTMLAttributes.src || node.attrs.src || ''));
+    const width = normalizeImageWidth(node.attrs.width);
+    const align = normalizeImageAlign(node.attrs.align);
+    const styleParts: string[] = [];
+    if (width) styleParts.push(`width: ${width};`);
+    if (align === 'center') {
+      styleParts.push('display: block; margin-left: auto; margin-right: auto;');
+    } else if (align === 'right') {
+      styleParts.push('display: block; margin-left: auto; margin-right: 0;');
+    }
     return [
       'img',
       mergeAttributes(HTMLAttributes, {
+        src: safeSrc,
+        width: width || undefined,
+        align: align !== 'left' ? align : undefined,
+        style: styleParts.length > 0 ? styleParts.join(' ') : undefined,
         class:
           'max-w-full rounded-lg border border-white/[0.08] my-3 bg-white/[0.02] block object-contain max-h-[420px]',
       }),
     ];
   },
+  addNodeView() {
+    return ReactNodeViewRenderer(ResizableImageNodeView);
+  },
+  addCommands(): any {
+    return {
+      setResizableImage:
+        (attrs: { src: string; alt?: string; title?: string; width?: string | null; align?: 'left' | 'center' | 'right' }) =>
+        ({ chain }: any) => {
+          const safeSrc = sanitizeUrl(String(attrs?.src || ''));
+          if (!safeSrc) return false;
+          return chain()
+            .insertContent([
+              {
+                type: this.name,
+                attrs: {
+                  src: safeSrc,
+                  alt: attrs.alt || '',
+                  title: attrs.title || null,
+                  width: normalizeImageWidth(attrs.width),
+                  align: normalizeImageAlign(attrs.align),
+                },
+              },
+              { type: 'paragraph' },
+            ])
+            .run();
+        },
+    };
+  },
   addStorage() {
     return {
       markdown: {
         serialize(state: any, node: any) {
-          const alt = state.esc(node.attrs.alt || '');
-          const src = String(node.attrs.src || '').replace(/[\(\)]/g, '\\$&');
-          const title = node.attrs.title
-            ? ` "${String(node.attrs.title).replace(/"/g, '\\"')}"`
-            : '';
-          state.write(`![${alt}](${src}${title})`);
+          const safeSrc = sanitizeUrl(String(node.attrs.src || ''));
+          if (!safeSrc) {
+            state.closeBlock(node);
+            return;
+          }
+          const width = normalizeImageWidth(node.attrs.width);
+          const align = normalizeImageAlign(node.attrs.align);
+
+          if (!width && align === 'left') {
+            const alt = state.esc(node.attrs.alt || '');
+            const src = safeSrc.replace(/[\(\)]/g, '\\$&');
+            const title = node.attrs.title
+              ? ` "${String(node.attrs.title).replace(/"/g, '\\"')}"`
+              : '';
+            state.write(`![${alt}](${src}${title})`);
+            state.closeBlock(node);
+            return;
+          }
+
+          const attrs: string[] = [`src="${escapeHtmlAttr(safeSrc)}"`];
+          if (node.attrs.alt) {
+            attrs.push(`alt="${escapeHtmlAttr(String(node.attrs.alt))}"`);
+          }
+          if (node.attrs.title) {
+            attrs.push(`title="${escapeHtmlAttr(String(node.attrs.title))}"`);
+          }
+          if (width) {
+            attrs.push(`width="${escapeHtmlAttr(width)}"`);
+          }
+          attrs.push(`align="${align}"`);
+
+          const styleParts: string[] = [];
+          if (width) styleParts.push(`width: ${width};`);
+          if (align === 'center') {
+            styleParts.push('display: block; margin-left: auto; margin-right: auto;');
+          } else if (align === 'right') {
+            styleParts.push('display: block; margin-left: auto; margin-right: 0;');
+          } else {
+            styleParts.push('display: block; margin-right: auto;');
+          }
+          attrs.push(`style="${escapeHtmlAttr(styleParts.join(' '))}"`);
+
+          state.write(`<img ${attrs.join(' ')} />`);
           state.closeBlock(node);
         },
         parse: {},
@@ -248,6 +390,8 @@ const TiptapImageNode = Node.create({
     };
   },
 });
+
+export const TiptapResizableImageNode = TiptapImageNode;
 
 const TiptapTextAlignExtension = Extension.create({
   name: 'textAlign',
@@ -731,6 +875,109 @@ export const TiptapPageBreakNode = Node.create({
   },
 });
 
+function parseDiagramAttrsFromElement(element: string | HTMLElement) {
+  if (typeof element === 'string') return false;
+  const payloadText =
+    element.querySelector?.('.vibe-diagram-payload')?.textContent ||
+    element.querySelector?.('code')?.textContent ||
+    element.textContent ||
+    '';
+  try {
+    const parsed = JSON.parse(payloadText.trim());
+    return normalizeDiagramPayload(parsed);
+  } catch {
+    return {
+      height: DIAGRAM_DEFAULT_HEIGHT,
+      showGrid: true,
+      shapes: DEFAULT_DIAGRAM_SHAPES,
+    };
+  }
+}
+
+export const TiptapDiagramNode = Node.create({
+  name: 'diagramBlock',
+  priority: 60,
+  inline: false,
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: false,
+  addAttributes() {
+    return {
+      height: { default: DIAGRAM_DEFAULT_HEIGHT },
+      showGrid: { default: true },
+      shapes: { default: DEFAULT_DIAGRAM_SHAPES },
+    };
+  },
+  parseHTML() {
+    return [
+      { tag: 'div.vibe-diagram-block', getAttrs: parseDiagramAttrsFromElement },
+      { tag: 'div[data-diagram-block]', getAttrs: parseDiagramAttrsFromElement },
+      { tag: 'pre.vibe-diagram-block', getAttrs: parseDiagramAttrsFromElement },
+    ];
+  },
+  renderHTML({ node }) {
+    const payload = normalizeDiagramPayload(node.attrs);
+    return [
+      'div',
+      {
+        'data-diagram-block': 'true',
+        class: 'vibe-diagram-block',
+      },
+      ['pre', { class: 'vibe-diagram-payload' }, JSON.stringify(payload)],
+    ];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(InteractiveDiagramBlock);
+  },
+  addCommands(): any {
+    return {
+      setDiagramBlock:
+        (attrs?: Partial<{ height: number; showGrid: boolean; shapes: any[] }>) =>
+        ({ chain }: any) => {
+          const payload = normalizeDiagramPayload(attrs || {});
+          return chain()
+            .insertContent([
+              { type: this.name, attrs: payload },
+              { type: 'paragraph' },
+            ])
+            .run();
+        },
+    };
+  },
+  addStorage() {
+    return {
+      markdown: {
+        serialize(state: any, node: any) {
+          const payload = normalizeDiagramPayload(node.attrs);
+          state.write('```diagram\n' + JSON.stringify(payload) + '\n```');
+          state.closeBlock(node);
+        },
+        parse: {
+          updateDOM(element: HTMLElement) {
+            const codeEls = Array.from(
+              element.querySelectorAll('pre > code.language-diagram, pre > code.language-vibe-diagram')
+            );
+            for (const codeEl of codeEls) {
+              const preEl = codeEl.parentElement;
+              if (!preEl) continue;
+              const doc = element.ownerDocument;
+              const wrapper = doc.createElement('div');
+              wrapper.className = 'vibe-diagram-block';
+              wrapper.setAttribute('data-diagram-block', 'true');
+              const payloadEl = doc.createElement('div');
+              payloadEl.className = 'vibe-diagram-payload';
+              payloadEl.textContent = codeEl.textContent || '{}';
+              wrapper.appendChild(payloadEl);
+              preEl.replaceWith(wrapper);
+            }
+          },
+        },
+      },
+    };
+  },
+});
+
 const renderMarkdownForTiptapHtml = (md: string): string => {
   const rawHtml = renderMarkdownToHtml(md);
   return rawHtml
@@ -781,6 +1028,10 @@ export const TiptapWysiwygEditor = memo(
       const isInternalUpdateRef = useRef(false);
       const containerRef = useRef<HTMLDivElement>(null);
       const scrollContainerRef = useRef<HTMLDivElement>(null);
+      const imageFileInputRef = useRef<HTMLInputElement>(null);
+      const editorInstanceRef = useRef<any>(null);
+      const onToastRef = useRef(onToast);
+      onToastRef.current = onToast;
       const selectionRangeRef = useRef<{ from: number; to: number; text: string } | null>(null);
       const lastDismissedRangeRef = useRef<{ from: number; to: number } | null>(null);
       const isDismissedRef = useRef(false);
@@ -1108,6 +1359,7 @@ export const TiptapWysiwygEditor = memo(
           TiptapImageNode,
           TiptapCalloutNode,
           TiptapPageBreakNode,
+          TiptapDiagramNode,
           TiptapTextAlignExtension,
           TiptapTextColorMark,
           TiptapTextHighlightMark,
@@ -1129,6 +1381,117 @@ export const TiptapWysiwygEditor = memo(
             spellcheck: 'false'
           },
           transformPastedHTML: (html) => sanitizeHtml(html),
+          handlePaste: (_view, event) => {
+            const clipboardData = event.clipboardData;
+            if (!clipboardData) return false;
+
+            const imageFiles: File[] = [];
+            if (clipboardData.items) {
+              for (const item of Array.from(clipboardData.items)) {
+                if (item.kind === 'file') {
+                  const file = item.getAsFile();
+                  if (file && isSupportedImageFile(file)) {
+                    imageFiles.push(file);
+                  }
+                }
+              }
+            } else if (clipboardData.files) {
+              for (const file of Array.from(clipboardData.files)) {
+                if (isSupportedImageFile(file)) {
+                  imageFiles.push(file);
+                }
+              }
+            }
+
+            if (imageFiles.length > 0) {
+              event.preventDefault();
+              void (async () => {
+                const targetEditor = editorInstanceRef.current;
+                if (!targetEditor) return;
+                for (const file of imageFiles) {
+                  try {
+                    const asset = await processImageOrSvgFile(file);
+                    (targetEditor.chain().focus() as any)
+                      .setResizableImage({
+                        src: asset.src,
+                        alt: asset.alt,
+                        width: asset.defaultWidth ?? null,
+                        align: 'left',
+                      })
+                      .run();
+                  } catch (err: any) {
+                    onToastRef.current?.(
+                      err?.message || '이미지를 삽입하지 못했습니다.',
+                      'error'
+                    );
+                  }
+                }
+              })();
+              return true;
+            }
+
+            const targetEditor = editorInstanceRef.current;
+            if (targetEditor && !targetEditor.isActive('codeBlock')) {
+              const plainText = (clipboardData.getData('text/plain') || '').trim();
+              if (/^<svg[\s>][\s\S]*<\/svg>$/i.test(plainText)) {
+                const asset = processRawSvgMarkup(plainText);
+                if (asset) {
+                  event.preventDefault();
+                  (targetEditor.chain().focus() as any)
+                    .setResizableImage({
+                      src: asset.src,
+                      alt: asset.alt,
+                      width: asset.defaultWidth ?? null,
+                      align: 'left',
+                    })
+                    .run();
+                  return true;
+                }
+              }
+            }
+
+            return false;
+          },
+          handleDrop: (view, event, _slice, moved) => {
+            if (moved || !event.dataTransfer?.files?.length) {
+              return false;
+            }
+            const files = Array.from(event.dataTransfer.files).filter((file) =>
+              isSupportedImageFile(file)
+            );
+            if (files.length === 0) {
+              return false;
+            }
+
+            event.preventDefault();
+            const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+            void (async () => {
+              const targetEditor = editorInstanceRef.current;
+              if (!targetEditor) return;
+              if (coords && typeof coords.pos === 'number') {
+                targetEditor.chain().focus().setTextSelection(coords.pos).run();
+              }
+              for (const file of files) {
+                try {
+                  const asset = await processImageOrSvgFile(file);
+                  (targetEditor.chain().focus() as any)
+                    .setResizableImage({
+                      src: asset.src,
+                      alt: asset.alt,
+                      width: asset.defaultWidth ?? null,
+                      align: 'left',
+                    })
+                    .run();
+                } catch (err: any) {
+                  onToastRef.current?.(
+                    err?.message || '이미지를 삽입하지 못했습니다.',
+                    'error'
+                  );
+                }
+              }
+            })();
+            return true;
+          },
           handleKeyDown: (_view, event) => {
             if (!slashOpenRef.current || event.isComposing) {
               return false;
@@ -1243,6 +1606,14 @@ export const TiptapWysiwygEditor = memo(
             return;
           }
 
+          if (cmd.id === 'image') {
+            if (range) {
+              editor.chain().focus().deleteRange(range).run();
+            }
+            imageFileInputRef.current?.click();
+            return;
+          }
+
           const chain = editor.chain().focus();
           if (range) {
             chain.deleteRange(range);
@@ -1295,6 +1666,9 @@ export const TiptapWysiwygEditor = memo(
             case 'pagebreak':
               (chain as any).setPageBreak().run();
               break;
+            case 'diagram':
+              (chain as any).setDiagramBlock().run();
+              break;
             default:
               chain.run();
               break;
@@ -1304,6 +1678,35 @@ export const TiptapWysiwygEditor = memo(
       );
 
       executeSlashCommandRef.current = executeSlashCommand;
+      editorInstanceRef.current = editor;
+
+      const handleImageFileInputChange = useCallback(
+        async (e: React.ChangeEvent<HTMLInputElement>) => {
+          const files = e.target.files ? Array.from(e.target.files) : [];
+          e.target.value = '';
+          if (!files.length || !editor) return;
+
+          for (const file of files) {
+            try {
+              const asset = await processImageOrSvgFile(file);
+              (editor.chain().focus() as any)
+                .setResizableImage({
+                  src: asset.src,
+                  alt: asset.alt,
+                  width: asset.defaultWidth ?? null,
+                  align: 'left',
+                })
+                .run();
+            } catch (err: any) {
+              onToastRef.current?.(
+                err?.message || '이미지를 삽입하지 못했습니다.',
+                'error'
+              );
+            }
+          }
+        },
+        [editor]
+      );
 
       useEffect(() => {
         if (!slashOpen) return;
@@ -1381,6 +1784,10 @@ export const TiptapWysiwygEditor = memo(
               case 'pageBreak':
                 (editor.chain().focus() as any).setPageBreak().run();
                 break;
+              case 'diagram':
+              case 'diagramBlock':
+                (editor.chain().focus() as any).setDiagramBlock().run();
+                break;
               case 'table':
                 editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
                 break;
@@ -1451,6 +1858,9 @@ export const TiptapWysiwygEditor = memo(
               console.error('Failed to get markdown from Tiptap after insert:', err);
             }
             return currentMd;
+          },
+          openImagePicker: () => {
+            imageFileInputRef.current?.click();
           },
           undo: () => {
             if (!editor) return;
@@ -1825,6 +2235,15 @@ export const TiptapWysiwygEditor = memo(
           } as React.CSSProperties}
           className={`relative w-full h-full flex flex-col season-shell ${className || ''}`}
         >
+          <input
+            ref={imageFileInputRef}
+            type="file"
+            accept={ACCEPTED_IMAGE_INPUT_ACCEPT}
+            multiple
+            className="hidden"
+            aria-hidden="true"
+            onChange={handleImageFileInputChange}
+          />
           {/* Contextual Table Floating Helper (only shown when user cursor is inside a table) */}
           {isTableActive && (
             <div

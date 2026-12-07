@@ -33,7 +33,8 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Highlighter
+  Highlighter,
+  ImagePlus
 } from 'lucide-react';
 import { OptimizedEditor } from './OptimizedEditor';
 import { useLanguage } from '../../context/LanguageContext';
@@ -43,6 +44,7 @@ import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
 import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
+import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
 
 export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
@@ -133,8 +135,10 @@ export function computeDocumentTextStats(rawValue: string | null | undefined): D
 
   let text = String(rawValue).replace(/\r\n?/g, '\n');
 
-  // Remove embedded images (including base64 drawings) and page-break markers
+  // Remove embedded images (including base64 drawings & resized <img> tags), diagram JSON fences, and page-break markers
+  text = text.replace(/```(?:vibe-)?diagram\n[\s\S]*?```/gi, '');
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  text = text.replace(/<img\b[^>]*>/gi, '');
   text = text.replace(/<div\b[^>]*class=["'][^"']*\bvibe-page-break\b[^"']*["'][^>]*>\s*<\/div>/gi, '');
 
   // Strip HTML tags while preserving inner prose text
@@ -325,6 +329,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   });
   const internalEditorRef = useRef<HTMLTextAreaElement | null>(null);
   const internalTiptapRef = useRef<TiptapWysiwygEditorRef | null>(null);
+  const markdownImageInputRef = useRef<HTMLInputElement | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const docStats = useMemo(() => computeDocumentTextStats(value), [value]);
 
@@ -962,6 +967,52 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     [internalMode, value, onChange, onCloseDrawing, et]
   );
 
+  const handleOpenExternalImagePicker = useCallback(() => {
+    if (internalMode === 'wysiwyg' && internalTiptapRef.current?.openImagePicker) {
+      internalTiptapRef.current.openImagePicker();
+      return;
+    }
+    markdownImageInputRef.current?.click();
+  }, [internalMode]);
+
+  const handleMarkdownImageFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files ? Array.from(e.target.files) : [];
+      e.target.value = '';
+      if (!files.length) return;
+
+      const blocks: string[] = [];
+      for (const file of files) {
+        try {
+          const asset = await processImageOrSvgFile(file);
+          if (asset.defaultWidth) {
+            blocks.push(
+              `<img src="${asset.src}" alt="${asset.alt.replace(/"/g, '&quot;')}" width="${asset.defaultWidth}" align="left" style="width: ${asset.defaultWidth}; display: block; margin-right: auto;" />`
+            );
+          } else {
+            blocks.push(`![${asset.alt}](${asset.src})`);
+          }
+        } catch (err: any) {
+          onToast?.(err?.message || '이미지를 삽입하지 못했습니다.', 'error');
+        }
+      }
+
+      if (blocks.length === 0) return;
+      const insertedMd = `\n\n${blocks.join('\n\n')}\n\n`;
+      const textarea = activeEditorRef.current;
+      if (textarea) {
+        const currentVal = textarea.value || '';
+        const start = textarea.selectionStart ?? currentVal.length;
+        const end = textarea.selectionEnd ?? currentVal.length;
+        const nextVal = currentVal.slice(0, start) + insertedMd + currentVal.slice(end);
+        onChange(nextVal);
+      } else {
+        onChange(value ? `${value}${insertedMd}` : insertedMd.trim());
+      }
+    },
+    [activeEditorRef, onChange, onToast, value]
+  );
+
   // Global Ctrl+S handler when inside editor
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -1429,6 +1480,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+          <button
+            id="vibe-insert-image-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleOpenExternalImagePicker}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="외부 이미지 / SVG 삽입"
+            aria-label="외부 이미지 / SVG 삽입"
+          >
+            <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
 
           <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
 
@@ -1711,6 +1773,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           onClose={onCloseTablePicker || (() => {})}
         />
       )}
+
+      <input
+        ref={markdownImageInputRef}
+        type="file"
+        accept={ACCEPTED_IMAGE_INPUT_ACCEPT}
+        multiple
+        className="hidden"
+        aria-hidden="true"
+        onChange={handleMarkdownImageFileChange}
+      />
     </div>
   );
 };
