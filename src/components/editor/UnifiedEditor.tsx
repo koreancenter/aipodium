@@ -320,9 +320,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     return 1.7;
   });
   const [openTypographyMenu, setOpenTypographyMenu] = useState<'font' | 'size' | 'lineHeight' | null>(null);
+  const [typographyPopoverPos, setTypographyPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 12 });
   const [colorPopoverOpen, setColorPopoverOpen] = useState<boolean>(false);
   const [colorPopoverPos, setColorPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 160 });
   const typographyMenuRef = useRef<HTMLDivElement | null>(null);
+  const typographyPopoverRef = useRef<HTMLDivElement | null>(null);
+  const fontTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sizeTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const lineHeightTriggerRef = useRef<HTMLButtonElement | null>(null);
   const colorButtonRef = useRef<HTMLButtonElement | null>(null);
   const colorPopoverRef = useRef<HTMLDivElement | null>(null);
   const prevPropFontSizeRef = useRef<number>(fontSize);
@@ -453,8 +458,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       const target = e.target as globalThis.Node;
       if (
         openTypographyMenu &&
-        typographyMenuRef.current &&
-        !typographyMenuRef.current.contains(target)
+        (!typographyMenuRef.current || !typographyMenuRef.current.contains(target)) &&
+        (!typographyPopoverRef.current || !typographyPopoverRef.current.contains(target))
       ) {
         setOpenTypographyMenu(null);
       }
@@ -480,6 +485,31 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       document.removeEventListener('keydown', handleKey);
     };
   }, [openTypographyMenu, colorPopoverOpen]);
+
+  const handleToggleTypographyMenu = useCallback((menu: 'font' | 'size' | 'lineHeight') => {
+    setColorPopoverOpen(false);
+    setOpenTypographyMenu((prev) => {
+      const next = prev === menu ? null : menu;
+      if (next && editorContainerRef.current) {
+        const triggerEl =
+          next === 'font'
+            ? fontTriggerRef.current
+            : next === 'size'
+            ? sizeTriggerRef.current
+            : lineHeightTriggerRef.current;
+        if (triggerEl) {
+          const btnRect = triggerEl.getBoundingClientRect();
+          const containerRect = editorContainerRef.current.getBoundingClientRect();
+          const popoverWidth = next === 'lineHeight' ? 144 : 176;
+          const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+          const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+          const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+          setTypographyPopoverPos({ top, left });
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const handleToggleColorPopover = useCallback(() => {
     setOpenTypographyMenu(null);
@@ -1141,20 +1171,21 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
       <div
         id="unified-editor-top-toolbar"
-        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2"
+        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
       >
         {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
-        <div className="flex items-center min-w-0 flex-1">
+        <div className="flex items-center shrink-0 flex-nowrap">
           {isVibeCanvasMode && (
             <>
-              <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0 relative">
+              <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
             {/* Font Family Switcher */}
-            <div className="relative" id="vibe-font-family-dropdown">
+            <div className="relative shrink-0" id="vibe-font-family-dropdown">
               <button
+                ref={fontTriggerRef}
                 id="vibe-font-family-trigger"
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => setOpenTypographyMenu((prev) => (prev === 'font' ? null : 'font'))}
+                onClick={() => handleToggleTypographyMenu('font')}
                 className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0"
                 title="문서 서체 선택"
                 aria-label="문서 서체 선택"
@@ -1163,55 +1194,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 <span style={{ fontFamily: activeFontPreset.stack }}>{activeFontPreset.label}</span>
                 <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
               </button>
-
-              {openTypographyMenu === 'font' && (
-                <div
-                  className="absolute left-0 top-full mt-1.5 z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5"
-                  role="menu"
-                >
-                  {VIBE_FONT_PRESETS.map((preset) => {
-                    const isSelected = preset.id === vibeFontFamily;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setVibeFontFamily(preset.id);
-                          setOpenTypographyMenu(null);
-                        }}
-                        className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
-                          isSelected
-                            ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
-                            : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
-                        }`}
-                        role="menuitemradio"
-                        aria-checked={isSelected}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="text-xs w-5 text-center text-[var(--text-tertiary)]"
-                            style={{ fontFamily: preset.stack }}
-                          >
-                            가
-                          </span>
-                          <span style={{ fontFamily: preset.stack }}>{preset.label}</span>
-                        </span>
-                        {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             {/* Base Font Size Control */}
-            <div className="relative" id="vibe-font-size-control">
+            <div className="relative shrink-0" id="vibe-font-size-control">
               <button
+                ref={sizeTriggerRef}
                 id="vibe-font-size-trigger"
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => setOpenTypographyMenu((prev) => (prev === 'size' ? null : 'size'))}
+                onClick={() => handleToggleTypographyMenu('size')}
                 className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
                 title="글자 크기"
                 aria-label="글자 크기"
@@ -1220,49 +1212,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 <span>{vibeFontSize}px</span>
                 <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
               </button>
-
-              {openTypographyMenu === 'size' && (
-                <div
-                  className="absolute left-0 top-full mt-1.5 z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5"
-                  role="menu"
-                >
-                  <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">글자 크기</div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {VIBE_FONT_SIZES.map((sz) => {
-                      const isSelected = vibeFontSize === sz;
-                      return (
-                        <button
-                          key={sz}
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            setVibeFontSize(sz);
-                            setOpenTypographyMenu(null);
-                          }}
-                          className={`h-6 rounded-md text-[11px] font-mono tabular-nums transition cursor-pointer ${
-                            isSelected
-                              ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
-                              : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
-                          }`}
-                        >
-                          {sz}px
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Line-Height Selector Control */}
-            <div className="relative" id="vibe-line-height-control">
+            <div className="relative shrink-0" id="vibe-line-height-control">
               <button
+                ref={lineHeightTriggerRef}
                 id="vibe-line-height-trigger"
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() =>
-                  setOpenTypographyMenu((prev) => (prev === 'lineHeight' ? null : 'lineHeight'))
-                }
+                onClick={() => handleToggleTypographyMenu('lineHeight')}
                 className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
                 title="줄간격"
                 aria-label="줄간격"
@@ -1272,48 +1231,13 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 <span>{vibeLineHeight}</span>
                 <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
               </button>
-
-              {openTypographyMenu === 'lineHeight' && (
-                <div
-                  className="absolute left-0 top-full mt-1.5 z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5"
-                  role="menu"
-                >
-                  {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
-                    const isSelected = vibeLineHeight === lh.value;
-                    return (
-                      <button
-                        key={lh.value}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => {
-                          setVibeLineHeight(lh.value);
-                          setOpenTypographyMenu(null);
-                        }}
-                        className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
-                          isSelected
-                            ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
-                            : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
-                        }`}
-                        role="menuitemradio"
-                        aria-checked={isSelected}
-                      >
-                        <span>{lh.label}</span>
-                        <span className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-tertiary)]">
-                          <span>{lh.value}</span>
-                          {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
               </div>
               <div className="h-3.5 w-px bg-white/[0.07] mx-1.5 shrink-0" />
             </>
           )}
 
-          <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto whitespace-nowrap scrollbar-none">
+          <div className="flex items-center gap-0.5 shrink-0 whitespace-nowrap">
           {/* History: Undo, Redo */}
           <button
             type="button"
@@ -1696,7 +1620,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
 
         {/* Right Section: Canvas Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
           {/* Document Width Toggle (Vibe Canvas mode only): Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
           {isVibeCanvasMode && (
             <button
@@ -1809,6 +1733,126 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           </button>
         </div>
       </div>
+
+      {/* Typography Dropdown Popovers (Anchored outside overflow-x-auto strip, Vibe Canvas only) */}
+      {isVibeCanvasMode && openTypographyMenu === 'font' && (
+        <div
+          ref={typographyPopoverRef}
+          id="vibe-font-family-popover"
+          style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          role="menu"
+        >
+          {VIBE_FONT_PRESETS.map((preset) => {
+            const isSelected = preset.id === vibeFontFamily;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setVibeFontFamily(preset.id);
+                  setOpenTypographyMenu(null);
+                }}
+                className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                }`}
+                role="menuitemradio"
+                aria-checked={isSelected}
+              >
+                <span className="flex items-center gap-2">
+                  <span
+                    className="text-xs w-5 text-center text-[var(--text-tertiary)]"
+                    style={{ fontFamily: preset.stack }}
+                  >
+                    가
+                  </span>
+                  <span style={{ fontFamily: preset.stack }}>{preset.label}</span>
+                </span>
+                {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {isVibeCanvasMode && openTypographyMenu === 'size' && (
+        <div
+          ref={typographyPopoverRef}
+          id="vibe-font-size-popover"
+          style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5 select-none"
+          role="menu"
+        >
+          <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">글자 크기</div>
+          <div className="grid grid-cols-4 gap-1">
+            {VIBE_FONT_SIZES.map((sz) => {
+              const isSelected = vibeFontSize === sz;
+              return (
+                <button
+                  key={sz}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setVibeFontSize(sz);
+                    setOpenTypographyMenu(null);
+                  }}
+                  className={`h-6 rounded-md text-[11px] font-mono tabular-nums transition cursor-pointer ${
+                    isSelected
+                      ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  {sz}px
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {isVibeCanvasMode && openTypographyMenu === 'lineHeight' && (
+        <div
+          ref={typographyPopoverRef}
+          id="vibe-line-height-popover"
+          style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          role="menu"
+        >
+          {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
+            const isSelected = vibeLineHeight === lh.value;
+            return (
+              <button
+                key={lh.value}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setVibeLineHeight(lh.value);
+                  setOpenTypographyMenu(null);
+                }}
+                className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                }`}
+                role="menuitemradio"
+                aria-checked={isSelected}
+              >
+                <span>{lh.label}</span>
+                <span className="flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-tertiary)]">
+                  <span>{lh.value}</span>
+                  {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Matte Text Color & Editorial Highlight Popover (Anchored outside overflow-x-auto strip, Vibe Canvas only) */}
       {isVibeCanvasMode && colorPopoverOpen && (

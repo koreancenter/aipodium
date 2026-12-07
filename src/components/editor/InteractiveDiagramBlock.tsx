@@ -129,6 +129,7 @@ type DragInteraction =
   | {
       kind: 'move';
       shapeId: string;
+      pointerId?: number;
       startClientX: number;
       startClientY: number;
       originShape: DiagramShape;
@@ -137,6 +138,7 @@ type DragInteraction =
       kind: 'resize';
       shapeId: string;
       handle: 'nw' | 'ne' | 'sw' | 'se';
+      pointerId?: number;
       startClientX: number;
       startClientY: number;
       originShape: DiagramShape;
@@ -145,12 +147,14 @@ type DragInteraction =
       kind: 'endpoint';
       shapeId: string;
       endpoint: 'start' | 'end';
+      pointerId?: number;
       startClientX: number;
       startClientY: number;
       originShape: DiagramShape;
     }
   | {
       kind: 'canvas-height';
+      pointerId?: number;
       startClientY: number;
       originHeight: number;
     };
@@ -170,6 +174,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
   const [editingValue, setEditingValue] = useState<string>('');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragInteraction | null>(null);
+  const lastMoveCoordRef = useRef<{ x: number; y: number } | null>(null);
   const shapesRef = useRef<DiagramShape[]>(shapes);
   shapesRef.current = shapes;
   const heightRef = useRef<number>(canvasHeight);
@@ -196,13 +201,33 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
     };
   }, []);
 
-  useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
+  const beginPointerCapture = useCallback((target: EventTarget | null, pointerId: number) => {
+    try {
+      const el = target as Element | null;
+      if (el && typeof el.setPointerCapture === 'function') {
+        el.setPointerCapture(pointerId);
+      }
+    } catch {}
+  }, []);
+
+  const applyPointerMove = useCallback(
+    (clientX: number, clientY: number, pointerId?: number) => {
       const drag = dragRef.current;
       if (!drag) return;
+      if (drag.pointerId !== undefined && pointerId !== undefined && drag.pointerId !== pointerId) {
+        return;
+      }
+      if (
+        lastMoveCoordRef.current &&
+        lastMoveCoordRef.current.x === clientX &&
+        lastMoveCoordRef.current.y === clientY
+      ) {
+        return;
+      }
+      lastMoveCoordRef.current = { x: clientX, y: clientY };
 
       if (drag.kind === 'canvas-height') {
-        const dy = e.clientY - drag.startClientY;
+        const dy = clientY - drag.startClientY;
         const nextHeight = Math.max(
           DIAGRAM_MIN_HEIGHT,
           Math.min(DIAGRAM_MAX_HEIGHT, Math.round(drag.originHeight + dy))
@@ -212,8 +237,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       }
 
       const { scaleX, scaleY } = getScaleFactors();
-      const dx = (e.clientX - drag.startClientX) * scaleX;
-      const dy = (e.clientY - drag.startClientY) * scaleY;
+      const dx = (clientX - drag.startClientX) * scaleX;
+      const dy = (clientY - drag.startClientY) * scaleY;
       const snap = (val: number) => (showGrid ? Math.round(val / 4) * 4 : Math.round(val));
       const orig = drag.originShape;
 
@@ -292,19 +317,38 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       });
 
       commitShapes(updated);
+    },
+    [commitShapes, getScaleFactors, showGrid, updateAttributes]
+  );
+
+  const endPointerDrag = useCallback((pointerId?: number) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    if (drag.pointerId !== undefined && pointerId !== undefined && drag.pointerId !== pointerId) {
+      return;
+    }
+    dragRef.current = null;
+    lastMoveCoordRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      applyPointerMove(e.clientX, e.clientY, e.pointerId);
     };
 
-    const handlePointerUp = () => {
-      dragRef.current = null;
+    const handlePointerUp = (e: PointerEvent) => {
+      endPointerDrag(e.pointerId);
     };
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [commitShapes, getScaleFactors, showGrid, updateAttributes]);
+  }, [applyPointerMove, endPointerDrag]);
 
   const handleAddShape = useCallback(
     (type: DiagramShapeType) => {
@@ -508,14 +552,15 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
         selected ? 'border-[var(--accent-primary)]/50' : 'border-white/[0.08]'
       }`}
       onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
+      onPointerDown={(e: React.PointerEvent) => e.stopPropagation()}
       onClick={(e: React.MouseEvent) => e.stopPropagation()}
     >
       {/* Slim Editorial Diagram Toolbar */}
       <div
         contentEditable={false}
-        className="h-8 px-2.5 border-b border-white/[0.06] bg-[var(--bg-elevated)]/65 flex items-center justify-between gap-2 text-xs"
+        className="h-8 px-2.5 border-b border-white/[0.06] bg-[var(--bg-elevated)]/65 flex items-center justify-between gap-2 text-xs overflow-x-auto scrollbar-none flex-nowrap"
       >
-        <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-0.5 shrink-0 flex-nowrap">
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -679,7 +724,10 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       <div
         tabIndex={0}
         onKeyDown={handleCanvasKeyDown}
-        className="relative w-full min-h-[220px] focus:outline-none"
+        onPointerMove={(e) => applyPointerMove(e.clientX, e.clientY, e.pointerId)}
+        onPointerUp={(e) => endPointerDrag(e.pointerId)}
+        onPointerCancel={(e) => endPointerDrag(e.pointerId)}
+        className="relative w-full min-h-[220px] focus:outline-none touch-none"
         style={{
           height: `${canvasHeight}px`,
           backgroundImage: showGrid
@@ -692,7 +740,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
           ref={svgRef}
           viewBox={`0 0 ${DIAGRAM_CANVAS_WIDTH} ${canvasHeight}`}
           preserveAspectRatio="none"
-          className="w-full h-full block"
+          className="w-full h-full block touch-none"
           onPointerDown={(e) => {
             if (e.target === svgRef.current) {
               setSelectedShapeId(null);
@@ -732,13 +780,16 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
               return (
                 <g
                   key={shape.id}
-                  className="cursor-move"
+                  className="cursor-move touch-none"
                   onPointerDown={(e) => {
                     e.stopPropagation();
+                    beginPointerCapture(e.currentTarget, e.pointerId);
+                    lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
                     setSelectedShapeId(shape.id);
                     dragRef.current = {
                       kind: 'move',
                       shapeId: shape.id,
+                      pointerId: e.pointerId,
                       startClientX: e.clientX,
                       startClientY: e.clientY,
                       originShape: shape,
@@ -800,13 +851,16 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                         fill="var(--bg-main, #0D0F14)"
                         stroke="var(--accent-primary, #38BDF8)"
                         strokeWidth={2}
-                        className="cursor-crosshair"
+                        className="cursor-crosshair touch-none"
                         onPointerDown={(e) => {
                           e.stopPropagation();
+                          beginPointerCapture(e.currentTarget, e.pointerId);
+                          lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
                           dragRef.current = {
                             kind: 'endpoint',
                             shapeId: shape.id,
                             endpoint: 'start',
+                            pointerId: e.pointerId,
                             startClientX: e.clientX,
                             startClientY: e.clientY,
                             originShape: shape,
@@ -820,13 +874,16 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                         fill="var(--bg-main, #0D0F14)"
                         stroke="var(--accent-primary, #38BDF8)"
                         strokeWidth={2}
-                        className="cursor-crosshair"
+                        className="cursor-crosshair touch-none"
                         onPointerDown={(e) => {
                           e.stopPropagation();
+                          beginPointerCapture(e.currentTarget, e.pointerId);
+                          lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
                           dragRef.current = {
                             kind: 'endpoint',
                             shapeId: shape.id,
                             endpoint: 'end',
+                            pointerId: e.pointerId,
                             startClientX: e.clientX,
                             startClientY: e.clientY,
                             originShape: shape,
@@ -845,13 +902,16 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
             return (
               <g
                 key={shape.id}
-                className="cursor-move"
+                className="cursor-move touch-none"
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  beginPointerCapture(e.currentTarget, e.pointerId);
+                  lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
                   setSelectedShapeId(shape.id);
                   dragRef.current = {
                     kind: 'move',
                     shapeId: shape.id,
+                    pointerId: e.pointerId,
                     startClientX: e.clientX,
                     startClientY: e.clientY,
                     originShape: shape,
@@ -963,16 +1023,19 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                 }}
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  beginPointerCapture(e.currentTarget, e.pointerId);
+                  lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
                   dragRef.current = {
                     kind: 'resize',
                     shapeId: selectedShape.id,
                     handle: corner.handle,
+                    pointerId: e.pointerId,
                     startClientX: e.clientX,
                     startClientY: e.clientY,
                     originShape: selectedShape,
                   };
                 }}
-                className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-white border border-[var(--accent-primary)] rounded-[1px] shadow-xs"
+                className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-white border border-[var(--accent-primary)] rounded-[1px] shadow-xs touch-none"
               />
             ))}
           </div>
@@ -1017,13 +1080,19 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          beginPointerCapture(e.currentTarget, e.pointerId);
+          lastMoveCoordRef.current = { x: e.clientX, y: e.clientY };
           dragRef.current = {
             kind: 'canvas-height',
+            pointerId: e.pointerId,
             startClientY: e.clientY,
             originHeight: canvasHeight,
           };
         }}
-        className="h-2.5 border-t border-white/[0.04] flex items-center justify-center cursor-ns-resize hover:bg-white/[0.04] transition"
+        onPointerMove={(e) => applyPointerMove(e.clientX, e.clientY, e.pointerId)}
+        onPointerUp={(e) => endPointerDrag(e.pointerId)}
+        onPointerCancel={(e) => endPointerDrag(e.pointerId)}
+        className="h-2.5 border-t border-white/[0.04] flex items-center justify-center cursor-ns-resize hover:bg-white/[0.04] transition touch-none"
       >
         <span className="w-8 h-0.5 rounded-full bg-white/[0.16]" />
       </div>
