@@ -8,6 +8,10 @@ import {
   resolveAppLanguage,
   resolveInitialLanguagePreference
 } from '../src/locales/language.js';
+import React, { act } from 'react';
+import { JSDOM } from 'jsdom';
+import { LanguageProvider, useLanguage } from '../src/context/LanguageContext';
+import { SecuritySettings, DEFAULT_SECURITY_CONFIG } from '../src/components/SecuritySettings';
 
 test('1. detectBrowserLanguage inspects preferred languages according to specifications', () => {
   // If any preferred language starts with 'ko', return 'ko'
@@ -72,5 +76,72 @@ test('4. App.tsx and LanguageContext integrate languagechange listener and docum
   // LanguageContext listens to languagechange and synchronizes html lang tag
   assert.ok(contextContent.includes("window.addEventListener('languagechange'"), 'LanguageContext must listen to languagechange');
   assert.ok(contextContent.includes('document.documentElement.lang = language'), 'LanguageContext must sync html lang tag');
+});
+
+test('security settings update labels and the confirmation keyword when language changes', async () => {
+  const dom = new JSDOM('<!doctype html><body><div id="root"></div></body>', { url: 'http://localhost/' });
+  const previousGlobals = new Map<string, PropertyDescriptor | undefined>();
+  const globals = {
+    window: dom.window,
+    document: dom.window.document,
+    localStorage: dom.window.localStorage,
+    HTMLElement: dom.window.HTMLElement,
+    Node: dom.window.Node,
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    previousGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  const { createRoot } = await import('react-dom/client');
+  localStorage.setItem('aipodium_language', 'ko');
+  const root = createRoot(document.querySelector('#root')!);
+  const SwitchLanguage = () => {
+    const { setPreference } = useLanguage();
+    return React.createElement('button', { id: 'switch-language', onClick: () => setPreference('en') }, 'English');
+  };
+  try {
+    await act(async () => root.render(React.createElement(LanguageProvider, null,
+      React.createElement(SwitchLanguage),
+      React.createElement(SecuritySettings, {
+        securityConfig: DEFAULT_SECURITY_CONFIG,
+        onUpdateSecurityConfig: () => {},
+        currentApiKey: '',
+        onUpdateApiKey: () => {},
+        currentEndpoint: '',
+        onUpdateEndpoint: () => {},
+        onToast: () => {},
+        onWipeAllData: () => {},
+      })
+    )));
+    assert.ok(document.body.textContent?.includes('저장소 암호화'));
+    await act(async () => document.querySelector<HTMLButtonElement>('[title="데이터 영구 삭제"]')!.click());
+    const input = document.querySelector<HTMLInputElement>('input[placeholder="초기화"]')!;
+    assert.ok(input);
+    const setInputValue = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setInputValue.call(input, '초기화');
+      input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+    await act(async () => document.querySelector<HTMLButtonElement>('#switch-language')!.click());
+    assert.ok(document.body.textContent?.includes('Storage encryption'));
+    assert.ok(document.querySelector('input[placeholder="RESET"]'));
+    assert.ok(document.body.textContent?.includes('RESET'));
+    const executeButton = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes('Delete permanently'));
+    assert.ok(executeButton?.disabled);
+    await act(async () => {
+      setInputValue.call(input, 'RESET');
+      input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    });
+    assert.equal(executeButton.disabled, false);
+  } finally {
+    await act(async () => root.unmount());
+    dom.window.close();
+    for (const [key, descriptor] of previousGlobals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  }
 });
 

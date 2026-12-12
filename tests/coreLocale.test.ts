@@ -26,9 +26,31 @@ test('settings locale has identical ko/en keys', () => {
 });
 
 import { getEditorTranslations } from '../src/locales/editorLocale';
+import { getDocModalsTranslations } from '../src/locales/docModalsLocale';
+import { getDriveSecurityTranslations } from '../src/locales/driveSecurityLocale';
+import { getDefaultDiagramShapes } from '../src/components/editor/InteractiveDiagramBlock';
 
 test('editor locale has identical ko/en keys', () => {
   assert.deepEqual(keyPaths(getEditorTranslations('en')), keyPaths(getEditorTranslations('ko')));
+});
+
+test('dialog locales match and format dynamic values in each language', () => {
+  assert.deepEqual(keyPaths(getDocModalsTranslations('en')), keyPaths(getDocModalsTranslations('ko')));
+  assert.deepEqual(keyPaths(getDriveSecurityTranslations('en')), keyPaths(getDriveSecurityTranslations('ko')));
+  assert.equal(getDocModalsTranslations('ko').events.completed(2, 5), '완료: 2 / 5');
+  assert.equal(getDocModalsTranslations('en').events.completed(2, 5), 'Completed: 2 / 5');
+  assert.equal(getDocModalsTranslations('en').prompts.confirmDelete('Draft'), 'Delete prompt "Draft"?');
+  assert.equal(getSettingsTranslations('en').modelPicker.detected(3), 'Detected 3 local Ollama models.');
+});
+
+test('new diagram defaults follow the chosen language without modifying existing shapes', () => {
+  const korean = getDefaultDiagramShapes('ko');
+  const english = getDefaultDiagramShapes('en');
+  assert.equal(korean[0].label, '아이디어 구상');
+  assert.equal(english[0].label, 'Develop idea');
+  english[0].label = 'Changed';
+  assert.equal(getDefaultDiagramShapes('en')[0].label, 'Develop idea');
+  assert.equal(korean[0].label, '아이디어 구상');
 });
 
 import { getAppMessages, formatMessage } from '../src/locales/appMessages';

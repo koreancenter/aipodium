@@ -15,6 +15,7 @@ import {
   normalizeModelIds,
 } from '../src/utils/modelSelectorUtils.js';
 import type { ChatAttachment } from '../src/types.js';
+import { getSettingsTranslations } from '../src/locales/settingsLocale';
 
 // Helper matching handleSendMessage in App.tsx
 function buildFinalPromptWithLinks(userMessageText: string, attachedFiles: ChatAttachment[]): string {
@@ -182,12 +183,12 @@ test('External Link Ingestion Pipeline & Model Selector', async (t) => {
       'InlineModelSelector must not render unconfigured models accordion'
     );
     assert.ok(
-      selectorFile.includes('감지된 로컬 Ollama 모델 없음'),
+      selectorFile.includes('t.noLocal') && getSettingsTranslations('ko').modelPicker.noLocal === '감지된 로컬 Ollama 모델 없음',
       'Local tab must show understated empty-state row when no Ollama models are detected'
     );
     assert.ok(
-      selectorFile.includes('연결된 클라우드 모델이 없습니다') &&
-        selectorFile.includes('API 키 등록하기'),
+      selectorFile.includes('t.noCloud') && selectorFile.includes('t.addKey') &&
+        getSettingsTranslations('en').modelPicker.addKey === 'Add API key',
       'Cloud empty state must display calm message and API key registration button'
     );
   });

@@ -15,6 +15,7 @@ import { BaseModal } from './ui/BaseModal';
 import type { PromptTemplate } from '../types/preferences';
 export { DEFAULT_SYSTEM_PROMPTS } from '../data/defaultPrompts';
 import { DEFAULT_SYSTEM_PROMPTS } from '../data/defaultPrompts';
+import { useTranslation } from '../context/LanguageContext';
 
 
 export interface PromptLibraryModalProps {
@@ -34,6 +35,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
   onApplyPrompt,
   onToast = () => {}
 }) => {
+  const { t: { docModals: { prompts: t } } } = useTranslation();
   const [internalPrompts, setInternalPrompts] = useState<PromptTemplate[]>(() => {
     try {
       const saved = localStorage.getItem('aipodium_custom_prompts');
@@ -73,7 +75,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
 
   const handleSaveForm = () => {
     if (!promptForm.title.trim() || !promptForm.body.trim()) {
-      onToast('제목과 프롬프트 본문을 모두 입력해주세요.', 'warn');
+      onToast(t.required, 'warn');
       return;
     }
 
@@ -86,7 +88,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
       };
       const updated = [...activePrompts, newPrompt];
       persistPrompts(updated);
-      onToast(`새 프롬프트 "${newPrompt.title}"이(가) 추가되었습니다.`, 'success');
+      onToast(t.added(newPrompt.title), 'success');
     } else if (editingPrompt) {
       const updated = activePrompts.map((p) =>
         p.id === editingPrompt.id
@@ -99,7 +101,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
           : p
       );
       persistPrompts(updated);
-      onToast(`프롬프트 "${promptForm.title}"이(가) 수정되었습니다.`, 'success');
+      onToast(t.updated(promptForm.title), 'success');
     }
 
     setEditingPrompt(null);
@@ -108,10 +110,10 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
   };
 
   const handleDelete = (id: string, title: string) => {
-    if (confirm(`"${title}" 프롬프트를 삭제하시겠습니까?`)) {
+    if (confirm(t.confirmDelete(title))) {
       const updated = activePrompts.filter((p) => p.id !== id);
       persistPrompts(updated);
-      onToast('프롬프트가 삭제되었습니다.', 'info');
+      onToast(t.deleted, 'info');
     }
   };
 
@@ -133,7 +135,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
 
   const handleCopyBody = (body: string) => {
     navigator.clipboard.writeText(body);
-    onToast('프롬프트 본문이 클립보드에 복사되었습니다.', 'info');
+    onToast(t.copied, 'info');
   };
 
   if (!isOpen) return null;
@@ -153,21 +155,21 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
           <div className="px-6 py-4 border-b border-white/[0.07] bg-[var(--bg-surface)] flex items-center justify-between shrink-0">
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="prompt-library-title" className="text-sm font-medium text-[var(--text-main)]">프롬프트 관리</h2>
+                <h2 id="prompt-library-title" className="text-sm font-medium text-[var(--text-main)]">{t.title}</h2>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] text-[var(--text-muted)] border border-white/[0.07]">
-                  {activePrompts.length}개 저장됨
+                  {t.count(activePrompts.length)}
                 </span>
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                자주 사용하는 지시문 템플릿을 등록하고 에디터에 즉시 적용하세요.
+                {t.description}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition-colors cursor-pointer"
-              title="닫기"
-              aria-label="닫기"
+              title={t.close}
+              aria-label={t.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -181,13 +183,14 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="제목, 설명, 프롬프트 내용 검색..."
+                placeholder={t.search}
                 className="w-full bg-[var(--bg-editor)] border border-[var(--border-structural)] rounded-md pl-8 pr-3 py-1.5 text-xs text-[var(--text-main)] placeholder-[var(--text-tertiary)] focus:border-[var(--border-luminous)] outline-none transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
+                  aria-label={t.clearSearch}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -202,7 +205,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                 className="px-3 py-1.5 bg-[#F1F5F9] hover:bg-white text-[#0F172A] rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>새 프롬프트 추가</span>
+                <span>{t.add}</span>
               </button>
             )}
           </div>
@@ -214,7 +217,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
               <div className="p-6 bg-[var(--bg-editor)] border-b border-[var(--border-structural)] space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-structural)]">
                   <span className="text-xs font-medium text-[var(--text-main)]">
-                    {isAddingPrompt ? '새 프롬프트 템플릿 작성' : '프롬프트 템플릿 수정'}
+                    {isAddingPrompt ? t.addHeading : t.editHeading}
                   </span>
                   <button
                     type="button"
@@ -222,6 +225,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                       setIsAddingPrompt(false);
                       setEditingPrompt(null);
                     }}
+                    aria-label={t.close}
                     className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-md hover:bg-white/[0.06] transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -229,35 +233,35 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] font-medium">프롬프트 제목</label>
+                  <label className="text-xs text-[var(--text-muted)] font-medium">{t.titleLabel}</label>
                   <input
                     type="text"
                     value={promptForm.title}
                     onChange={(e) => setPromptForm({ ...promptForm, title: e.target.value })}
-                    placeholder="예: 코드 검토 및 성능 분석"
+                    placeholder={t.titlePlaceholder}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md px-3 py-1.5 text-xs text-[var(--text-main)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--border-luminous)] transition-colors"
                     autoFocus
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] font-medium">설명</label>
+                  <label className="text-xs text-[var(--text-muted)] font-medium">{t.descriptionLabel}</label>
                   <input
                     type="text"
                     value={promptForm.description}
                     onChange={(e) => setPromptForm({ ...promptForm, description: e.target.value })}
-                    placeholder="예: 보안 취약점 점검 및 최적화 리팩토링 제안"
+                    placeholder={t.descriptionPlaceholder}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md px-3 py-1.5 text-xs text-[var(--text-main)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--border-luminous)] transition-colors"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--text-muted)] font-medium">프롬프트 본문</label>
+                  <label className="text-xs text-[var(--text-muted)] font-medium">{t.bodyLabel}</label>
                   <textarea
                     rows={6}
                     value={promptForm.body}
                     onChange={(e) => setPromptForm({ ...promptForm, body: e.target.value })}
-                    placeholder="에디터 또는 AI 대화창에 삽입할 프롬프트 상세 내용을 입력하세요..."
+                    placeholder={t.bodyPlaceholder}
                     className="w-full bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md p-3 text-xs font-mono text-[var(--text-main)] placeholder-[var(--text-tertiary)] outline-none focus:border-[var(--border-luminous)] resize-none leading-relaxed transition-colors"
                   />
                 </div>
@@ -271,7 +275,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                     }}
                     className="px-3.5 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md text-xs transition-colors cursor-pointer"
                   >
-                    취소
+                    {t.cancel}
                   </button>
                   <button
                     type="button"
@@ -280,7 +284,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                     className="px-4 py-1.5 bg-[#F1F5F9] hover:bg-white disabled:opacity-50 text-[#0F172A] rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>저장</span>
+                    <span>{t.save}</span>
                   </button>
                 </div>
               </div>
@@ -289,7 +293,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
               <div className="text-center py-16 text-[var(--text-tertiary)]">
                 <FileText className="w-8 h-8 mx-auto mb-2 text-[var(--text-tertiary)] opacity-60" />
                 <p className="text-xs font-medium text-[var(--text-muted)]">
-                  {searchQuery ? '검색 결과와 일치하는 프롬프트가 없습니다.' : '등록된 프롬프트 템플릿이 없습니다.'}
+                  {searchQuery ? t.noResults : t.empty}
                 </p>
                 {searchQuery ? (
                   <button
@@ -297,7 +301,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                     onClick={() => setSearchQuery('')}
                     className="mt-2 text-[var(--accent-primary)] hover:underline text-xs cursor-pointer"
                   >
-                    검색어 지우기
+                    {t.clearSearch}
                   </button>
                 ) : (
                   <button
@@ -306,7 +310,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                     className="mt-3 text-[var(--text-main)] hover:bg-white/[0.08] text-xs cursor-pointer inline-flex items-center gap-1.5 bg-white/[0.04] px-3 py-1.5 rounded-md border border-[var(--border-structural)] hover:border-[var(--border-luminous)] transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>첫 번째 템플릿 만들기</span>
+                    <span>{t.createFirst}</span>
                   </button>
                 )}
               </div>
@@ -340,17 +344,18 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                           onClose();
                         }}
                         className="px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-xs text-[var(--text-main)] transition-colors cursor-pointer flex items-center gap-1"
-                        title="에디터에 프롬프트 삽입"
+                        title={t.insertTitle}
                       >
                         <Play className="w-3 h-3 fill-current text-[var(--accent-primary)]" />
-                        <span>주입</span>
+                        <span>{t.insert}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleCopyBody(prompt.body)}
                         className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition-colors cursor-pointer"
-                        title="프롬프트 복사"
+                        title={t.copy}
+                        aria-label={t.copy}
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -359,7 +364,8 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                         type="button"
                         onClick={() => startEdit(prompt)}
                         className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition-colors cursor-pointer"
-                        title="수정"
+                        title={t.edit}
+                        aria-label={t.edit}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -368,7 +374,8 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
                         type="button"
                         onClick={() => handleDelete(prompt.id, prompt.title)}
                         className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                        title="삭제"
+                        title={t.delete}
+                        aria-label={t.delete}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -381,13 +388,13 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
 
           {/* Footer */}
           <div className="px-6 py-3 border-t border-[var(--border-structural)] bg-[var(--bg-surface)] flex items-center justify-between shrink-0 text-[var(--text-muted)] text-xs">
-            <span>상단 메뉴의 프롬프트 주입 기능으로 빠르게 삽입할 수 있습니다.</span>
+            <span>{t.footer}</span>
             <button
               type="button"
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-md bg-white/[0.06] hover:bg-white/[0.1] text-[var(--text-main)] text-xs transition-colors cursor-pointer font-medium"
             >
-              닫기
+              {t.close}
             </button>
           </div>
         </motion.div>

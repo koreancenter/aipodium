@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ProjectEvent } from '../../types';
 import { BaseModal } from '../ui/BaseModal';
+import { useTranslation } from '../../context/LanguageContext';
 
 export interface EventManagerModalProps {
   isOpen: boolean;
@@ -65,6 +66,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
   onToggleEventCompleted,
   onDeleteEvent
 }) => {
+  const { t: { docModals: { events: t } } } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -74,9 +76,9 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
           <div className="flex items-center gap-2.5">
             <CalendarDays className="w-5 h-5 text-[var(--accent-primary)]" />
             <div>
-              <h3 id="event-manager-title" className="font-semibold text-[var(--text-main)] text-sm tracking-tight">프로젝트 일정 및 마일스톤 관리</h3>
+              <h3 id="event-manager-title" className="font-semibold text-[var(--text-main)] text-sm tracking-tight">{t.title}</h3>
               <p className="text-[0.6875rem] text-[var(--text-muted)]">
-                프로젝트: <strong className="text-[var(--accent-primary)]">'{activeSessionTitle || 'AI 지식 비서'}'</strong> 기준 일정 관리
+                {t.project} <strong className="text-[var(--accent-primary)]">'{activeSessionTitle || t.defaultProject}'</strong> {t.projectSuffix}
               </p>
             </div>
           </div>
@@ -84,8 +86,8 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
             type="button"
             onClick={onClose}
             className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-lg hover:bg-white/[0.06] transition cursor-pointer"
-            title="닫기"
-            aria-label="닫기"
+            title={t.close}
+            aria-label={t.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -105,7 +107,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               ) : (
                 <Sparkles className="w-3.5 h-3.5 text-[#0F172A]" />
               )}
-              <span>인공지능 일정 자동 추출</span>
+              <span>{t.extract}</span>
             </button>
           </div>
 
@@ -114,19 +116,19 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               type="button"
               onClick={onExportEventsToEditor}
               className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs font-medium transition flex items-center gap-1.5 border border-white/[0.07] cursor-pointer"
-              title="에디터에 마크다운 일정표로 삽입"
+              title={t.exportEditorTitle}
             >
               <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>에디터로 전송</span>
+              <span>{t.exportEditor}</span>
             </button>
             <button
               type="button"
               onClick={onExportEventsIcs}
               className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] text-xs font-medium transition flex items-center gap-1.5 border border-white/[0.07] cursor-pointer"
-              title="캘린더 파일 다운로드"
+              title={t.exportCalendarTitle}
             >
               <Download className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-              <span>캘린더 파일 내보내기</span>
+              <span>{t.exportCalendar}</span>
             </button>
           </div>
         </div>
@@ -135,7 +137,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
         <div className="bg-[var(--bg-surface)] p-3.5 rounded-lg border border-white/[0.07] space-y-2.5">
           <div className="text-[0.6875rem] font-semibold text-[var(--text-main)] flex items-center gap-1.5">
             <CalendarPlus className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>새 일정 및 마일스톤 추가</span>
+            <span>{t.addHeading}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input
@@ -143,7 +145,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               value={newEventTitle}
               onChange={(e) => onNewEventTitleChange(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') onAddEvent(); }}
-              placeholder="일정 또는 마일스톤 명칭 입력..."
+              placeholder={t.titlePlaceholder}
               className="sm:col-span-5 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-main)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[rgba(var(--accent-rgb),0.45)]"
             />
             <input
@@ -157,19 +159,19 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               onChange={(e) => onNewEventTypeChange(e.target.value as any)}
               className="sm:col-span-2 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-main)] focus:outline-none focus:border-[rgba(var(--accent-rgb),0.45)] cursor-pointer"
             >
-              <option value="task">작업</option>
-              <option value="milestone">마일스톤</option>
-              <option value="meeting">회의</option>
-              <option value="deadline">마감</option>
+              <option value="task">{t.types.task}</option>
+              <option value="milestone">{t.types.milestone}</option>
+              <option value="meeting">{t.types.meeting}</option>
+              <option value="deadline">{t.types.deadline}</option>
             </select>
             <select
               value={newEventPriority}
               onChange={(e) => onNewEventPriorityChange(e.target.value as any)}
               className="sm:col-span-2 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg px-2 py-1.5 text-xs text-[var(--text-main)] focus:outline-none focus:border-[rgba(var(--accent-rgb),0.45)] cursor-pointer"
             >
-              <option value="high">높음</option>
-              <option value="medium">보통</option>
-              <option value="low">낮음</option>
+              <option value="high">{t.priorities.high}</option>
+              <option value="medium">{t.priorities.medium}</option>
+              <option value="low">{t.priorities.low}</option>
             </select>
           </div>
           <div className="flex gap-2">
@@ -178,7 +180,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               value={newEventNotes}
               onChange={(e) => onNewEventNotesChange(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') onAddEvent(); }}
-              placeholder="상세 메모 또는 설명 (선택사항)..."
+              placeholder={t.notesPlaceholder}
               className="flex-1 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-main)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[rgba(var(--accent-rgb),0.45)]"
             />
             <button
@@ -187,7 +189,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               className="px-3.5 py-1.5 bg-[#F1F5F9] hover:bg-white text-[#0F172A] rounded-lg text-xs font-semibold transition flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>추가</span>
+              <span>{t.add}</span>
             </button>
           </div>
         </div>
@@ -206,16 +208,12 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
                 }`}
               >
-                {filterKey === 'all' && `전체 (${projectEvents.length})`}
-                {filterKey === 'milestone' && `마일스톤 (${projectEvents.filter((e) => e.type === 'milestone').length})`}
-                {filterKey === 'task' && `작업 (${projectEvents.filter((e) => e.type === 'task').length})`}
-                {filterKey === 'meeting' && `회의 (${projectEvents.filter((e) => e.type === 'meeting').length})`}
-                {filterKey === 'deadline' && `마감일 (${projectEvents.filter((e) => e.type === 'deadline').length})`}
+                {filterKey === 'all' ? t.all : t.types[filterKey]} ({filterKey === 'all' ? projectEvents.length : projectEvents.filter((e) => e.type === filterKey).length})
               </button>
             ))}
           </div>
           <span className="text-[0.6875rem] text-[var(--text-muted)] font-mono">
-            완료: {projectEvents.filter((e) => e.completed).length} / {projectEvents.length}
+            {t.completed(projectEvents.filter((e) => e.completed).length, projectEvents.length)}
           </span>
         </div>
 
@@ -223,7 +221,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
         <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-structural)] pr-1 min-h-[220px] max-h-[300px] custom-scrollbar">
           {projectEvents.length === 0 ? (
             <div className="text-center py-10 text-[var(--text-muted)] text-xs">
-              등록된 프로젝트 일정이 없습니다. 상단의 '인공지능 일정 자동 추출'을 실행해 보세요.
+              {t.empty}
             </div>
           ) : (
             projectEvents
@@ -273,7 +271,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
                                 : 'bg-[var(--text-tertiary)]'
                             }`}
                           />
-                          {evt.type === 'milestone' ? '마일스톤' : evt.type === 'deadline' ? '마감' : evt.type === 'meeting' ? '회의' : '작업'}
+                          {t.types[evt.type]}
                         </span>
                         <span
                           className={`text-[0.5625rem] font-medium ${
@@ -284,7 +282,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
                               : 'text-[var(--text-muted)]'
                           }`}
                         >
-                          {evt.priority === 'high' ? '높음' : evt.priority === 'medium' ? '보통' : '낮음'}
+                          {t.priorities[evt.priority]}
                         </span>
                       </div>
                       {evt.notes && (
@@ -302,7 +300,8 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
                       type="button"
                       onClick={() => onDeleteEvent(evt.id)}
                       className="text-[var(--text-muted)] hover:text-rose-400 p-1 transition cursor-pointer"
-                      title="일정 삭제"
+                      title={t.delete}
+                      aria-label={t.delete}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -315,14 +314,14 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
         {/* Modal Footer */}
         <div className="pt-3 border-t border-[var(--border-structural)] flex justify-between items-center text-xs">
           <span className="text-[var(--text-tertiary)] text-[0.6875rem]">
-            Google Calendar 및 iCal 표준 포맷 완벽 호환
+            {t.compatibility}
           </span>
           <button
             type="button"
             onClick={onClose}
             className="bg-white/[0.04] hover:bg-white/[0.08] text-[var(--text-muted)] hover:text-[var(--text-main)] px-4 py-1.5 rounded-lg font-medium transition cursor-pointer border border-[var(--border-structural)]"
           >
-            닫기
+            {t.close}
           </button>
         </div>
     </BaseModal>

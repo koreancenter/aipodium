@@ -5,10 +5,12 @@ import type { MarkdownSerializerState } from 'prosemirror-markdown';
 import {
   InteractiveDiagramBlock,
   DEFAULT_DIAGRAM_SHAPES,
+  getDefaultDiagramShapes,
   DIAGRAM_DEFAULT_HEIGHT,
   normalizeDiagramPayload,
   type DiagramPayload,
 } from '../InteractiveDiagramBlock';
+import { getActiveLanguage } from '../../../locales/language';
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -78,7 +80,10 @@ export const TiptapDiagramNode = Node.create({
       setDiagramBlock:
         (attrs) =>
         ({ chain }) => {
-          const payload = normalizeDiagramPayload(attrs || {});
+          const payload = normalizeDiagramPayload({
+            ...attrs,
+            shapes: attrs?.shapes ?? getDefaultDiagramShapes(getActiveLanguage()),
+          });
           return chain()
             .insertContent([
               { type: this.name, attrs: payload },

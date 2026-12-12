@@ -47,7 +47,7 @@ import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
 import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
-import { DEFAULT_DIAGRAM_SHAPES, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDiagramBlock';
+import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDiagramBlock';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
@@ -974,7 +974,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         const defaultPayload = JSON.stringify({
           height: DIAGRAM_DEFAULT_HEIGHT,
           showGrid: true,
-          shapes: DEFAULT_DIAGRAM_SHAPES,
+          shapes: getDefaultDiagramShapes(language),
         });
         const diagramBlockMd = `\n\`\`\`diagram\n${defaultPayload}\n\`\`\`\n`;
         newText = currentVal.slice(0, start) + diagramBlockMd + currentVal.slice(end);
@@ -998,7 +998,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         }
       }, 10);
     },
-    [isRichTextMode, internalTiptapRef, activeEditorRef, value, onChange, et]
+    [isRichTextMode, internalTiptapRef, activeEditorRef, value, onChange, et, language]
   );
 
   const handleApplyFormat = applyFormat;

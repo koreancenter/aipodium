@@ -1,5 +1,8 @@
 import React, { useState, useRef, useCallback, useEffect, useId } from 'react';
 import { NodeViewWrapper } from '@tiptap/react';
+import { useTranslation } from '../../context/LanguageContext';
+import { getEditorTranslations } from '../../locales/editorLocale';
+import type { AppLanguage } from '../../locales/language';
 import {
   Square,
   Circle,
@@ -41,14 +44,16 @@ export const DIAGRAM_MAX_HEIGHT = 600;
 export const DIAGRAM_DEFAULT_HEIGHT = 300;
 
 export const DIAGRAM_COLORS = [
-  { id: 'sky', label: '스카이', value: '#38BDF8' },
-  { id: 'emerald', label: '에메랄드', value: '#34D399' },
-  { id: 'amber', label: '앰버', value: '#FBBF24' },
-  { id: 'rose', label: '로즈', value: '#FB7185' },
-  { id: 'slate', label: '슬레이트', value: '#94A3B8' },
+  { id: 'sky', value: '#38BDF8' },
+  { id: 'emerald', value: '#34D399' },
+  { id: 'amber', value: '#FBBF24' },
+  { id: 'rose', value: '#FB7185' },
+  { id: 'slate', value: '#94A3B8' },
 ] as const;
 
-export const DEFAULT_DIAGRAM_SHAPES: DiagramShape[] = [
+export function getDefaultDiagramShapes(language: AppLanguage): DiagramShape[] {
+  const t = getEditorTranslations(language).diagram;
+  return [
   {
     id: 'shape-start',
     type: 'box',
@@ -56,7 +61,7 @@ export const DEFAULT_DIAGRAM_SHAPES: DiagramShape[] = [
     y: 112,
     width: 156,
     height: 64,
-    label: '아이디어 구상',
+    label: t.idea,
     color: '#38BDF8',
   },
   {
@@ -78,10 +83,13 @@ export const DEFAULT_DIAGRAM_SHAPES: DiagramShape[] = [
     y: 112,
     width: 164,
     height: 64,
-    label: '핵심 실행 단계',
+    label: t.execution,
     color: '#34D399',
   },
-];
+  ];
+}
+
+export const DEFAULT_DIAGRAM_SHAPES = getDefaultDiagramShapes('ko');
 
 function createShapeId(): string {
   return `shape-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -160,6 +168,7 @@ type DragInteraction =
     };
 
 export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes, selected }) => {
+  const { t: { editor: { diagram: t } }, language } = useTranslation();
   const markerPrefix = useId().replace(/:/g, '');
   const canvasHeight: number = Number.isFinite(Number(node?.attrs?.height))
     ? Math.max(DIAGRAM_MIN_HEIGHT, Math.min(DIAGRAM_MAX_HEIGHT, Number(node.attrs.height)))
@@ -378,7 +387,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
           y: centerY,
           width: 112,
           height: 76,
-          label: '단계',
+          label: t.step,
           color: '#34D399',
         };
       } else if (type === 'diamond') {
@@ -389,7 +398,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
           y: centerY - 6,
           width: 132,
           height: 80,
-          label: '조건 분기',
+          label: t.decision,
           color: '#FBBF24',
         };
       } else if (type === 'text') {
@@ -400,7 +409,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
           y: centerY + 8,
           width: 120,
           height: 36,
-          label: '주석 텍스트',
+          label: t.annotation,
           color: '#E2E8F0',
         };
       } else {
@@ -411,7 +420,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
           y: centerY,
           width: 148,
           height: 60,
-          label: '새 항목',
+          label: t.newItem,
           color: '#38BDF8',
         };
       }
@@ -420,7 +429,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       setSelectedShapeId(newShape.id);
       setEditingShapeId(null);
     },
-    [shapes, canvasHeight, commitShapes]
+    [shapes, canvasHeight, commitShapes, t]
   );
 
   const handleDeleteSelected = useCallback(() => {
@@ -566,55 +575,55 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleAddShape('box')}
             className="h-6 px-2 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center gap-1 transition cursor-pointer shrink-0"
-            title="사각형 카드 추가"
-            aria-label="사각형 추가"
+            title={t.addBox}
+            aria-label={t.addBox}
           >
             <Square className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-            <span>사각형</span>
+            <span>{t.box}</span>
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleAddShape('circle')}
             className="h-6 px-2 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center gap-1 transition cursor-pointer shrink-0"
-            title="원형 도형 추가"
-            aria-label="원형 추가"
+            title={t.addCircle}
+            aria-label={t.addCircle}
           >
             <Circle className="w-3.5 h-3.5 text-emerald-400" />
-            <span>원형</span>
+            <span>{t.circle}</span>
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleAddShape('diamond')}
             className="h-6 px-2 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center gap-1 transition cursor-pointer shrink-0"
-            title="마름모 분기 추가"
-            aria-label="마름모 추가"
+            title={t.addDiamond}
+            aria-label={t.addDiamond}
           >
             <Diamond className="w-3.5 h-3.5 text-amber-400" />
-            <span>마름모</span>
+            <span>{t.diamond}</span>
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleAddShape('text')}
             className="h-6 px-2 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center gap-1 transition cursor-pointer shrink-0"
-            title="유동 텍스트 라벨 추가"
-            aria-label="텍스트 추가"
+            title={t.addText}
+            aria-label={t.addText}
           >
             <Type className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            <span>텍스트</span>
+            <span>{t.text}</span>
           </button>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleAddShape('arrow')}
             className="h-6 px-2 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center gap-1 transition cursor-pointer shrink-0"
-            title="방향 화살표 연결선 추가"
-            aria-label="화살표 추가"
+            title={t.addArrow}
+            aria-label={t.addArrow}
           >
             <MoveUpRight className="w-3.5 h-3.5 text-slate-400" />
-            <span>화살표</span>
+            <span>{t.arrow}</span>
           </button>
         </div>
 
@@ -635,8 +644,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                         isActive ? 'ring-2 ring-white/80 ring-offset-1 ring-offset-[var(--bg-elevated)]' : 'opacity-75 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: swatch.value }}
-                      title={swatch.label}
-                      aria-label={swatch.label}
+                      title={t.colors[swatch.id]}
+                      aria-label={t.colors[swatch.id]}
                     />
                   );
                 })}
@@ -646,8 +655,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleBringForward}
                 className="w-6 h-6 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
-                title="앞으로 가져오기"
-                aria-label="앞으로 가져오기"
+                title={t.bringForward}
+                aria-label={t.bringForward}
               >
                 <BringToFront className="w-3.5 h-3.5" />
               </button>
@@ -656,8 +665,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleDuplicateSelected}
                 className="w-6 h-6 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
-                title="선택 도형 복제"
-                aria-label="복제"
+                title={t.duplicate}
+                aria-label={t.duplicate}
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
@@ -666,8 +675,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleDeleteSelected}
                 className="w-6 h-6 rounded-md text-[var(--text-tertiary)] hover:text-rose-400 hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
-                title="선택 도형 삭제"
-                aria-label="삭제"
+                title={t.delete}
+                aria-label={t.delete}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -684,8 +693,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
                 ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="배경 모눈 전환"
-            aria-label="배경 모눈 전환"
+            title={t.grid}
+            aria-label={t.grid}
           >
             <Grid3X3 className="w-3.5 h-3.5" />
           </button>
@@ -693,13 +702,13 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
             type="button"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
-              commitShapes(DEFAULT_DIAGRAM_SHAPES);
+              commitShapes(getDefaultDiagramShapes(language));
               setSelectedShapeId(null);
               setEditingShapeId(null);
             }}
             className="w-6 h-6 rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
-            title="기본 다이어그램으로 초기화"
-            aria-label="초기화"
+            title={t.reset}
+            aria-label={t.reset}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -712,8 +721,8 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
               setEditingShapeId(null);
             }}
             className="w-6 h-6 rounded-md text-[var(--text-tertiary)] hover:text-rose-400 hover:bg-white/[0.06] flex items-center justify-center transition cursor-pointer"
-            title="캔버스 비우기"
-            aria-label="비우기"
+            title={t.clear}
+            aria-label={t.clear}
           >
             <Eraser className="w-3.5 h-3.5" />
           </button>
@@ -1014,7 +1023,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
               <div
                 key={corner.handle}
                 role="slider"
-                aria-label={`${corner.handle} 크기 조절`}
+                aria-label={t.resize(corner.handle)}
                 aria-valuenow={Math.round(selectedShape.width)}
                 style={{
                   left: `${(corner.hx / DIAGRAM_CANVAS_WIDTH) * 100}%`,
@@ -1044,7 +1053,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
         {/* Empty Canvas Subtle Prompt */}
         {shapes.length === 0 && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-[var(--text-tertiary)]">
-            상단 도구에서 도형이나 화살표를 추가하세요
+            {t.empty}
           </div>
         )}
 
@@ -1068,7 +1077,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
               }
             }}
             className="absolute z-20 px-2 text-center text-xs font-medium rounded-md bg-[var(--bg-elevated)] text-[var(--text-main)] border border-[var(--accent-primary)] focus:outline-none shadow-lg"
-            placeholder="텍스트 입력"
+            placeholder={t.placeholder}
           />
         )}
       </div>
@@ -1076,7 +1085,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       {/* Subtle Bottom Canvas Height Resize Handle */}
       <div
         contentEditable={false}
-        title="캔버스 높이 조절"
+        title={t.resizeCanvas}
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
