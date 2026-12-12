@@ -500,7 +500,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         if (triggerEl) {
           const btnRect = triggerEl.getBoundingClientRect();
           const containerRect = editorContainerRef.current.getBoundingClientRect();
-          const popoverWidth = next === 'lineHeight' ? 144 : 176;
+          const popoverWidth = next === 'font' ? 176 : 144;
           const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
           const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
           const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
@@ -1785,33 +1785,33 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-size-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5 select-none"
+          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
-          <div className="text-[10px] text-[var(--text-tertiary)] px-1 mb-1">글자 크기</div>
-          <div className="grid grid-cols-4 gap-1">
-            {VIBE_FONT_SIZES.map((sz) => {
-              const isSelected = vibeFontSize === sz;
-              return (
-                <button
-                  key={sz}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setVibeFontSize(sz);
-                    setOpenTypographyMenu(null);
-                  }}
-                  className={`h-6 rounded-md text-[11px] font-mono tabular-nums transition cursor-pointer ${
-                    isSelected
-                      ? 'bg-white/[0.1] text-[var(--accent-primary)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
-                  }`}
-                >
-                  {sz}px
-                </button>
-              );
-            })}
-          </div>
+          {VIBE_FONT_SIZES.map((sz) => {
+            const isSelected = vibeFontSize === sz;
+            return (
+              <button
+                key={sz}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setVibeFontSize(sz);
+                  setOpenTypographyMenu(null);
+                }}
+                className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] font-mono tabular-nums transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                }`}
+                role="menuitemradio"
+                aria-checked={isSelected}
+              >
+                <span>{sz}px</span>
+                {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+              </button>
+            );
+          })}
         </div>
       )}
 

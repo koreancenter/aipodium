@@ -66,7 +66,7 @@ import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWork
 import { authService, AuthUser } from './services/authService';
 import { TableGridPicker } from './components/TableGridPicker';
 import { MarkdownHelpPopover } from './components/MarkdownHelpPopover';
-import { TiptapWysiwygEditorRef } from './components/TiptapWysiwygEditor';
+import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
 import { generateEmptyTable } from './utils/markdownTableHelper';
 import { FreeformDrawingOverlay } from './components/FreeformDrawingOverlay';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
