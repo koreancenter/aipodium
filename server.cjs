@@ -24,9 +24,34 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 // server.ts
 var import_config = require("dotenv/config");
 var import_express = __toESM(require("express"), 1);
+var import_compression = __toESM(require("compression"), 1);
 var import_path = __toESM(require("path"), 1);
 var import_vite = require("vite");
 var import_genai = require("@google/genai");
+
+// ollamaEndpoint.ts
+var import_node_net = require("node:net");
+var linkLocalAddresses = new import_node_net.BlockList();
+linkLocalAddresses.addSubnet("169.254.0.0", 16, "ipv4");
+linkLocalAddresses.addSubnet("fe80::", 10, "ipv6");
+function validateOllamaEndpoint(rawEndpoint) {
+  let endpoint;
+  try {
+    endpoint = new URL(rawEndpoint.trim());
+  } catch {
+    throw new Error("Invalid Ollama endpoint");
+  }
+  const hostname = endpoint.hostname.toLowerCase();
+  const ip = hostname.startsWith("[") ? hostname.slice(1, -1) : hostname;
+  const ipVersion = (0, import_node_net.isIP)(ip);
+  const allowedHosts = (process.env.ALLOWED_OLLAMA_HOSTS || "").split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
+  if (!["http:", "https:"].includes(endpoint.protocol) || endpoint.username || endpoint.password || ipVersion !== 0 && linkLocalAddresses.check(ip, ipVersion === 4 ? "ipv4" : "ipv6") || !(["localhost", "127.0.0.1", "[::1]"].includes(hostname) || allowedHosts.includes(hostname))) {
+    throw new Error("Ollama endpoint is not allowed");
+  }
+  return endpoint;
+}
+
+// server.ts
 var rateLimitMap = /* @__PURE__ */ new Map();
 var RATE_LIMIT_WINDOW_MS = 60 * 1e3;
 var MAX_REQUESTS_PER_WINDOW = 60;
@@ -40,6 +65,54 @@ function checkRateLimit(ip) {
   recent.push(now);
   rateLimitMap.set(ip, { timestamps: recent });
   return true;
+}
+function getClientIp(req) {
+  return req.ip || req.socket.remoteAddress || "unknown";
+}
+function apiRateLimit(errorMessage = "Too many requests. Please wait a moment before trying again.", extraFields = {}) {
+  return (req, res, next) => {
+    if (!checkRateLimit(getClientIp(req))) {
+      return res.status(429).json({ ...extraFields, error: errorMessage });
+    }
+    next();
+  };
+}
+function resolveGeminiApiKey(clientApiKey, allowDots = false) {
+  let effectiveApiKey = process.env.GEMINI_API_KEY || "";
+  if (typeof clientApiKey === "string" && clientApiKey.trim()) {
+    const trimmedKey = clientApiKey.trim();
+    const pattern = allowDots ? /^[A-Za-z0-9_\-.]{20,128}$/ : /^[A-Za-z0-9_\-]{20,128}$/;
+    if (allowDots && trimmedKey.startsWith("AIza") && trimmedKey.length > 20 || pattern.test(trimmedKey)) {
+      effectiveApiKey = trimmedKey;
+    }
+  }
+  return effectiveApiKey;
+}
+function createGeminiClient(apiKey) {
+  return new import_genai.GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+  });
+}
+function extractGroundingSources(candidate) {
+  const groundingMetadata = candidate?.groundingMetadata;
+  if (!Array.isArray(groundingMetadata?.groundingChunks)) return [];
+  return groundingMetadata.groundingChunks.map((chunk) => ({
+    title: chunk.web?.title || "Google \uC6F9 \uAC80\uC0C9 \uCD9C\uCC98",
+    url: chunk.web?.uri || ""
+  })).filter((src) => Boolean(src.url));
+}
+function stripMarkdownFences(text) {
+  const trimmed = text.trim();
+  if (trimmed.startsWith("```")) {
+    return trimmed.replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/, "").trim();
+  }
+  return trimmed;
+}
+function getRequestOrigin(req) {
+  const host = req.get("host") || "aipodium.net";
+  const protocol = req.protocol === "http" && !req.secure && host.includes("localhost") ? "http" : "https";
+  return `${protocol}://${host}`;
 }
 setInterval(() => {
   const now = Date.now();
@@ -110,15 +183,18 @@ export async function handleWorkspaceTask(taskInput: string): Promise<{ success:
 }
 async function startServer() {
   const app = (0, import_express.default)();
-  const PORT = 3e3;
+  const PORT = Number(process.env.PORT ?? 3e3);
+  const isProduction = process.env.NODE_ENV === "production";
+  app.set("trust proxy", 1);
   app.use((req, res, next) => {
+    const scriptPolicy = isProduction ? "script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:" : "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:";
     const cspDirectives = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' data: https://fonts.gstatic.com",
+      scriptPolicy,
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+      "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
       "img-src 'self' data: blob: https:",
-      "connect-src 'self' http://localhost:11434 http://127.0.0.1:11434 https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://api.groq.com ws: wss:",
+      "connect-src 'self' http://localhost:11434 http://127.0.0.1:11434 https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com https://api.deepseek.com https://api.groq.com https://huggingface.co https://*.huggingface.co https://hf.co https://*.hf.co https://raw.githubusercontent.com ws: wss:",
       "media-src 'self' data: blob:",
       "object-src 'none'",
       "base-uri 'self'",
@@ -134,13 +210,13 @@ async function startServer() {
     res.setHeader("X-Security-Policy", "Local-First-Vault-Enforced");
     next();
   });
-  app.use(import_express.default.json({ limit: "50mb" }));
-  app.use(import_express.default.urlencoded({ limit: "50mb", extended: true }));
-  app.post("/api/verify", async (req, res) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ valid: false, error: "Too many requests. Please wait a moment before trying again." });
-    }
+  app.use((0, import_compression.default)());
+  app.use(import_express.default.json({ limit: "25mb" }));
+  app.use(import_express.default.urlencoded({ limit: "25mb", extended: true }));
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", timestamp: (/* @__PURE__ */ new Date()).toISOString() });
+  });
+  app.post("/api/verify", apiRateLimit("Too many requests. Please wait a moment before trying again.", { valid: false }), async (req, res) => {
     try {
       const { apiKey: clientApiKey, vendor = "gemini" } = req.body;
       const trimmedKey = typeof clientApiKey === "string" ? clientApiKey.trim() : "";
@@ -168,66 +244,66 @@ async function startServer() {
         }
         return res.status(400).json({ valid: false, error: "Invalid Groq API key format (must start with gsk_)." });
       }
-      let effectiveApiKey = process.env.GEMINI_API_KEY || "";
-      if (trimmedKey && /^[A-Za-z0-9_\-]{20,128}$/.test(trimmedKey)) {
-        effectiveApiKey = trimmedKey;
-      }
+      const effectiveApiKey = resolveGeminiApiKey(trimmedKey, true);
       if (!effectiveApiKey) {
-        return res.status(400).json({ valid: false, error: "GEMINI_API_KEY is not set. Please provide an API key in settings." });
+        return res.status(400).json({ valid: false, error: "HTTP 400 Invalid Argument: GEMINI_API_KEY\uAC00 \uC785\uB825\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uC124\uC815\uC5D0\uC11C API \uD0A4\uB97C \uC785\uB825\uD558\uC138\uC694." });
       }
-      const ai = new import_genai.GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-      });
+      const ai = createGeminiClient(effectiveApiKey);
       const testRes = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
+        model: "gemini-2.5-flash",
         contents: "ping"
       });
       if (testRes && testRes.text) {
-        return res.json({ valid: true, model: "gemini-3.8-flash", vendor: "gemini" });
+        return res.json({ valid: true, model: "gemini-2.5-flash", vendor: "gemini" });
       } else {
-        return res.status(502).json({ valid: false, error: "No response received from model endpoint." });
+        return res.status(502).json({ valid: false, error: "HTTP 502 Bad Gateway: \uBAA8\uB378 \uC5D4\uB4DC\uD3EC\uC778\uD2B8\uB85C\uBD80\uD130 \uC751\uB2F5\uC744 \uC218\uC2E0\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4." });
       }
     } catch (err) {
       const statusCode = err?.status || err?.statusCode || 401;
-      let msg = "API key validation failed.";
-      if (statusCode === 401 || statusCode === 403) {
-        msg = "Invalid or unauthorized Gemini API key.";
+      let msg = "";
+      if (statusCode === 400) {
+        msg = "HTTP 400 Invalid Argument (\uC798\uBABB\uB41C \uC694\uCCAD \uB610\uB294 \uD0A4 \uD615\uC2DD \uC624\uB958)";
+      } else if (statusCode === 401 || statusCode === 403) {
+        msg = "HTTP 403 API Key Not Enabled / Unauthorized (API \uD0A4 \uBBF8\uD65C\uC131\uD654 \uB610\uB294 \uAD8C\uD55C \uC5C6\uC74C)";
       } else if (statusCode === 429) {
-        msg = "API rate limit or quota exceeded.";
+        msg = "HTTP 429 Quota Exceeded (API \uD638\uCD9C \uD55C\uB3C4 \uCD08\uACFC)";
+      } else {
+        msg = `HTTP ${statusCode} ${err?.message || "API \uD0A4 \uAC80\uC99D \uC2E4\uD328"}`;
       }
+      console.error(`[Gemini Verify Endpoint Error] HTTP ${statusCode}:`, err?.message || msg);
       return res.status(statusCode >= 400 && statusCode < 600 ? statusCode : 401).json({
         valid: false,
-        error: msg
+        error: msg,
+        statusCode
       });
     }
   });
-  app.post("/api/models", async (req, res) => {
+  app.post("/api/models", apiRateLimit(), async (req, res) => {
     try {
       const { vendor = "gemini", apiKey: clientApiKey } = req.body;
       const trimmedKey = typeof clientApiKey === "string" ? clientApiKey.trim() : "";
       const catalogMap = {
         gemini: [
-          { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", desc: "\uCD08\uACE0\uC18D \uC885\uD569", tier: "\u26A1 Ultra Fast" },
-          { id: "gemini-3.1-pro-preview", name: "Gemini 3.1 Pro", desc: "\uACE0\uC131\uB2A5\xB7\uCD94\uB860", tier: "\u{1F48E} Premium Depth" },
-          { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash-Lite", desc: "\uCD08\uC800\uC9C0\uC5F0", tier: "\u26A1 Lightning Fast" }
+          { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", desc: "Fast \xB7 \uC77C\uC0C1/\uC694\uC57D", tier: "\u26A1 Ultra Fast \u2022 \uBB34\uB8CC \uD2F0\uC5B4" },
+          { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", desc: "Reasoning \xB7 \uC2EC\uCE35/\uC124\uACC4", tier: "\u{1F48E} Premium Depth" },
+          { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", desc: "Light \xB7 \uCD08\uACE0\uC18D", tier: "\u26A1 Lightweight" }
         ],
         openai: [
-          { id: "gpt-4o", name: "GPT-4o", desc: "\uD50C\uB798\uADF8\uC2ED", tier: "\u{1F31F} Flagship" },
-          { id: "gpt-4o-mini", name: "GPT-4o Mini", desc: "\uACE0\uC18D \uACBD\uB7C9", tier: "\u26A1 Fast" },
-          { id: "o3-mini", name: "o3-mini", desc: "\uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} Reasoning" }
+          { id: "gpt-4o", name: "GPT-4o", desc: "Omni \xB7 \uACE0\uC131\uB2A5", tier: "\u{1F31F} Flagship Omni" },
+          { id: "gpt-4o-mini", name: "GPT-4o mini", desc: "Fast \xB7 \uACBD\uB7C9\uD654", tier: "\u26A1 Efficient Fast" },
+          { id: "o3-mini", name: "o3-mini", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} Advanced Reasoning" }
         ],
         anthropic: [
-          { id: "claude-3.5-sonnet", name: "Claude 3.5 Sonnet", desc: "\uC815\uBC00 \uCF54\uB529", tier: "\u{1F3AF} Precision" },
-          { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", desc: "\uCD08\uACBD\uB7C9 \uACE0\uC18D", tier: "\u26A1 Fast" }
+          { id: "claude-3.5-sonnet", name: "Claude 3.5 Sonnet", desc: "Advanced \xB7 \uCF54\uB4DC/\uC124\uACC4", tier: "\u{1F3AF} Elite Coding" },
+          { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", desc: "Fast \xB7 \uCD08\uACE0\uC18D \uC751\uB2F5", tier: "\u26A1 Instant Response" }
         ],
         deepseek: [
-          { id: "deepseek-r1", name: "DeepSeek R1", desc: "\uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} High Reasoning" },
-          { id: "deepseek-v3", name: "DeepSeek V3", desc: "\uAC00\uC131\uBE44 \uCF54\uB529", tier: "\u2696\uFE0F Balanced" }
+          { id: "deepseek-chat", name: "DeepSeek V3", desc: "General \xB7 \uBC94\uC6A9/\uCF54\uB529", tier: "\u{1F310} Ultra Cost-Effective" },
+          { id: "deepseek-reasoner", name: "DeepSeek R1", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} Open Reasoning" }
         ],
         groq: [
-          { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Groq", desc: "\uCD08\uACE0\uC18D LPU", tier: "\u26A1 LPU Fast" },
-          { id: "mixtral-8x7b-32768", name: "Mixtral 8x7B", desc: "MoE \uACE0\uC18D", tier: "\u26A1 High Throughput" }
+          { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B (Groq)", desc: "Ultra Fast \xB7 \uCD08\uACE0\uC18D LPU", tier: "\u26A1 LPU Inference" },
+          { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B (Groq)", desc: "Instant \xB7 \uC989\uAC01 \uC751\uB2F5", tier: "\u26A1 Instant LPU" }
         ]
       };
       const models = catalogMap[vendor] || catalogMap.gemini;
@@ -236,11 +312,7 @@ async function startServer() {
       return res.status(500).json({ error: "Failed to fetch models" });
     }
   });
-  app.post("/api/chat", async (req, res) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ error: "Too many requests. Please wait a moment before trying again." });
-    }
+  app.post("/api/chat", apiRateLimit(), async (req, res) => {
     let cleanMessage = "";
     let safeEditorContent = "";
     let systemInstruction = "";
@@ -250,13 +322,7 @@ async function startServer() {
       if (!cleanMessage || cleanMessage.length > 25e4) {
         return res.status(400).json({ error: "A valid chat message between 1 and 250,000 characters is required." });
       }
-      let effectiveApiKey = process.env.GEMINI_API_KEY || "";
-      if (typeof clientApiKey === "string" && clientApiKey.trim()) {
-        const trimmedKey = clientApiKey.trim();
-        if (/^[A-Za-z0-9_\-]{20,128}$/.test(trimmedKey)) {
-          effectiveApiKey = trimmedKey;
-        }
-      }
+      const effectiveApiKey = resolveGeminiApiKey(clientApiKey);
       if (typeof editorContent === "string") {
         safeEditorContent = editorContent.slice(0, 25e4);
       }
@@ -317,10 +383,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
           groundingSources: []
         });
       }
-      const ai = new import_genai.GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-      });
+      const ai = createGeminiClient(effectiveApiKey);
       let aiModel = "gemini-3.8-flash";
       if (typeof model === "string" && /^[a-zA-Z0-9_\-\.:]+$/.test(model) && model.length <= 64) {
         const lowerModel = model.toLowerCase();
@@ -350,6 +413,9 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
         if (typeof parameters.maxTokens === "number" && !isNaN(parameters.maxTokens)) {
           config.maxOutputTokens = Math.max(1, Math.min(8192, Math.floor(parameters.maxTokens)));
         }
+        if (parameters.responseFormat === "json") {
+          config.responseMimeType = "application/json";
+        }
       }
       const chat = ai.chats.create({
         model: aiModel,
@@ -378,14 +444,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
         }
         const promptTokens2 = Math.ceil(cleanMessage.length / 4);
         const completionTokens2 = Math.ceil(accumulatedText.length / 4);
-        let groundingSources2 = [];
-        const groundingMetadata2 = lastCandidate?.groundingMetadata;
-        if (groundingMetadata2?.groundingChunks && Array.isArray(groundingMetadata2.groundingChunks)) {
-          groundingSources2 = groundingMetadata2.groundingChunks.map((item) => ({
-            title: item.web?.title || "Google \uC6F9 \uAC80\uC0C9 \uCD9C\uCC98",
-            url: item.web?.uri || ""
-          })).filter((src) => Boolean(src.url));
-        }
+        const groundingSources2 = extractGroundingSources(lastCandidate);
         res.write(`data: ${JSON.stringify({
           done: true,
           usage: {
@@ -406,15 +465,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
       const promptTokens = usageMetadata?.promptTokenCount || Math.ceil(cleanMessage.length / 4);
       const completionTokens = usageMetadata?.candidatesTokenCount || Math.ceil((response.text?.length || 0) / 4);
       const totalTokens = usageMetadata?.totalTokenCount || promptTokens + completionTokens;
-      let groundingSources = [];
-      const candidate = response.candidates?.[0];
-      const groundingMetadata = candidate?.groundingMetadata;
-      if (groundingMetadata?.groundingChunks && Array.isArray(groundingMetadata.groundingChunks)) {
-        groundingSources = groundingMetadata.groundingChunks.map((chunk) => ({
-          title: chunk.web?.title || "Google \uC6F9 \uAC80\uC0C9 \uCD9C\uCC98",
-          url: chunk.web?.uri || ""
-        })).filter((src) => Boolean(src.url));
-      }
+      const groundingSources = extractGroundingSources(response.candidates?.[0]);
       res.json({
         text: response.text,
         usage: {
@@ -454,11 +505,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
       });
     }
   });
-  app.post("/api/ssot/audit", async (req, res) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ error: "Too many requests. Please wait a moment." });
-    }
+  app.post("/api/ssot/audit", apiRateLimit("Too many requests. Please wait a moment."), async (req, res) => {
     try {
       const { document, apiKey: clientApiKey, model: requestedModel } = req.body;
       const docText = typeof document === "string" ? document.slice(0, 25e4) : "";
@@ -474,23 +521,14 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
           isAiEnhanced: false
         });
       }
-      let effectiveApiKey = process.env.GEMINI_API_KEY || "";
-      if (typeof clientApiKey === "string" && clientApiKey.trim()) {
-        const trimmedKey = clientApiKey.trim();
-        if (/^[A-Za-z0-9_\-]{20,128}$/.test(trimmedKey)) {
-          effectiveApiKey = trimmedKey;
-        }
-      }
+      const effectiveApiKey = resolveGeminiApiKey(clientApiKey);
       if (!effectiveApiKey) {
         return res.json({
           fallbackToLocal: true,
           message: "Gemini API key is not configured; using local heuristic audit engine."
         });
       }
-      const ai = new import_genai.GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-      });
+      const ai = createGeminiClient(effectiveApiKey);
       const auditPrompt = `You are the SSOT (Single Source of Truth) Document Consistency & Drift Auditor.
 Analyze the following markdown document for internal contradictions, timeline conflicts, numeric/budget discrepancies, ambiguous placeholders (TBD, TODO), or unassigned dangling tasks.
 
@@ -549,31 +587,18 @@ ${docText}
       return res.json({ fallbackToLocal: true });
     }
   });
-  app.post("/api/critics/review", async (req, res) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ error: "Too many requests. Please wait a moment." });
-    }
+  app.post("/api/critics/review", apiRateLimit("Too many requests. Please wait a moment."), async (req, res) => {
     try {
       const { document, apiKey: clientApiKey, model: requestedModel } = req.body;
       const docText = typeof document === "string" ? document.slice(0, 25e4) : "";
       if (!docText.trim()) {
         return res.json({ fallbackToLocal: true });
       }
-      let effectiveApiKey = process.env.GEMINI_API_KEY || "";
-      if (typeof clientApiKey === "string" && clientApiKey.trim()) {
-        const trimmedKey = clientApiKey.trim();
-        if (/^[A-Za-z0-9_\-]{20,128}$/.test(trimmedKey)) {
-          effectiveApiKey = trimmedKey;
-        }
-      }
+      const effectiveApiKey = resolveGeminiApiKey(clientApiKey);
       if (!effectiveApiKey) {
         return res.json({ fallbackToLocal: true });
       }
-      const ai = new import_genai.GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-      });
+      const ai = createGeminiClient(effectiveApiKey);
       const councilPrompt = `You are the "Council of Critics", a 4-member executive review committee conducting a rigorous, adversarial audit of this technical/business specification.
 
 The 4 members are:
@@ -640,29 +665,16 @@ ${docText}
       return res.json({ fallbackToLocal: true });
     }
   });
-  app.post("/api/pdf/parse-gemini", async (req, res) => {
-    const clientIp = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      return res.status(429).json({ error: "\uC694\uCCAD\uC774 \uB108\uBB34 \uB9CE\uC2B5\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694." });
-    }
+  app.post("/api/pdf/parse-gemini", apiRateLimit("\uC694\uCCAD\uC774 \uB108\uBB34 \uB9CE\uC2B5\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694."), async (req, res) => {
     try {
       const { textContent, imageBase64, fileName, pageNumber, apiKey: clientApiKey } = req.body;
-      let effectiveApiKey = process.env.GEMINI_API_KEY || "";
-      if (typeof clientApiKey === "string" && clientApiKey.trim()) {
-        const trimmedKey = clientApiKey.trim();
-        if (/^[A-Za-z0-9_\-]{20,128}$/.test(trimmedKey)) {
-          effectiveApiKey = trimmedKey;
-        }
-      }
+      const effectiveApiKey = resolveGeminiApiKey(clientApiKey);
       if (!effectiveApiKey) {
         return res.status(400).json({
           error: "Gemini API \uD0A4\uAC00 \uC124\uC815\uB418\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4. \uD658\uACBD \uBCC0\uC218\uB098 \uC124\uC815 \uD654\uBA74\uC5D0\uC11C \uD0A4\uB97C \uD655\uC778\uD574 \uC8FC\uC138\uC694."
         });
       }
-      const ai = new import_genai.GoogleGenAI({
-        apiKey: effectiveApiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
-      });
+      const ai = createGeminiClient(effectiveApiKey);
       const systemPrompt = "\uB108\uB294 \uC804\uBB38 \uBB38\uC11C \uAD6C\uC870\uD654 \uBC0F PDF-\uD22C-\uB9C8\uD06C\uB2E4\uC6B4 \uBCC0\uD658 \uC5D4\uC9C0\uB2C8\uC5B4\uC774\uB2E4. \uC8FC\uC5B4\uC9C4 \uBB38\uC11C\uC758 \uC81C\uBAA9, \uBCF8\uBB38, \uD45C(Table), \uBAA9\uB85D, \uC218\uC2DD\uC744 \uC644\uBCBD\uD55C \uB9C8\uD06C\uB2E4\uC6B4 \uBB38\uBC95\uC73C\uB85C \uBCC0\uD658\uD558\uB77C. \uC624\uC9C1 \uB9C8\uD06C\uB2E4\uC6B4 \uD14D\uC2A4\uD2B8\uB9CC \uCD9C\uB825\uD558\uACE0 \uBD88\uD544\uC694\uD55C \uC11C\uB450\uB098 \uC0AC\uC871\uC740 \uC808\uB300 \uD3EC\uD568\uD558\uC9C0 \uB9C8\uB77C.";
       let contents;
       if (imageBase64 && typeof imageBase64 === "string") {
@@ -693,12 +705,7 @@ ${textContent.slice(0, 8e4)}`;
           temperature: 0.1
         }
       });
-      let md = aiResponse.text?.trim() || "";
-      if (md.startsWith("```markdown")) {
-        md = md.replace(/^```markdown\s*/i, "").replace(/```\s*$/, "").trim();
-      } else if (md.startsWith("```")) {
-        md = md.replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/, "").trim();
-      }
+      const md = stripMarkdownFences(aiResponse.text || "");
       res.json({
         markdown: md,
         model: "gemini-3.8-flash",
@@ -712,17 +719,25 @@ ${textContent.slice(0, 8e4)}`;
       });
     }
   });
-  app.post("/api/ollama/proxy-generate", async (req, res) => {
+  app.post("/api/ollama/proxy-generate", apiRateLimit(), async (req, res) => {
+    const { endpoint = "http://localhost:11434", model, prompt, system, images } = req.body;
+    let targetUrl;
     try {
-      const { endpoint = "http://localhost:11434", model, prompt, system, images } = req.body;
-      const cleanEndpoint = String(endpoint).trim().replace(/\/+$/, "");
-      const targetUrl = `${cleanEndpoint}/api/generate`;
+      targetUrl = validateOllamaEndpoint(String(endpoint));
+    } catch {
+      return res.status(403).json({ error: "Ollama endpoint is not allowed" });
+    }
+    targetUrl.pathname = `${targetUrl.pathname.replace(/\/+$/, "")}/api/generate`;
+    targetUrl.search = "";
+    targetUrl.hash = "";
+    try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 9e4);
       const forwardRes = await fetch(targetUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
+        redirect: "manual",
         body: JSON.stringify({
           model: String(model || "llama3.2-vision").replace(/^ollama\//, ""),
           prompt: prompt || "",
@@ -731,8 +746,7 @@ ${textContent.slice(0, 8e4)}`;
           stream: false,
           options: { temperature: 0.2 }
         })
-      });
-      clearTimeout(timeout);
+      }).finally(() => clearTimeout(timeout));
       if (!forwardRes.ok) {
         const errorText = await forwardRes.text().catch(() => "");
         return res.status(forwardRes.status).json({
@@ -747,18 +761,24 @@ ${textContent.slice(0, 8e4)}`;
       });
     }
   });
-  app.post("/api/ollama/proxy-tags", async (req, res) => {
+  app.get("/api/tags", apiRateLimit(), async (req, res) => {
+    let targetUrl;
     try {
-      const { endpoint = "http://localhost:11434" } = req.body;
-      const cleanEndpoint = String(endpoint).trim().replace(/\/+$/, "");
-      const targetUrl = `${cleanEndpoint}/api/tags`;
+      targetUrl = validateOllamaEndpoint(String(req.query.endpoint || "http://localhost:11434"));
+    } catch {
+      return res.status(403).json({ error: "Ollama endpoint is not allowed" });
+    }
+    targetUrl.pathname = `${targetUrl.pathname.replace(/\/+$/, "")}/api/tags`;
+    targetUrl.search = "";
+    targetUrl.hash = "";
+    try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 4e3);
       const forwardRes = await fetch(targetUrl, {
         method: "GET",
-        signal: controller.signal
-      });
-      clearTimeout(timeout);
+        signal: controller.signal,
+        redirect: "manual"
+      }).finally(() => clearTimeout(timeout));
       if (!forwardRes.ok) {
         return res.status(forwardRes.status).json({ models: [] });
       }
@@ -769,9 +789,7 @@ ${textContent.slice(0, 8e4)}`;
     }
   });
   app.get("/robots.txt", (req, res) => {
-    const host = req.get("host") || "aipodium.net";
-    const protocol = req.protocol === "http" && !req.secure && host.includes("localhost") ? "http" : "https";
-    const origin = `${protocol}://${host}`;
+    const origin = getRequestOrigin(req);
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
     res.send(
       `# Google Lighthouse & Web Crawler Configuration
@@ -786,9 +804,7 @@ Sitemap: ${origin}/sitemap.xml
     );
   });
   app.get("/sitemap.xml", (req, res) => {
-    const host = req.get("host") || "aipodium.net";
-    const protocol = req.protocol === "http" && !req.secure && host.includes("localhost") ? "http" : "https";
-    const origin = `${protocol}://${host}`;
+    const origin = getRequestOrigin(req);
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
     res.send(
       `<?xml version="1.0" encoding="UTF-8"?>
@@ -805,25 +821,36 @@ Sitemap: ${origin}/sitemap.xml
 </urlset>`
     );
   });
+  app.all("/api/*", (req, res) => {
+    res.status(404).json({ error: "API endpoint not found" });
+  });
   const publicPath = import_path.default.join(process.cwd(), "public");
   app.use(import_express.default.static(publicPath));
   const distAssetsPath = import_path.default.join(process.cwd(), "dist", "assets");
   app.use("/assets", import_express.default.static(distAssetsPath));
   if (process.env.NODE_ENV !== "production") {
     const vite = await (0, import_vite.createServer)({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: false
+      },
       appType: "spa"
     });
     app.use(vite.middlewares);
   } else {
     const distPath = import_path.default.join(process.cwd(), "dist");
+    const indexPath = import_path.default.join(distPath, "index.html");
     app.use(import_express.default.static(distPath));
     app.get("*", (req, res) => {
-      res.sendFile(import_path.default.join(distPath, "index.html"));
+      if (req.path.startsWith("/assets/") || /\.[a-zA-Z0-9]+$/.test(req.path)) {
+        return res.status(404).send("Asset not found");
+      }
+      res.sendFile(indexPath);
     });
   }
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    const address = server.address();
+    console.log(`Server running on http://localhost:${typeof address === "object" && address ? address.port : PORT}`);
   });
 }
 startServer();

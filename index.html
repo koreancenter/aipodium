@@ -6,7 +6,13 @@
   <title>AI Podium - 내가 지휘하는 AI 오케스트라</title>
   <meta name="description" content="외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요." />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#1e202b" />
+  <meta name="theme-color" content="#0D0F14" />
+  <script src="/theme-init.js"></script>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI Podium" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="canonical" href="https://aipodium.net/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="manifest" href="/site.webmanifest" />
@@ -45,16 +51,58 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-VNBW-5u7.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/vendor-framework-DPns2kfs.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-katex-DDyPq9Ak.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-office-CTEFcmOG.js">
-  <link rel="modulepreload" crossorigin href="/assets/vendor-pdf-ocr-B8xTQ4bN.js">
-  <link rel="stylesheet" crossorigin href="/assets/vendor-katex-BOvhZl6_.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-tNbPPUSH.css">
-</head>
-<body class="bg-[#0f172a] text-[#e2e8f0] antialiased h-screen overflow-hidden select-none">
-  <div id="root"></div>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet" media="print" data-async-font>
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet" media="print" data-async-font>
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet">
+  </noscript>
+  <script type="module" crossorigin src="/assets/index-CDO5RyB7.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vendor-icons-CHv34UCw.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-motion-BE2vioEu.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-editor-BRibEYtF.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-katex-DIRHpwIC.js">
+  <link rel="stylesheet" crossorigin href="/assets/vendor-katex-BJmosK-V.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-DAgXu7AF.css">
+<link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
+<body class="bg-[var(--bg-main,#0D0F14)] text-[var(--text-main,#F8FAFC)] antialiased h-screen overflow-hidden select-none">
+  <div id="root">
+    <div style="height:100vh;display:flex;flex-direction:column;background:var(--bg-main,#0D0F14);color:var(--text-main,#F8FAFC);font-family:'Inter','Pretendard Variable','Pretendard',system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;">
+      <header style="height:38px;background:var(--bg-main,#0D0F14);border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;padding:0 12px;user-select:none;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:20px;height:20px;border-radius:5px;background:var(--bg-elevated,#1A1F2B);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary,#38BDF8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <span style="font-weight:600;font-size:13px;letter-spacing:-0.02em;color:var(--text-main,#F8FAFC);">AI Podium</span>
+          <span style="font-size:10px;color:var(--text-tertiary,#8594AA);font-family:'JetBrains Mono',monospace;font-weight:500;">v0.1.0</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="width:60px;height:20px;border-radius:5px;background:var(--bg-surface,#11141B);"></div>
+          <div style="width:22px;height:22px;border-radius:50%;background:var(--bg-surface,#11141B);"></div>
+        </div>
+      </header>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:var(--bg-editor,#151922);">
+        <div style="max-width:540px;margin:0 auto;display:flex;flex-direction:column;align-items:center;">
+          <div style="width:44px;height:44px;border-radius:12px;background:var(--bg-elevated,#1A1F2B);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;margin-bottom:18px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary,#38BDF8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <h1 style="font-size:20px;font-weight:600;color:var(--text-main,#F8FAFC);margin:0 0 8px 0;letter-spacing:-0.02em;">내가 지휘하는 AI 오케스트라</h1>
+          <p style="font-size:13px;line-height:1.6;color:var(--text-muted,#94A3B8);margin:0 0 24px 0;word-break:keep-all;">
+            외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요.
+          </p>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted,#94A3B8);">
+            <div style="width:6px;height:6px;border-radius:50%;background:var(--accent-primary,#38BDF8);"></div>
+            <span>로컬 워크스페이스를 초기화하는 중입니다...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
