@@ -7,6 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
 import { JSDOM } from 'jsdom';
 import { renderMarkdownToHtml } from '../src/utils/markdownParser';
+import { DOCUMENT_SKY_COLOR } from '../src/config/documentColors';
 
 const readWorkspaceFile = (relPath: string): string =>
   fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf-8');
@@ -43,7 +44,8 @@ test('Vibe Canvas Step 1 Part 2 — Paragraph Alignment, Text Color & Highlight'
     // 6 curated text colors
     assert.ok(src.includes("value: 'inherit'"));
     assert.ok(src.includes("value: '#94A3B8'"));
-    assert.ok(src.includes("value: '#38BDF8'"));
+    assert.ok(src.includes('value: DOCUMENT_SKY_COLOR'));
+    assert.equal(DOCUMENT_SKY_COLOR, '#38BDF8');
     assert.ok(src.includes("value: '#34D399'"));
     assert.ok(src.includes("value: '#FBBF24'"));
     assert.ok(src.includes("value: '#FB7185'"));

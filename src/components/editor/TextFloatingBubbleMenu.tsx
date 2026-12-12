@@ -434,7 +434,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           e.preventDefault();
         }
       }}
-      className="absolute z-50 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-16px))] season-shell"
+      className="absolute z-[var(--z-floating-menu)] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-16px))] season-shell"
     >
       {reviewState ? (
         /* Post-Rewrite Instant Review Bar */

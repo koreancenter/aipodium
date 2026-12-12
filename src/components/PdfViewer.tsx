@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { BaseModal } from './ui/BaseModal';
 import * as pdfjsLib from 'pdfjs-dist';
 import {
   ChevronLeft,
@@ -1279,7 +1280,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
 
             {/* Extraction Settings Popover */}
             {isExtractionMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs text-[var(--text-muted)]">
+              <div className="absolute right-0 top-full mt-1 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-[var(--z-dropdown)] animate-in fade-in zoom-in-95 duration-100 text-xs text-[var(--text-muted)]">
                 <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.07] mb-2">
                   <span className="font-medium text-[var(--text-main)] text-xs flex items-center gap-1.5">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -1449,7 +1450,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
             </button>
 
             {isMoreMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-muted)] z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-1.5 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-muted)] z-[var(--z-dropdown)] animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -1834,11 +1835,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
 
       {/* PDF Size Reducer Modal */}
       {showReducerModal && (
-        <div className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div
-            className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full max-w-lg overflow-hidden text-[var(--text-main)] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <BaseModal titleId="pdf-reducer-title" onClose={() => setShowReducerModal(false)} className="w-full max-w-lg overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="h-14 px-5 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
@@ -1846,7 +1843,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   <Minimize2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">PDF 크기 최적화 유틸리티</h3>
+                  <h3 id="pdf-reducer-title" className="text-sm font-semibold text-[var(--text-main)] tracking-tight">PDF 크기 최적화 유틸리티</h3>
                   <p className="text-[0.6875rem] text-[var(--text-muted)]">
                     문서 파싱 단계에서 고해상도 이미지 메타데이터를 제거하여 메모리 점유율을 대폭 낮춥니다.
                   </p>
@@ -1857,6 +1854,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 onClick={() => setShowReducerModal(false)}
                 className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
                 title="닫기"
+                aria-label="닫기"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2017,8 +2015,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </BaseModal>
       )}
     </div>
   );

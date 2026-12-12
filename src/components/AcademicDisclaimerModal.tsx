@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldAlert, Check } from 'lucide-react';
+import { BaseModal } from './ui/BaseModal';
 
 export interface AcademicDisclaimerModalProps {
   isOpen: boolean;
@@ -17,13 +18,7 @@ export const AcademicDisclaimerModal: React.FC<AcademicDisclaimerModalProps> = (
   const isKr = lang === 'KR';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="disclaimer-title"
-    >
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col w-full max-w-2xl max-h-[86vh] overflow-hidden text-[var(--text-main)] font-sans">
+    <BaseModal titleId="disclaimer-title" onClose={onClose} overlayClassName="p-3 sm:p-6" className="flex flex-col w-full max-w-2xl max-h-[86vh] overflow-hidden font-sans">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-[var(--bg-surface)]/90 border-b border-white/[0.07]">
           <div className="flex items-center gap-3">
@@ -137,8 +132,7 @@ export const AcademicDisclaimerModal: React.FC<AcademicDisclaimerModalProps> = (
             <span>{isKr ? '동의하고 닫기' : 'I Understand & Agree'}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 

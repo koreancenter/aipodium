@@ -212,7 +212,7 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
 
       {/* Profile Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 w-52 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 text-xs text-[var(--text-muted)] z-50 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)]">
+        <div className="absolute right-0 top-full mt-1.5 w-52 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 text-xs text-[var(--text-muted)] z-[var(--z-dropdown)] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)]">
           
           {/* User Info Header */}
           <div className="flex items-center gap-2 px-2 py-1.5 border-b border-white/[0.07]">

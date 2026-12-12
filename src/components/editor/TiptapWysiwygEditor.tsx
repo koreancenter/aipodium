@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo, forwardRef, useImperativeHandle, memo } from 'react';
-import { Extension, Mark, Node, mergeAttributes, getHTMLFromFragment } from '@tiptap/core';
+import { Extension, Node, mergeAttributes, getHTMLFromFragment } from '@tiptap/core';
 import { Fragment } from '@tiptap/pm/model';
 import { defaultMarkdownSerializer } from 'prosemirror-markdown';
 import { useEditor, EditorContent, ReactNodeViewRenderer, NodeViewWrapper, NodeViewContent } from '@tiptap/react';
@@ -48,17 +48,17 @@ import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import {
-  InteractiveDiagramBlock,
-  DEFAULT_DIAGRAM_SHAPES,
-  DIAGRAM_DEFAULT_HEIGHT,
-  normalizeDiagramPayload,
-} from './InteractiveDiagramBlock';
-import {
   ResizableImageNodeView,
   normalizeImageAlign,
   normalizeImageWidth,
 } from './ResizableImageNodeView';
 import type { EditorSelectionBlockType } from '../../types';
+import { TiptapPageBreakNode } from './extensions/pageBreakNode';
+import { TiptapDiagramNode } from './extensions/diagramBlockNode';
+import { TiptapTextColorMark, TiptapTextHighlightMark } from './extensions/textColorHighlight';
+
+export { TiptapPageBreakNode } from './extensions/pageBreakNode';
+export { TiptapDiagramNode } from './extensions/diagramBlockNode';
 
 export interface ActiveEditorFormats {
   h1: boolean;
@@ -652,97 +652,6 @@ export const TiptapIndentExtension = Extension.create({
   },
 });
 
-const TiptapTextColorMark = Mark.create({
-  name: 'textColor',
-  addAttributes() {
-    return {
-      color: {
-        default: null,
-        parseHTML: (element: HTMLElement) => element.style?.color || null,
-        renderHTML: (attributes: Record<string, any>) => {
-          if (!attributes.color) return {};
-          return { style: `color: ${attributes.color}` };
-        },
-      },
-    };
-  },
-  parseHTML() {
-    return [
-      {
-        tag: 'span',
-        getAttrs: (element: string | HTMLElement) => {
-          if (typeof element === 'string') return false;
-          return element.style?.color ? {} : false;
-        },
-      },
-    ];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ['span', mergeAttributes(HTMLAttributes), 0];
-  },
-  addCommands(): any {
-    return {
-      setTextColor:
-        (color: string | null) =>
-        ({ chain }: any) => {
-          if (!color || color === 'inherit') {
-            return chain().unsetMark('textColor').run();
-          }
-          return chain().setMark('textColor', { color }).run();
-        },
-      unsetTextColor:
-        () =>
-        ({ chain }: any) => {
-          return chain().unsetMark('textColor').run();
-        },
-    };
-  },
-});
-
-const TiptapTextHighlightMark = Mark.create({
-  name: 'textHighlight',
-  addAttributes() {
-    return {
-      color: {
-        default: null,
-        parseHTML: (element: HTMLElement) =>
-          element.style?.backgroundColor ||
-          (element.tagName === 'MARK' ? 'rgba(251, 191, 36, 0.20)' : null),
-        renderHTML: (attributes: Record<string, any>) => {
-          if (!attributes.color) return {};
-          return {
-            style: `background-color: ${attributes.color}`,
-            class: 'vibe-highlight-mark',
-          };
-        },
-      },
-    };
-  },
-  parseHTML() {
-    return [{ tag: 'mark' }];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return ['mark', mergeAttributes(HTMLAttributes), 0];
-  },
-  addCommands(): any {
-    return {
-      setTextHighlight:
-        (color: string | null) =>
-        ({ chain }: any) => {
-          if (!color || color === 'none') {
-            return chain().unsetMark('textHighlight').run();
-          }
-          return chain().setMark('textHighlight', { color }).run();
-        },
-      unsetTextHighlight:
-        () =>
-        ({ chain }: any) => {
-          return chain().unsetMark('textHighlight').run();
-        },
-    };
-  },
-});
-
 export type CalloutVariant = 'info' | 'warning' | 'tip';
 
 const CALLOUT_VARIANT_ORDER: CalloutVariant[] = ['info', 'tip', 'warning'];
@@ -987,172 +896,6 @@ export const TiptapCalloutNode = Node.create({
               }
               wrapper.appendChild(body);
               bq.replaceWith(wrapper);
-            }
-          },
-        },
-      },
-    };
-  },
-});
-
-export const TiptapPageBreakNode = Node.create({
-  name: 'pageBreak',
-  inline: false,
-  group: 'block',
-  atom: true,
-  selectable: true,
-  draggable: false,
-  parseHTML() {
-    return [
-      { tag: 'div.vibe-page-break' },
-      { tag: 'div[data-page-break]' },
-      { tag: 'hr[data-page-break]' },
-      {
-        tag: 'div',
-        getAttrs: (element: string | HTMLElement) => {
-          if (typeof element === 'string') return false;
-          const pba = element.style?.pageBreakAfter || element.style?.breakAfter;
-          return pba === 'always' || pba === 'page' ? {} : false;
-        },
-      },
-    ];
-  },
-  renderHTML({ HTMLAttributes }) {
-    return [
-      'div',
-      mergeAttributes(HTMLAttributes, {
-        'data-page-break': 'true',
-        contenteditable: 'false',
-        class: 'vibe-page-break my-5 flex items-center gap-3 select-none',
-      }),
-      ['span', { class: 'vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]' }],
-      [
-        'span',
-        { class: 'vibe-page-break-label text-[11px] font-mono text-[var(--text-tertiary)] shrink-0' },
-        '--- 다음 페이지 ---',
-      ],
-      ['span', { class: 'vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]' }],
-    ];
-  },
-  addCommands(): any {
-    return {
-      setPageBreak:
-        () =>
-        ({ chain }: any) => {
-          return chain()
-            .insertContent([{ type: 'pageBreak' }, { type: 'paragraph' }])
-            .run();
-        },
-    };
-  },
-  addStorage() {
-    return {
-      markdown: {
-        serialize(state: any, node: any) {
-          state.write('<div class="vibe-page-break"></div>');
-          state.closeBlock(node);
-        },
-        parse: {},
-      },
-    };
-  },
-});
-
-function parseDiagramAttrsFromElement(element: string | HTMLElement) {
-  if (typeof element === 'string') return false;
-  const payloadText =
-    element.querySelector?.('.vibe-diagram-payload')?.textContent ||
-    element.querySelector?.('code')?.textContent ||
-    element.textContent ||
-    '';
-  try {
-    const parsed = JSON.parse(payloadText.trim());
-    return normalizeDiagramPayload(parsed);
-  } catch {
-    return {
-      height: DIAGRAM_DEFAULT_HEIGHT,
-      showGrid: true,
-      shapes: DEFAULT_DIAGRAM_SHAPES,
-    };
-  }
-}
-
-export const TiptapDiagramNode = Node.create({
-  name: 'diagramBlock',
-  priority: 60,
-  inline: false,
-  group: 'block',
-  atom: true,
-  selectable: true,
-  draggable: false,
-  addAttributes() {
-    return {
-      height: { default: DIAGRAM_DEFAULT_HEIGHT },
-      showGrid: { default: true },
-      shapes: { default: DEFAULT_DIAGRAM_SHAPES },
-    };
-  },
-  parseHTML() {
-    return [
-      { tag: 'div.vibe-diagram-block', getAttrs: parseDiagramAttrsFromElement },
-      { tag: 'div[data-diagram-block]', getAttrs: parseDiagramAttrsFromElement },
-      { tag: 'pre.vibe-diagram-block', getAttrs: parseDiagramAttrsFromElement },
-    ];
-  },
-  renderHTML({ node }) {
-    const payload = normalizeDiagramPayload(node.attrs);
-    return [
-      'div',
-      {
-        'data-diagram-block': 'true',
-        class: 'vibe-diagram-block',
-      },
-      ['pre', { class: 'vibe-diagram-payload' }, JSON.stringify(payload)],
-    ];
-  },
-  addNodeView() {
-    return ReactNodeViewRenderer(InteractiveDiagramBlock);
-  },
-  addCommands(): any {
-    return {
-      setDiagramBlock:
-        (attrs?: Partial<{ height: number; showGrid: boolean; shapes: any[] }>) =>
-        ({ chain }: any) => {
-          const payload = normalizeDiagramPayload(attrs || {});
-          return chain()
-            .insertContent([
-              { type: this.name, attrs: payload },
-              { type: 'paragraph' },
-            ])
-            .run();
-        },
-    };
-  },
-  addStorage() {
-    return {
-      markdown: {
-        serialize(state: any, node: any) {
-          const payload = normalizeDiagramPayload(node.attrs);
-          state.write('```diagram\n' + JSON.stringify(payload) + '\n```');
-          state.closeBlock(node);
-        },
-        parse: {
-          updateDOM(element: HTMLElement) {
-            const codeEls = Array.from(
-              element.querySelectorAll('pre > code.language-diagram, pre > code.language-vibe-diagram')
-            );
-            for (const codeEl of codeEls) {
-              const preEl = codeEl.parentElement;
-              if (!preEl) continue;
-              const doc = element.ownerDocument;
-              const wrapper = doc.createElement('div');
-              wrapper.className = 'vibe-diagram-block';
-              wrapper.setAttribute('data-diagram-block', 'true');
-              const payloadEl = doc.createElement('div');
-              payloadEl.className = 'vibe-diagram-payload';
-              payloadEl.textContent = codeEl.textContent || '{}';
-              wrapper.appendChild(payloadEl);
-              preEl.replaceWith(wrapper);
             }
           },
         },

@@ -12,6 +12,7 @@ import {
   X
 } from 'lucide-react';
 import { ProjectEvent } from '../../types';
+import { BaseModal } from '../ui/BaseModal';
 
 export interface EventManagerModalProps {
   isOpen: boolean;
@@ -67,14 +68,13 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-2xl w-full p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 animate-in fade-in zoom-in-95 duration-100 max-h-[90vh] flex flex-col font-sans">
+    <BaseModal titleId="event-manager-title" onClose={onClose} className="max-w-2xl w-full p-5 space-y-4 max-h-[90vh] flex flex-col font-sans">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
           <div className="flex items-center gap-2.5">
             <CalendarDays className="w-5 h-5 text-[var(--accent-primary)]" />
             <div>
-              <h3 className="font-semibold text-[var(--text-main)] text-sm tracking-tight">프로젝트 일정 및 마일스톤 관리</h3>
+              <h3 id="event-manager-title" className="font-semibold text-[var(--text-main)] text-sm tracking-tight">프로젝트 일정 및 마일스톤 관리</h3>
               <p className="text-[0.6875rem] text-[var(--text-muted)]">
                 프로젝트: <strong className="text-[var(--accent-primary)]">'{activeSessionTitle || 'AI 지식 비서'}'</strong> 기준 일정 관리
               </p>
@@ -85,6 +85,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
             onClick={onClose}
             className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-lg hover:bg-white/[0.06] transition cursor-pointer"
             title="닫기"
+            aria-label="닫기"
           >
             <X className="w-4 h-4" />
           </button>
@@ -97,7 +98,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               type="button"
               onClick={onExtractEvents}
               disabled={isExtractingEvents}
-              className="px-3 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-white disabled:opacity-50 text-[#0F172A] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-white disabled:opacity-50 text-[var(--btn-primary-fg)] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
             >
               {isExtractingEvents ? (
                 <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -324,7 +325,6 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
             닫기
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

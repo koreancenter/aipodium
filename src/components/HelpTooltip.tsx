@@ -264,7 +264,7 @@ export const HelpTooltip: React.FC<HelpTooltipProps> = ({
                   position: 'fixed',
                   top: `${position.top}px`,
                   left: `${position.left}px`,
-                  zIndex: 99999,
+                  zIndex: "var(--z-tooltip)",
                   filter: 'drop-shadow(0 12px 28px rgba(0, 0, 0, 0.65))',
                   transformOrigin: getTransformOrigin()
                 }}

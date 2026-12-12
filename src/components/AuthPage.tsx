@@ -24,6 +24,7 @@ import { PolicyType } from './PolicyModal';
 import { AcademicDisclaimerModal } from './AcademicDisclaimerModal';
 import { PrivacyPolicyModal } from './PrivacyPolicyModal';
 import { TermsOfServiceModal } from './TermsOfServiceModal';
+import { BaseModal } from './ui/BaseModal';
 import {
   hashMasterPin,
   verifyMasterPin,
@@ -1146,14 +1147,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
 
       {/* Emergency Security Reset Confirmation Modal */}
       {showPurgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] p-5 space-y-4 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)]">
+        <BaseModal titleId="auth-purge-title" onClose={() => { setShowPurgeModal(false); setPurgeInputText(''); }} className="w-full max-w-sm p-5 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-[var(--text-main)]">{t.purgeModalTitle}</h3>
+                <h3 id="auth-purge-title" className="text-sm font-semibold text-[var(--text-main)]">{t.purgeModalTitle}</h3>
                 <p className="text-xs text-[var(--text-muted)]">{t.purgeModalSubtitle}</p>
               </div>
             </div>
@@ -1197,8 +1197,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                 <span>{t.purgeConfirmButton}</span>
               </button>
             </div>
-          </div>
-        </div>
+        </BaseModal>
       )}
 
       {/* Privacy Policy Modal */}

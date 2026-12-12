@@ -45,6 +45,7 @@ import type { GithubConfig } from './GithubIntegrationModal';
 import { fetchOllamaInstalledModels } from '../services/documentConverterService';
 import { HelpTooltip } from './HelpTooltip';
 import { CustomSelectDropdown } from './CustomSelectDropdown';
+import { BaseModal } from './ui/BaseModal';
 import {
   verifyGeminiApiKey,
   verifyGeminiApiKeyDetailed,
@@ -790,10 +791,12 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div
-        id="preferences-modal-overlay"
-        className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs text-xs"
-        onClick={onClose}
+      <BaseModal
+        overlayId="preferences-modal-overlay"
+        titleId="preferences-modal-title"
+        onClose={onClose}
+        overlayClassName="p-0 sm:p-4"
+        className="w-full sm:max-w-4xl h-full sm:h-[630px] sm:max-h-[92vh] border-0 sm:border rounded-none sm:rounded-xl text-xs"
       >
         <motion.div
           id="preferences-modal-container"
@@ -801,14 +804,13 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 6 }}
           transition={{ duration: 0.15 }}
-          className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border-0 sm:border border-white/[0.08] rounded-none sm:rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full sm:max-w-4xl h-full sm:h-[630px] sm:max-h-[92vh] flex flex-col overflow-hidden text-[var(--text-main)]"
-          onClick={(e) => e.stopPropagation()}
+          className="w-full h-full flex flex-col overflow-hidden rounded-none sm:rounded-xl text-[var(--text-main)]"
         >
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)]/90 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-[var(--text-secondary)]" />
-              <h2 className="font-medium text-xs text-[var(--text-main)] tracking-wide">
+              <h2 id="preferences-modal-title" className="font-medium text-xs text-[var(--text-main)] tracking-wide">
                 {st.title}
               </h2>
             </div>
@@ -2276,7 +2278,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-[#F1F5F9] hover:bg-white text-[#0F172A] shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{st.body.saveApply}</span>
@@ -2284,7 +2286,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
             </div>
           </div>
         </motion.div>
-      </div>
+      </BaseModal>
     </AnimatePresence>
   );
 };

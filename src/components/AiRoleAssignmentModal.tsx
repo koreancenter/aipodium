@@ -5,6 +5,7 @@ import {
   Check
 } from 'lucide-react';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
 import type { AiRoleModels } from '../types';
 import { DEFAULT_AI_ROLE_MODELS } from '../types';
 import { getModelDisplayName as getConfigDisplayName } from '../config/models.config';
@@ -193,17 +194,11 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
   const localModels = completeModelList.filter((m) => m.group === 'local');
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs font-sans"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="relative w-full max-w-2xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col max-h-[90vh] overflow-hidden">
+    <BaseModal titleId="role-assignment-title" onClose={onClose} nested overlayClassName="p-3 sm:p-4" className="w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden font-sans">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)]/90 shrink-0">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-xs font-medium text-[var(--text-main)]">역할별 AI 모델 지정</h2>
+            <h2 id="role-assignment-title" className="text-xs font-medium text-[var(--text-main)]">역할별 AI 모델 지정</h2>
             <HelpTooltip
               side="bottom"
               align="left"
@@ -230,6 +225,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
               onClick={onClose}
               className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -324,7 +320,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
                     <div
                       className={`absolute right-0 ${
                         openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-                      } w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 max-h-56 overflow-y-auto`}
+                      } w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] max-h-56 overflow-y-auto`}
                     >
                       {/* 클라우드 모델 섹션 */}
                       <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
@@ -416,13 +412,12 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="px-3.5 py-1.5 rounded-md text-xs font-medium text-[#0F172A] bg-[#F1F5F9] hover:bg-white transition cursor-pointer shadow-xs"
+              className="px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--btn-primary-fg)] bg-[var(--btn-primary-bg)] hover:bg-white transition cursor-pointer shadow-xs"
             >
               역할 모델 저장
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

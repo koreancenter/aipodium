@@ -669,7 +669,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
               <div
                 className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
                   checked
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[#0F172A]'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--btn-primary-fg)]'
                     : 'border-white/20 group-hover:border-white/35 bg-transparent'
                 }`}
               >
@@ -828,7 +828,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
             style={{ left: `${popoverShift}px` }}
             onWheel={(e) => e.stopPropagation()}
             onKeyDown={handlePaletteKeyDown}
-            className="absolute bottom-full mb-2 z-50 w-[340px] max-w-[calc(100vw-32px)] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
+            className="absolute bottom-full mb-2 z-[var(--z-dropdown)] w-[340px] max-w-[calc(100vw-32px)] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
           >
             {/* 1. Borderless Command Search Row */}
             <div className="shrink-0 px-3.5 py-2.5 border-b border-white/[0.06] flex items-center gap-2.5">

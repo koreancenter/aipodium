@@ -5,7 +5,7 @@ import type { PdfViewerHandle, PdfViewerState } from './components/PdfViewer';
 import { SAMPLE_PDF_DATA_URL } from './data/samplePdfData';
 import { motion, AnimatePresence } from 'motion/react';
 import { googleDriveService, GoogleUserProfile, DriveFolderInfo } from './services/googleDriveService';
-import type { PreferencesTab, UserPreferences, AiInferenceParameters, PromptTemplate, SeasonThemeId } from './types/preferences';
+import type { UserPreferences, AiInferenceParameters, PromptTemplate, SeasonThemeId } from './types/preferences';
 import { DEFAULT_PREFERENCES, DEFAULT_AI_PARAMETERS } from './types/preferences';
 import { applyThemeToDocument } from './utils/themeManager';
 import { DEFAULT_SYSTEM_PROMPTS } from './data/defaultPrompts';
@@ -121,6 +121,8 @@ import type {
 } from './types';
 import { DEFAULT_AI_ROLE_MODELS } from './types';
 import { useToast } from './hooks/useToast';
+import { useAppModals } from './hooks/useAppModals';
+import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
 import { Toast } from './components/Toast';
 import { useProjectEvents } from './hooks/useProjectEvents';
 import { useAutoLock } from './hooks/useAutoLock';
@@ -279,6 +281,21 @@ const storage = {
 export default function App() {
   // Toast Notification State & Helper (initialized early for all dependent callbacks)
   const { toast, showToast, closeToast } = useToast();
+  const {
+    isAiRoleModalOpen, setIsAiRoleModalOpen,
+    isPreferencesModalOpen, setIsPreferencesModalOpen, preferencesInitialTab, setPreferencesInitialTab,
+    isPromptLibraryModalOpen, setIsPromptLibraryModalOpen,
+    isShortcutsModalOpen, setIsShortcutsModalOpen, isAboutModalOpen, setIsAboutModalOpen,
+    isNewFileModalOpen, setIsNewFileModalOpen, newFileNameInput, setNewFileNameInput,
+    newFileFolderTarget, setNewFileFolderTarget,
+    isWorkspaceModalOpen, setIsWorkspaceModalOpen, isDocConverterModalOpen, setIsDocConverterModalOpen,
+    isGdrivePickerOpen, setIsGdrivePickerOpen, gdrivePickerTab, setGdrivePickerTab,
+    isGoogleAccountModalOpen, setIsGoogleAccountModalOpen, isGithubModalOpen, setIsGithubModalOpen,
+    isSSOTGeneratorModalOpen, setIsSSOTGeneratorModalOpen, ssotGeneratorInitialFolder, setSsotGeneratorInitialFolder,
+    isCouncilModalOpen, setIsCouncilModalOpen, diffModalData, setDiffModalData,
+    isSaveUntitledModalOpen, setIsSaveUntitledModalOpen, isTrashOpen, setIsTrashOpen,
+    handleOpenGithubModal, handleOpenGoogleAccount, handleOpenGoogleDrive, handleOpenSSOTGeneratorModal,
+  } = useAppModals();
 
   // Helper to persist preferences without exposing plaintext API keys in persistent localStorage
   const saveSafePreferences = (prefs: UserPreferences) => {
@@ -554,7 +571,6 @@ export default function App() {
     } catch {}
   }, [localEndpointAddress, preferences.security?.isEncryptionEnabled]);
 
-  const [isAiRoleModalOpen, setIsAiRoleModalOpen] = useState<boolean>(false);
   const [roleModels, setRoleModels] = useState<AiRoleModels>(() => {
     try {
       const saved = localStorage.getItem('aipodium_ai_role_models');
@@ -820,9 +836,6 @@ export default function App() {
       }));
   }, [availableChatModels, webllmProgress.isReady]);
 
-  const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState<boolean>(false);
-  const [preferencesInitialTab, setPreferencesInitialTab] = useState<PreferencesTab>('ai');
-  const [isPromptLibraryModalOpen, setIsPromptLibraryModalOpen] = useState<boolean>(false);
 
   // Chat Sessions State (Projects)
   const [sessions, setSessions] = useState<ChatSession[]>([
@@ -894,8 +907,6 @@ export default function App() {
 
   // Top Dropdown Menu Bar state & refs
   const openFileInputRef = useRef<HTMLInputElement>(null);
-  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
-  const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
 
   // Project Events & Milestone Management Hook
   const {
@@ -924,9 +935,6 @@ export default function App() {
   } = useProjectEvents(showToast);
 
   // Create New File Modal State
-  const [isNewFileModalOpen, setIsNewFileModalOpen] = useState<boolean>(false);
-  const [newFileNameInput, setNewFileNameInput] = useState<string>('');
-  const [newFileFolderTarget, setNewFileFolderTarget] = useState<string>('');
   const newFileInputRef = useRef<HTMLInputElement>(null);
 
   // File Tree Right-Click Context Menu State
@@ -987,12 +995,10 @@ export default function App() {
       lastSynced: '방금',
     };
   });
-  const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState<boolean>(false);
   const [isResyncingWorkspace, setIsResyncingWorkspace] = useState<boolean>(false);
 
   // Document Converter State for PDF / Office Files (.pdf, .docx, .xlsx, .pptx)
   const [docConversionResult, setDocConversionResult] = useState<DocumentConversionResult | null>(null);
-  const [isDocConverterModalOpen, setIsDocConverterModalOpen] = useState<boolean>(false);
   const [isConvertingDoc, setIsConvertingDoc] = useState<boolean>(false);
   const docFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1055,35 +1061,6 @@ export default function App() {
     }
   });
   const [gdriveSsotFolder, setGdriveSsotFolder] = useState<DriveFolderInfo | null>(() => googleDriveService.getSavedSsotFolder());
-  const [isGdrivePickerOpen, setIsGdrivePickerOpen] = useState<boolean>(false);
-  const [gdrivePickerTab, setGdrivePickerTab] = useState<'open' | 'save' | 'folders'>('open');
-  const [isGoogleAccountModalOpen, setIsGoogleAccountModalOpen] = useState<boolean>(false);
-  const [isGithubModalOpen, setIsGithubModalOpen] = useState<boolean>(false);
-
-  // GitHub & Google Drive: Independent on-demand integration, runs directly via user PAT / OAuth
-  const handleOpenGithubModal = useCallback(() => {
-    setIsGithubModalOpen(true);
-  }, []);
-
-  // Google Drive & Account: Independent on-demand integration, runs regardless of guest mode
-  const handleOpenGoogleAccount = useCallback(() => {
-    setIsGoogleAccountModalOpen(true);
-  }, []);
-
-  const handleOpenGoogleDrive = useCallback((tab: 'open' | 'save' | 'folders' = 'open') => {
-    setGdrivePickerTab(tab);
-    setIsGdrivePickerOpen(true);
-  }, []);
-  
-  // SSOT Generator Modal State
-  const [isSSOTGeneratorModalOpen, setIsSSOTGeneratorModalOpen] = useState(false);
-  const [ssotGeneratorInitialFolder, setSsotGeneratorInitialFolder] = useState<string>('');
-
-  const handleOpenSSOTGeneratorModal = (folder = '') => {
-    setSsotGeneratorInitialFolder(folder);
-    setIsSSOTGeneratorModalOpen(true);
-  };
-
   const [githubConfig, setGithubConfig] = useState<GithubConfig | null>(() => {
     try {
       const sessionSaved = sessionStorage.getItem('aipodium_github_config');
@@ -1522,16 +1499,7 @@ export default function App() {
   const ssotAuditSummary = useMemo(() => analyzeSSOTDriftLocally(editorContent), [editorContent]);
 
   // Council of Critics Multi-Perspective Document Review Modal State
-  const [isCouncilModalOpen, setIsCouncilModalOpen] = useState<boolean>(false);
   const councilSummary = useMemo(() => evaluateDocumentLocally(editorContent), [editorContent]);
-
-  // Interactive Ghost Diff Modal State
-  const [diffModalData, setDiffModalData] = useState<{
-    isOpen: boolean;
-    proposedContent: string;
-    title?: string;
-    sourceLabel?: string;
-  } | null>(null);
 
   // Jump to specific line in OptimizedEditor
   const handleJumpToLine = useCallback((lineNumber: number) => {
@@ -1554,7 +1522,6 @@ export default function App() {
   const [untitledDocs, setUntitledDocs] = useState<Record<string, string>>({ 'Untitled-1.md': '' });
 
   const untitledCounterRef = useRef<number>(2);
-  const [isSaveUntitledModalOpen, setIsSaveUntitledModalOpen] = useState<boolean>(false);
 
   // File Explorer State
   const [files, setFiles] = useState<Record<string, string>>(() => getCleanGuestSampleWorkspace());
@@ -1577,7 +1544,6 @@ export default function App() {
   const [deleteConfirmFile, setDeleteConfirmFile] = useState<string | null>(null);
   const [deleteConfirmFolder, setDeleteConfirmFolder] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
-  const [isTrashOpen, setIsTrashOpen] = useState<boolean>(false);
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
   const [focusedTreeItemId, setFocusedTreeItemId] = useState<string | null>(null);
   const [editingTreeTarget, setEditingTreeTarget] = useState<RenameTarget | null>(null);
@@ -3349,81 +3315,10 @@ export default function App() {
     prevIsLockedRef.current = isLocked;
   }, [isLocked, handleWipeInMemoryDataOnLock]);
 
-  // Auto-save sessions, active session, editor content & files to IndexedDB & localStorage on change (Debounced 400ms)
-  useEffect(() => {
-    // CRITICAL: Prevent saving wiped/sanitized empty states to persistent storage while locked or write-blocked
-    if (isLocked || isStorageWriteBlockedRef.current) {
-      return;
-    }
-
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-
-    autoSaveTimerRef.current = setTimeout(async () => {
-      if (isLocked || isStorageWriteBlockedRef.current) {
-        return;
-      }
-
-      try {
-        const vaultKey = activeVaultKeyRef.current;
-        if (vaultKey) {
-          // Encrypted at rest during background auto-save
-          const [
-            encSessions,
-            encActiveId,
-            encTrash,
-            encContent,
-            encActiveFile,
-            encFiles,
-            encFolders,
-            encOpenTabs
-          ] = await Promise.all([
-            encryptObjectWithVaultKey(sessions, vaultKey),
-            encryptWithVaultKey(activeSessionId || '', vaultKey),
-            encryptObjectWithVaultKey(trashSessions, vaultKey),
-            encryptWithVaultKey(editorContent || '', vaultKey),
-            encryptWithVaultKey(currentActiveFile || '', vaultKey),
-            encryptObjectWithVaultKey(files, vaultKey),
-            encryptObjectWithVaultKey(fileFolders, vaultKey),
-            encryptObjectWithVaultKey(openTabs, vaultKey)
-          ]);
-
-          await Promise.all([
-            saveHybridStorage(STORAGE_KEYS.SESSIONS, encSessions),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_SESSION_ID, encActiveId),
-            saveHybridStorage(STORAGE_KEYS.TRASH_SESSIONS, encTrash),
-            saveHybridStorage(STORAGE_KEYS.EDITOR_CONTENT, encContent),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_FILE, encActiveFile),
-            saveHybridStorage(STORAGE_KEYS.FILES, encFiles),
-            saveHybridStorage(STORAGE_KEYS.FILE_FOLDERS, encFolders),
-            saveHybridStorage(STORAGE_KEYS.OPEN_TABS, encOpenTabs)
-          ]);
-        } else {
-          await Promise.all([
-            saveHybridStorage(STORAGE_KEYS.SESSIONS, sessions),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_SESSION_ID, activeSessionId),
-            saveHybridStorage(STORAGE_KEYS.TRASH_SESSIONS, trashSessions),
-            saveHybridStorage(STORAGE_KEYS.EDITOR_CONTENT, editorContent),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_FILE, currentActiveFile),
-            saveHybridStorage(STORAGE_KEYS.FILES, files),
-            saveHybridStorage(STORAGE_KEYS.FILE_FOLDERS, fileFolders),
-            saveHybridStorage(STORAGE_KEYS.OPEN_TABS, openTabs)
-          ]);
-        }
-      } catch (err) {
-        console.warn('Auto-save storage engine warning:', err);
-      }
-    }, 400);
-
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
-    };
-
-  }, [sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile, fileFolders, openTabs, isLocked]);
+  useWorkspaceDocuments({
+    sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile,
+    fileFolders, openTabs, isLocked, autoSaveTimerRef, isStorageWriteBlockedRef, activeVaultKeyRef,
+  });
 
   // Drag and Drop Handlers for Project Folders & Files in Explorer & Sidebar
   const handleProjectDragStart = (e: React.DragEvent, sessionId: string) => {
@@ -9288,7 +9183,7 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
+        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-[var(--z-floating-menu)] shrink-0`}
       >
         <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
@@ -10104,7 +9999,7 @@ ${projectEvents
 
                       {/* Settings Popover Dropdown */}
                       {isPdfSettingsOpen && (
-                        <div className="absolute right-0 top-full mt-1.5 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-50 text-xs text-[var(--text-muted)] select-none">
+                        <div className="absolute right-0 top-full mt-1.5 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-[var(--z-dropdown)] text-xs text-[var(--text-muted)] select-none">
                           <div className="text-[11px] font-medium text-[var(--text-main)] mb-2 px-1">
                             추출 설정
                           </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
+import { BaseModal } from '../ui/BaseModal';
 
 export interface UnsavedChangesModalProps {
   isOpen: boolean;
@@ -15,10 +16,9 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-sm w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans">
+    <BaseModal titleId="unsaved-changes-title" onClose={onCancel} nested className="max-w-sm w-full p-6 space-y-4 font-sans">
         <div className="space-y-1.5 pt-1">
-          <h2 className="text-base font-semibold text-[var(--text-main)] tracking-tight">저장되지 않은 변경 사항</h2>
+          <h2 id="unsaved-changes-title" className="text-base font-semibold text-[var(--text-main)] tracking-tight">저장되지 않은 변경 사항</h2>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
             현재 에디터에 저장되지 않은 변경 사항이 있습니다. 계속 진행하시면 변경 사항이 유실될 수 있습니다.
           </p>
@@ -34,13 +34,12 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
           <button
             type="button"
             onClick={onProceed}
-            className="px-4 py-1.5 bg-amber-500/90 hover:bg-amber-400 text-[#0F172A] text-xs font-semibold rounded-lg transition cursor-pointer"
+            className="px-4 py-1.5 bg-amber-500/90 hover:bg-amber-400 text-[var(--btn-primary-fg)] text-xs font-semibold rounded-lg transition cursor-pointer"
           >
             무시하고 진행
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 
@@ -58,10 +57,9 @@ export const DeleteFileModal: React.FC<DeleteFileModalProps> = ({
   if (!fileName) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-sm w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans">
+    <BaseModal titleId="delete-file-title" onClose={onCancel} nested className="max-w-sm w-full p-6 space-y-4 font-sans">
         <div className="space-y-2 pt-1">
-          <h2 className="text-base font-semibold text-rose-300 tracking-tight">파일 삭제 확인</h2>
+          <h2 id="delete-file-title" className="text-base font-semibold text-rose-300 tracking-tight">파일 삭제 확인</h2>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
             <span className="font-mono text-[var(--accent-primary)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-md border border-white/[0.07]">
               {fileName}
@@ -88,8 +86,7 @@ export const DeleteFileModal: React.FC<DeleteFileModalProps> = ({
             삭제
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 
@@ -107,10 +104,9 @@ export const DeleteFolderModal: React.FC<DeleteFolderModalProps> = ({
   if (!folderName) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-sm w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans">
+    <BaseModal titleId="delete-folder-title" onClose={onCancel} nested className="max-w-sm w-full p-6 space-y-4 font-sans">
         <div className="space-y-2 pt-1">
-          <h2 className="text-base font-semibold text-rose-300 tracking-tight">폴더 삭제 확인</h2>
+          <h2 id="delete-folder-title" className="text-base font-semibold text-rose-300 tracking-tight">폴더 삭제 확인</h2>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
             <span className="font-mono text-[var(--accent-primary)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded-md border border-white/[0.07]">
               {folderName}
@@ -137,8 +133,7 @@ export const DeleteFolderModal: React.FC<DeleteFolderModalProps> = ({
             삭제
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 
@@ -156,10 +151,9 @@ export const DeleteSessionModal: React.FC<DeleteSessionModalProps> = ({
   if (!session) return null;
 
   return (
-    <div className="fixed inset-0 bg-[var(--bg-main)]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-md w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 animate-in fade-in zoom-in duration-150 font-sans">
+    <BaseModal titleId="delete-session-title" onClose={onCancel} nested className="max-w-md w-full p-6 space-y-4 font-sans">
         <div className="space-y-1.5 min-w-0">
-          <h3 className="text-sm font-semibold text-[var(--text-main)]">
+          <h3 id="delete-session-title" className="text-sm font-semibold text-[var(--text-main)]">
             프로젝트 삭제 확인
           </h3>
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -187,8 +181,7 @@ export const DeleteSessionModal: React.FC<DeleteSessionModalProps> = ({
             <span>휴지통으로 이동</span>
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 

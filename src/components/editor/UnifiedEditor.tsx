@@ -52,6 +52,7 @@ import { DEFAULT_DIAGRAM_SHAPES, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDia
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
+import { DOCUMENT_SKY_COLOR } from '../../config/documentColors';
 
 export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
 
@@ -100,7 +101,7 @@ export interface VibeColorSwatch {
 export const VIBE_TEXT_COLORS: VibeColorSwatch[] = [
   { id: 'default', label: '기본', value: 'inherit' },
   { id: 'slate', label: '슬레이트', value: '#94A3B8' },
-  { id: 'sky', label: '스카이', value: '#38BDF8' },
+  { id: 'sky', label: '스카이', value: DOCUMENT_SKY_COLOR },
   { id: 'emerald', label: '에메랄드', value: '#34D399' },
   { id: 'amber', label: '앰버', value: '#FBBF24' },
   { id: 'rose', label: '로즈', value: '#FB7185' },
@@ -119,7 +120,7 @@ function normalizeCssColorForCompare(raw: string | null | undefined): string {
   const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '');
   const hexMap: Record<string, string> = {
     '#94a3b8': 'rgb(148,163,184)',
-    '#38bdf8': 'rgb(56,189,248)',
+    [DOCUMENT_SKY_COLOR.toLowerCase()]: 'rgb(56,189,248)',
     '#34d399': 'rgb(52,211,153)',
     '#fbbf24': 'rgb(251,191,36)',
     '#fb7185': 'rgb(251,113,133)',
@@ -1156,7 +1157,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       spellCheck={false}
       className={`${
         shouldUseOverlayFullscreen
-          ? 'fixed inset-0 z-50 bg-[var(--bg-editor)] season-shell flex flex-col'
+          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
           : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
       } ${className}`}
       style={{
@@ -1741,7 +1742,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-family-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_PRESETS.map((preset) => {
@@ -1785,7 +1786,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-size-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_SIZES.map((sz) => {
@@ -1821,7 +1822,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-line-height-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
@@ -1861,7 +1862,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-color-highlight-popover"
           style={{ top: `${colorPopoverPos.top}px`, left: `${colorPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl space-y-2.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl space-y-2.5 select-none"
           role="dialog"
           aria-label="글자 색상 및 배경 강조"
         >

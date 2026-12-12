@@ -1,6 +1,7 @@
 import React from 'react';
 import { LogOut, CheckCircle2, HardDrive, X } from 'lucide-react';
 import { GoogleUserProfile } from '../services/googleDriveService';
+import { BaseModal } from './ui/BaseModal';
 
 interface GoogleAccountModalProps {
   isOpen: boolean;
@@ -42,29 +43,21 @@ export const GoogleAccountModal: React.FC<GoogleAccountModalProps> = ({
   const quotaPercent = calculateQuotaPercent();
 
   return (
-    <div
-      id="google-account-modal-overlay"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4 animate-in fade-in duration-100"
-      onClick={onClose}
-    >
-      <div
-        id="google-account-modal-content"
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] max-w-md w-full p-5 space-y-4 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal overlayId="google-account-modal-overlay" id="google-account-modal-content" titleId="google-account-title" onClose={onClose} nested className="max-w-md w-full p-5 space-y-4 font-sans">
         {/* Minimal Close Button */}
         <button
           type="button"
           onClick={onClose}
           className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded hover:bg-white/[0.06] transition cursor-pointer"
           title="닫기"
+          aria-label="닫기"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Header */}
         <div className="space-y-1 pt-1">
-          <h2 className="text-sm font-medium text-[var(--text-main)]">구글 계정 및 워크스페이스</h2>
+          <h2 id="google-account-title" className="text-sm font-medium text-[var(--text-main)]">구글 계정 및 워크스페이스</h2>
           <p className="text-xs text-[var(--text-muted)]">구글 드라이브 동기화 및 계정 인증 상태</p>
         </div>
 
@@ -81,7 +74,7 @@ export const GoogleAccountModal: React.FC<GoogleAccountModalProps> = ({
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="w-10 h-10 rounded-full bg-[#F1F5F9] text-[#0F172A] font-medium text-sm flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] font-medium text-sm flex items-center justify-center shrink-0">
                   {(user.name || user.email || 'G').charAt(0).toUpperCase()}
                 </div>
               )}
@@ -163,7 +156,6 @@ export const GoogleAccountModal: React.FC<GoogleAccountModalProps> = ({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </BaseModal>
   );
 };

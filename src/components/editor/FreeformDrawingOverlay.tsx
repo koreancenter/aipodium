@@ -14,6 +14,7 @@ import {
   Square,
   Check,
 } from 'lucide-react';
+import { DOCUMENT_SKY_COLOR } from '../../config/documentColors';
 
 export interface FreeformDrawingOverlayProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export interface CroppedBounds {
 }
 
 const COLOR_PALETTE = [
-  { id: 'sky', value: '#38BDF8', label: '아이스 블루' },
+  { id: 'sky', value: DOCUMENT_SKY_COLOR, label: '아이스 블루' },
   { id: 'white', value: '#f8fafc', label: '화이트' },
   { id: 'amber', value: '#fbbf24', label: '옐로우' },
   { id: 'emerald', value: '#34D399', label: '소프트 민트' },
@@ -253,7 +254,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
 
   // Drawing tools state
   const [tool, setTool] = useState<'pen' | 'highlighter' | 'eraser'>('pen');
-  const [color, setColor] = useState<string>('#38BDF8');
+  const [color, setColor] = useState<string>(DOCUMENT_SKY_COLOR);
   const [size, setSize] = useState<number>(3);
   const [bgMode, setBgMode] = useState<'transparent' | 'grid' | 'dark'>('transparent');
 
@@ -695,7 +696,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
               type="button"
               onClick={handleInsertToEditor}
               disabled={!hasVisibleStrokes}
-              className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[11px] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer whitespace-nowrap"
+              className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-[11px] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer whitespace-nowrap"
               title="에디터 문서에 그림 삽입"
             >
               <FileDown className="w-3.5 h-3.5" />

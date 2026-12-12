@@ -494,7 +494,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.12 }}
-            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100%-24px)] max-h-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl z-50 flex flex-col overflow-hidden"
+            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100%-24px)] max-h-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl z-[var(--z-dropdown)] flex flex-col overflow-hidden"
           >
             {/* Header / Filter Chips */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.07] bg-[var(--bg-surface)]/60">

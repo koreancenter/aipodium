@@ -10,6 +10,7 @@ import {
 import { convertDocumentToMarkdown } from '../services/documentConverterService';
 import { DEFAULT_FALLBACK_MODELS } from '../config/models.config';
 import { WEB_LLM_MODEL_ID } from '../utils/webllmService';
+import { BaseModal } from './ui/BaseModal';
 
 export interface SSOTGeneratorConfig {
   selectedFolder: string;
@@ -564,12 +565,11 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
   const localModels = modelOptions.filter((m) => m.group === 'local');
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4 font-sans">
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-[620px] w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-muted)] flex flex-col">
+    <BaseModal titleId="ssot-generator-title" onClose={onClose} nested className="max-w-[620px] w-full p-6 space-y-4 flex flex-col font-sans">
         {/* Header */}
         <div className="px-6 py-4 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between -mx-6 -mt-6 mb-1 rounded-t-xl">
           <div>
-            <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
+            <h2 id="ssot-generator-title" className="text-sm font-medium text-[var(--text-main)] tracking-tight">
               기준 문서 생성기
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -581,6 +581,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
             onClick={onClose}
             className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
             title="닫기"
+            aria-label="닫기"
           >
             <X className="w-4 h-4" />
           </button>
@@ -625,7 +626,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
 
               {/* Dropdown Menu (absolute top-full, isolated from layout flow) */}
               {isFolderDropdownOpen && (
-                <div className="absolute top-full left-0 w-full z-50 mt-1.5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg overflow-hidden max-h-48 overflow-y-auto p-1 text-xs text-[var(--text-muted)]">
+                <div className="absolute top-full left-0 w-full z-[var(--z-dropdown)] mt-1.5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg overflow-hidden max-h-48 overflow-y-auto p-1 text-xs text-[var(--text-muted)]">
                   <div className="space-y-0.5">
                     {folderOptions.map((f) => {
                       const isCurrent = f === selectedFolder;
@@ -802,7 +803,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
 
               {/* Interactive @ Mention Dropdown */}
               {showMentionPopup && filteredMentions.length > 0 && (
-                <div className="absolute left-0 bottom-full mb-1 w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto z-50 p-1 divide-y divide-white/[0.07]">
+                <div className="absolute left-0 bottom-full mb-1 w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto z-[var(--z-dropdown)] p-1 divide-y divide-white/[0.07]">
                   <div className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] flex items-center justify-between bg-[var(--bg-surface)] rounded-t-md">
                     <span>멘션 선택 · 방향키 탐색 및 엔터 삽입</span>
                     <span className="text-xs text-[var(--accent-primary)] font-mono">@{mentionQuery}</span>
@@ -865,7 +866,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
 
                 {/* Dropdown Options Popup */}
                 {isModelDropdownOpen && (
-                  <div className="absolute bottom-full left-0 mb-2 w-64 max-h-56 overflow-y-auto bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50">
+                  <div className="absolute bottom-full left-0 mb-2 w-64 max-h-56 overflow-y-auto bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)]">
                     {cloudModels.length > 0 && (
                       <div className="space-y-0.5 pb-1">
                         <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
@@ -954,8 +955,6 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </BaseModal>
   );
 };

@@ -233,10 +233,10 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
 
 const MENU_POPOVER_CLASS = windowWidth < 768
   ? 'p-1 text-xs text-[var(--text-secondary)]'
-  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
+  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
 const SUBMENU_POPOVER_CLASS = windowWidth < 768
   ? 'pl-3 border-l border-[var(--border-color)] text-xs text-[var(--text-secondary)]'
-  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
+  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
 const MENU_ITEM_CLASS =
   'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
 const MENU_ITEM_ACTIVE_CLASS =
@@ -279,7 +279,7 @@ const MENU_DIVIDER_CLASS =
       {(windowWidth >= 768 || isMobileMenuOpen) && (
         <>
           {windowWidth < 768 && (
-            <button type="button" className="fixed inset-0 z-50 bg-black/50" aria-label={t.closeMenu} onClick={closeMenu} />
+            <button type="button" className="fixed inset-0 z-[var(--z-dropdown)] bg-black/50" aria-label={t.closeMenu} onClick={closeMenu} />
           )}
           <div
             ref={windowWidth < 768 ? mobileMenuRef : undefined}
@@ -287,7 +287,7 @@ const MENU_DIVIDER_CLASS =
             aria-modal={windowWidth < 768 ? true : undefined}
             aria-label={windowWidth < 768 ? t.openMenu : undefined}
             className={windowWidth < 768
-              ? 'fixed inset-y-0 left-0 z-50 w-[min(320px,calc(100vw-16px))] overflow-y-auto bg-[var(--bg-surface)] border-r border-[var(--border-color)] p-2 whitespace-normal'
+              ? 'fixed inset-y-0 left-0 z-[var(--z-dropdown)] w-[min(320px,calc(100vw-16px))] overflow-y-auto bg-[var(--bg-surface)] border-r border-[var(--border-color)] p-2 whitespace-normal'
               : 'flex items-center gap-1'}
           >
       {windowWidth < 768 && (

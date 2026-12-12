@@ -173,7 +173,7 @@ test('Auto-Project Creation on First Message & Auto-Collapsing Drawer Tests', as
     // Keep the popover isolated without exceeding narrow viewports.
     assert.match(
       selectorFile,
-      /z-50.*w-\[340px\].*max-w-\[calc\(100vw-32px\)\].*backdrop-blur/,
+      /z-\[var\(--z-dropdown\)\].*w-\[340px\].*max-w-\[calc\(100vw-32px\)\].*backdrop-blur/,
       'Model Selector Popover must fit the viewport while retaining its floating backdrop'
     );
 

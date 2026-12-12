@@ -23,6 +23,7 @@ import {
 } from '../utils/securityCrypto';
 import { authService } from '../services/authService';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
 
 export interface SecurityConfig {
   isEncryptionEnabled: boolean;
@@ -540,14 +541,13 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
 
       {/* Emergency Purge Confirmation Modal */}
       {isPurgeModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 bg-black/65 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-sm bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-rose-500/40 rounded-xl p-4 shadow-[0_0_16px_-3px_rgba(244,63,94,0.35)] space-y-3 animate-in zoom-in-95 text-xs text-[var(--text-main)]">
+        <BaseModal titleId="purge-confirmation-title" onClose={() => { if (!isPurging) setIsPurgeModalOpen(false); }} nested overlayClassName="p-3" className="w-full max-w-sm border-rose-500/40 p-4 space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
               <div className="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xs font-bold text-rose-400">로컬 데이터 전체 영구 삭제</h3>
+                <h3 id="purge-confirmation-title" className="text-xs font-bold text-rose-400">로컬 데이터 전체 영구 삭제</h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
                   브라우저에 보관된 모든 문서, AI 대화 기록 및 암호화 키가 영구적으로 파기됩니다.
                 </p>
@@ -593,8 +593,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 )}
               </button>
             </div>
-          </div>
-        </div>
+        </BaseModal>
       )}
     </div>
   );

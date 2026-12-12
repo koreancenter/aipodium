@@ -13,6 +13,7 @@ import {
   FileText
 } from 'lucide-react';
 import { diffLines, Change } from 'diff';
+import { BaseModal } from './ui/BaseModal';
 
 export interface GhostDiffModalProps {
   isOpen: boolean;
@@ -88,12 +89,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden text-[var(--text-main)]"
-        role="dialog"
-        aria-modal="true"
-      >
+    <BaseModal titleId="ghost-diff-title" onClose={onClose} nested overlayClassName="p-3 sm:p-6" className="flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)]/90 border-b border-white/[0.07]">
           <div className="flex items-center gap-2.5">
@@ -102,7 +98,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-[var(--text-main)]">{title}</h2>
+                <h2 id="ghost-diff-title" className="text-sm font-bold text-[var(--text-main)]">{title}</h2>
                 <span className="text-[0.625rem] font-mono font-semibold px-2 py-0.5 rounded bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25">
                   {sourceLabel}
                 </span>
@@ -157,6 +153,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
               onClick={onClose}
               className="p-1.5 rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -294,7 +291,6 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

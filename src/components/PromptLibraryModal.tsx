@@ -11,6 +11,7 @@ import {
   Copy
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { BaseModal } from './ui/BaseModal';
 import type { PromptTemplate } from '../types/preferences';
 export { DEFAULT_SYSTEM_PROMPTS } from '../data/defaultPrompts';
 import { DEFAULT_SYSTEM_PROMPTS } from '../data/defaultPrompts';
@@ -139,25 +140,20 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div
-        id="prompt-library-modal-overlay"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[var(--bg-main)]/80 backdrop-blur-sm text-xs"
-        onClick={onClose}
-      >
+      <BaseModal overlayId="prompt-library-modal-overlay" titleId="prompt-library-title" onClose={onClose} overlayClassName="p-3 sm:p-4" className="w-full max-w-xl h-[520px] max-h-[88vh] text-xs font-sans">
         <motion.div
           id="prompt-library-modal-container"
           initial={{ opacity: 0, scale: 0.98, y: 6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 6 }}
           transition={{ duration: 0.15 }}
-          className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full max-w-xl h-[520px] max-h-[88vh] flex flex-col overflow-hidden text-[var(--text-muted)] font-sans"
-          onClick={(e) => e.stopPropagation()}
+          className="w-full h-full rounded-xl flex flex-col overflow-hidden text-[var(--text-muted)]"
         >
           {/* Header */}
           <div className="px-6 py-4 border-b border-white/[0.07] bg-[var(--bg-surface)] flex items-center justify-between shrink-0">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-medium text-[var(--text-main)]">프롬프트 관리</h2>
+                <h2 id="prompt-library-title" className="text-sm font-medium text-[var(--text-main)]">프롬프트 관리</h2>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.04] text-[var(--text-muted)] border border-white/[0.07]">
                   {activePrompts.length}개 저장됨
                 </span>
@@ -171,6 +167,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
               onClick={onClose}
               className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition-colors cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -394,7 +391,7 @@ export const PromptLibraryModal: React.FC<PromptLibraryModalProps> = ({
             </button>
           </div>
         </motion.div>
-      </div>
+      </BaseModal>
     </AnimatePresence>
   );
 };

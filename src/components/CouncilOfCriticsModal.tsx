@@ -24,6 +24,7 @@ import {
   evaluateDocumentLocally
 } from '../utils/criticsEngine';
 import { GhostDiffModal } from './GhostDiffModal';
+import { BaseModal } from './ui/BaseModal';
 
 export interface CouncilOfCriticsModalProps {
   isOpen: boolean;
@@ -131,17 +132,12 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150">
-        <div
-          className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden text-[var(--text-muted)]"
-          role="dialog"
-          aria-modal="true"
-        >
+      <BaseModal titleId="council-title" onClose={onClose} overlayClassName="p-3 sm:p-6" className="flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden">
           {/* Top Bar Header */}
           <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-surface)] border-b border-white/[0.07]">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-medium text-[var(--text-main)]">
+                <h2 id="council-title" className="text-sm font-medium text-[var(--text-main)]">
                   전문가 위원회 다면 평가
                 </h2>
                 {summary.isAiEnhanced && (
@@ -162,6 +158,7 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
               onClick={onClose}
               className="p-1.5 rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -420,8 +417,7 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      </div>
+      </BaseModal>
 
       {/* Ghost Diff Modal */}
       <GhostDiffModal

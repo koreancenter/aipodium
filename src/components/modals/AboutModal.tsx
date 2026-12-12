@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Brain } from 'lucide-react';
+import { BaseModal } from '../ui/BaseModal';
 
 export interface AboutModalProps {
   isOpen: boolean;
@@ -10,19 +11,13 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-md w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-5 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal titleId="about-modal-title" onClose={onClose} className="max-w-md w-full p-6 space-y-5 font-sans">
         <button
           type="button"
           onClick={onClose}
           className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-lg hover:bg-white/[0.06] transition cursor-pointer"
           title="닫기"
+          aria-label="닫기"
         >
           <X className="w-4 h-4" />
         </button>
@@ -32,7 +27,7 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             <div className="w-7 h-7 rounded-lg bg-[var(--accent-primary)]/10 border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)]">
               <Brain className="w-4 h-4" />
             </div>
-            <h2 className="text-base font-semibold text-[var(--text-main)] tracking-tight">AI Podium 정보</h2>
+            <h2 id="about-modal-title" className="text-base font-semibold text-[var(--text-main)] tracking-tight">AI Podium 정보</h2>
           </div>
           <p className="text-xs text-[var(--accent-primary)] font-mono">v0.1.0 전문 다중 인공지능 워크스테이션</p>
         </div>
@@ -54,12 +49,11 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[#F1F5F9] hover:bg-white text-[#0F172A] transition cursor-pointer"
+            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] transition cursor-pointer"
           >
             닫기
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

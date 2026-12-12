@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
 import {
   Folder,
   FolderPlus,
@@ -494,16 +495,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
   );
 
   return (
-    <div
-      id="google-drive-picker-overlay"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-100"
-      onClick={onClose}
-    >
-      <div
-        id="google-drive-picker-container"
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-2xl w-full p-5 text-[var(--text-muted)] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] animate-in fade-in zoom-in-95 duration-100 font-sans h-[620px] max-h-[calc(100vh-3rem)] flex flex-col shrink-0 gap-3"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal overlayId="google-drive-picker-overlay" id="google-drive-picker-container" titleId="google-drive-picker-title" onClose={onClose} nested overlayClassName="p-4 overflow-y-auto" className="max-w-2xl w-full p-5 font-sans h-[620px] max-h-[calc(100vh-3rem)] flex flex-col shrink-0 gap-3">
         {/* Top Header */}
         <div className="flex items-start justify-between border-b border-white/[0.07] pb-3 shrink-0">
           <div className="space-y-1">
@@ -511,7 +503,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
               <div className="w-7 h-7 rounded-md bg-[var(--accent-primary)]/15 border border-white/[0.08] flex items-center justify-center">
                 <HardDrive className="w-4 h-4 text-[var(--accent-primary)]" />
               </div>
-              <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight flex items-center gap-2">
+              <h2 id="google-drive-picker-title" className="text-sm font-medium text-[var(--text-main)] tracking-tight flex items-center gap-2">
                 {t.heading}
                 {authStatus === 'connected' ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--secondary-accent)]">
@@ -1049,7 +1041,6 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
             )}
           </>
         )}
-      </div>
-    </div>
+    </BaseModal>
   );
 };

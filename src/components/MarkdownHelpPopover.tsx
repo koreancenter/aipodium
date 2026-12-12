@@ -259,7 +259,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[99999] pointer-events-auto"
+      className="fixed inset-0 z-[var(--z-floating-menu)] pointer-events-auto"
       onWheel={(e) => e.stopPropagation()}
     >
       {/* Invisible backdrop to capture outside clicks and close popover */}
@@ -283,7 +283,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
           left: `${coords.left}px`,
           maxWidth: 'min(480px, calc(100vw - 24px))'
         }}
-        className="w-[480px] max-h-[520px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[100000] text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 overflow-hidden season-shell"
+        className="w-[480px] max-h-[520px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[var(--z-floating-menu)] text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 overflow-hidden season-shell"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}

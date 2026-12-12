@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { sanitizeHtml } from '../utils/securitySanitizer';
+import { BaseModal } from './ui/BaseModal';
 import {
   FileText,
   FileSpreadsheet,
@@ -234,14 +235,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
   }, [editedMarkdown, renderMarkdownToHtml]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6"
-      onClick={onClose}
-    >
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-4xl w-full max-h-[92vh] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[var(--text-muted)] animate-in fade-in zoom-in-95 duration-100 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal titleId="document-converter-title" onClose={onClose} overlayClassName="p-3 md:p-6" className="max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden font-sans">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -250,7 +244,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-[var(--text-main)] truncate">
+                <h2 id="document-converter-title" className="text-sm font-bold text-[var(--text-main)] truncate">
                   {t.title}
                 </h2>
                 {getFormatBadge()}
@@ -267,6 +261,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
               onClick={onClose}
               className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
               title={t.close}
+              aria-label={t.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -623,7 +618,6 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
