@@ -539,9 +539,7 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
       <input
         type="file"
         ref={folderInputRef}
-        // @ts-ignore
-        webkitdirectory="true"
-        directory="true"
+        {...({ webkitdirectory: 'true', directory: 'true' } as React.InputHTMLAttributes<HTMLInputElement>)}
         multiple
         onChange={handleFolderInputFallback}
         className="hidden"

@@ -32,17 +32,17 @@ import {
   clearTableCells,
   toggleTableCellFormat
 } from '../../utils/markdownTableHelper';
-import { TableFloatingBubbleMenu } from '../TableFloatingBubbleMenu';
-import { TextFloatingBubbleMenu, TextFormatAction } from '../TextFloatingBubbleMenu';
+import { TableFloatingBubbleMenu } from './TableFloatingBubbleMenu';
+import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import { VisualTableModal } from '../VisualTableModal';
-import { TiptapWysiwygEditor, TiptapWysiwygEditorRef } from './TiptapWysiwygEditor';
+import { TiptapWysiwygEditor, TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
 import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';
 import { sanitizeHtml } from '../../utils/securitySanitizer';
 import { VirtualizedMarkdownPreview } from '../VirtualizedMarkdownPreview';
 import { getEphemeralDecryptedApiKey, getAiEnginePreference, aiClient } from '../../services/aiPodiumIntegration';
 import { isLocalOllamaModelId } from '../../config/models.config';
 import { WEB_LLM_MODEL_ID } from '../../utils/webllmService';
-import type { EditorSelectionContext } from '../../types';
+import type { EditorSelectionBlockType, EditorSelectionContext } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
@@ -52,17 +52,22 @@ export interface OptimizedEditorProps {
   onChange: (newValue: string) => void;
   onFocus?: () => void;
   onSelectionChange?: (selection: EditorSelectionContext | null) => void;
+  onActiveFormatsChange?: (formats: ActiveEditorFormats) => void;
   editorRef?: React.RefObject<HTMLTextAreaElement | null>;
   tiptapRef?: React.Ref<TiptapWysiwygEditorRef>;
   placeholder?: string;
   editorTab: 'wysiwyg' | 'edit' | 'split' | 'preview';
   renderMarkdownToHtml: (md: string) => string;
   fontSize?: number;
+  fontFamily?: string;
+  lineHeight?: number;
+  canvasWidth?: 'standard' | 'wide';
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
   cloudApiKey?: string;
   apiKeys?: Record<string, string>;
+  onToast?: (message: string, type?: 'info' | 'warn' | 'error' | 'success') => void;
 }
 
 interface SlashCommandBase {
@@ -188,17 +193,22 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   onChange,
   onFocus,
   onSelectionChange,
+  onActiveFormatsChange,
   editorRef: externalRef,
   tiptapRef,
   placeholder,
   editorTab,
   renderMarkdownToHtml,
   fontSize,
+  fontFamily,
+  lineHeight,
+  canvasWidth = 'standard',
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
   cloudApiKey: propCloudApiKey,
-  apiKeys: propApiKeys
+  apiKeys: propApiKeys,
+  onToast
 }) => {
   const [localValue, setLocalValue] = useState(value);
   const internalRef = useRef<HTMLTextAreaElement>(null);
@@ -264,19 +274,76 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
     setIsTextBubbleVisible(false);
   }, [refToUse]);
 
+  const detectMarkdownBlockType = useCallback(
+    (text: string, selStart: number, selEnd: number, tableInfo: MarkdownTableInfo | null): EditorSelectionBlockType => {
+      if (tableInfo || getTableAtCursor(text, selEnd)) {
+        return 'table';
+      }
+
+      const linesBefore = text.slice(0, selStart).split('\n');
+      let openFence: string | null = null;
+      for (let i = 0; i < linesBefore.length; i++) {
+        const trimmedLine = linesBefore[i].trim();
+        const fenceMatch = trimmedLine.match(/^(`{3,}|~{3,})/);
+        if (fenceMatch) {
+          const marker = fenceMatch[1][0];
+          if (!openFence) {
+            openFence = marker;
+          } else if (openFence === marker && trimmedLine.length >= 3) {
+            openFence = null;
+          }
+        }
+      }
+      if (openFence) {
+        return 'codeBlock';
+      }
+
+      const lineStart = text.lastIndexOf('\n', Math.max(0, selStart - 1)) + 1;
+      let lineEnd = text.indexOf('\n', selEnd);
+      if (lineEnd === -1) lineEnd = text.length;
+      const selectedSpan = text.slice(lineStart, lineEnd);
+      if (/^(`{3,}|~{3,})/m.test(selectedSpan)) {
+        return 'codeBlock';
+      }
+      if (/^\s{0,3}#{1,6}\s+/m.test(selectedSpan)) {
+        return 'heading';
+      }
+      return 'paragraph';
+    },
+    []
+  );
+
+  const detectDomSelectionBlockType = useCallback((selection: Selection | null): EditorSelectionBlockType => {
+    const node = selection?.anchorNode;
+    const el = node instanceof Element ? node : node?.parentElement;
+    if (!el) return 'paragraph';
+    if (el.closest('table')) return 'table';
+    if (el.closest('pre')) return 'codeBlock';
+    if (el.closest('h1, h2, h3, h4, h5, h6')) return 'heading';
+    return 'paragraph';
+  }, []);
+
   const updateEditorBubbleContext = useCallback((text: string, selStart: number, selEnd?: number) => {
     const end = typeof selEnd === 'number' ? selEnd : selStart;
     const hasSel = end > selStart;
     const selText = hasSel ? text.slice(selStart, end) : '';
     const textarea = refToUse.current;
 
+    // 1. Check if cursor/selection is inside a markdown table
+    const info = getTableAtCursor(text, selStart);
+    setCurrentTableInfo(info);
+
     // Update shared editor selection state (preserve when focus moves outside textarea)
     if (hasSel && selText.trim()) {
+      const blockType = detectMarkdownBlockType(text, selStart, end, info);
       activeSelectionRangeRef.current = { start: selStart, end, text: selText };
       onSelectionChange?.({
         text: selText,
+        from: selStart,
+        to: end,
         startOffset: selStart,
         endOffset: end,
+        blockType,
         mode: editorTab,
         updatedAt: Date.now()
       });
@@ -284,10 +351,6 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
       activeSelectionRangeRef.current = null;
       onSelectionChange?.(null);
     }
-
-    // 1. Check if cursor/selection is inside a markdown table
-    const info = getTableAtCursor(text, selStart);
-    setCurrentTableInfo(info);
 
     if (info) {
       // Hide general text bubble menu when inside table
@@ -2211,8 +2274,11 @@ ${targetText}
           if (sel && sel.text.trim()) {
             onSelectionChange?.({
               text: sel.text,
+              from: sel.from,
+              to: sel.to,
               startOffset: sel.from,
               endOffset: sel.to,
+              blockType: sel.blockType || 'paragraph',
               mode: 'wysiwyg',
               updatedAt: Date.now()
             });
@@ -2220,6 +2286,7 @@ ${targetText}
             onSelectionChange?.(null);
           }
         }}
+        onActiveFormatsChange={onActiveFormatsChange}
         onAiEditText={(prompt, targetText) => handleAiTextEdit(prompt, targetText)}
         onAiEditApplied={(info) => {
           eventBus?.emit('editor:rewrite-applied', {
@@ -2229,8 +2296,12 @@ ${targetText}
           });
         }}
         isAiLoading={isAiTextLoading}
+        onToast={onToast}
         placeholder={placeholder}
         fontSize={fontSize}
+        fontFamily={fontFamily}
+        lineHeight={lineHeight}
+        canvasWidth={canvasWidth}
       />
     );
   }
@@ -2255,8 +2326,13 @@ ${targetText}
         onMouseUp={() => {
           const domSel = window.getSelection()?.toString() || '';
           if (domSel.trim()) {
+            const domSelection = window.getSelection();
+            const range = domSelection && domSelection.rangeCount > 0 ? domSelection.getRangeAt(0) : null;
             onSelectionChange?.({
               text: domSel,
+              from: range?.startOffset ?? 0,
+              to: range?.endOffset ?? domSel.length,
+              blockType: detectDomSelectionBlockType(domSelection),
               mode: 'preview',
               updatedAt: Date.now()
             });
@@ -2270,6 +2346,7 @@ ${targetText}
           content={localValue}
           renderMarkdownToHtml={renderMarkdownToHtml}
           fontSize={fontSize}
+          canvasWidth={canvasWidth}
           isSplitMode={false}
         />
       </div>
@@ -2313,8 +2390,9 @@ ${targetText}
             style={{
               background: 'var(--bg-editor)',
               color: 'var(--text-main)',
-              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 12px)',
-              lineHeight: 1.65
+              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+              fontFamily: fontFamily || undefined,
+              lineHeight: lineHeight ?? 1.65
             }}
             className="w-full flex-1 font-mono px-3.5 pt-9 pb-12 resize-none border-none focus:outline-none leading-[1.65] selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] placeholder:opacity-40 whitespace-pre-wrap break-words [word-break:break-word] [overflow-wrap:anywhere] custom-scrollbar"
           />
@@ -2351,6 +2429,7 @@ ${targetText}
               onCleanText={handleCleanText}
               onClose={handleCloseTextBubble}
               onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
+              onToast={onToast}
               isAiLoading={isAiTextLoading}
             />
           )}
@@ -2392,8 +2471,13 @@ ${targetText}
               onMouseUp={() => {
                 const domSel = window.getSelection()?.toString() || '';
                 if (domSel.trim()) {
+                  const domSelection = window.getSelection();
+                  const range = domSelection && domSelection.rangeCount > 0 ? domSelection.getRangeAt(0) : null;
                   onSelectionChange?.({
                     text: domSel,
+                    from: range?.startOffset ?? 0,
+                    to: range?.endOffset ?? domSel.length,
+                    blockType: detectDomSelectionBlockType(domSelection),
                     mode: 'split',
                     updatedAt: Date.now()
                   });
@@ -2430,7 +2514,7 @@ ${targetText}
       style={{ background: 'var(--bg-editor)' }}
       className="relative w-full h-full flex flex-col overflow-hidden"
     >
-      <div className="w-full h-full flex flex-col max-w-3xl mx-auto px-12 py-10 relative flex-1 min-h-0">
+      <div className={`w-full h-full flex flex-col ${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 relative flex-1 min-h-0 transition-[max-width] duration-200`}>
         <textarea
           id="markdown-editor"
           ref={refToUse}
@@ -2458,8 +2542,9 @@ ${targetText}
           style={{
             background: 'var(--bg-editor)',
             color: 'var(--text-main)',
-            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 12px)',
-            lineHeight: 1.65
+            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+            fontFamily: fontFamily || undefined,
+            lineHeight: lineHeight ?? 1.65
           }}
           className="w-full flex-1 font-mono resize-none border-none focus:outline-none leading-[1.65] selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] placeholder:opacity-40 whitespace-pre-wrap break-words [word-break:break-word] [overflow-wrap:anywhere] custom-scrollbar"
         />
@@ -2496,6 +2581,7 @@ ${targetText}
             onCleanText={handleCleanText}
             onClose={handleCloseTextBubble}
             onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
+            onToast={onToast}
             isAiLoading={isAiTextLoading}
           />
         )}

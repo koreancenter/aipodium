@@ -170,11 +170,11 @@ test('Auto-Project Creation on First Message & Auto-Collapsing Drawer Tests', as
     const appFile = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf-8');
     const selectorFile = fs.readFileSync(path.resolve(process.cwd(), 'src/components/InlineModelSelector.tsx'), 'utf-8');
 
-    // Verify z-50, min-w-[340px] or min-w-[320px], and backdrop isolation
+    // Keep the popover isolated without exceeding narrow viewports.
     assert.match(
       selectorFile,
-      /z-50.*min-w-\[(320|340)px\].*backdrop-blur/,
-      'Model Selector Popover layer must enforce z-50, min-w >= 320px, and floating backdrop'
+      /z-50.*w-\[340px\].*max-w-\[calc\(100vw-32px\)\].*backdrop-blur/,
+      'Model Selector Popover must fit the viewport while retaining its floating backdrop'
     );
 
     // Verify boundary alignment logic to prevent adjacent resizer / panel overlap

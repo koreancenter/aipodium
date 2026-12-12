@@ -121,12 +121,97 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
 
   // 2. Extract & Protect Fenced Code Blocks: ```lang ... ``` or ~~~lang ... ~~~
   text = text.replace(/(?:```|~~~)([a-zA-Z0-9_\-\+#.]*)\n([\s\S]*?)(?:```|~~~)/g, (_match, lang, code) => {
-    const cleanCode = code
+    const languageLabel = lang ? lang.trim().toLowerCase() : 'code';
+    const rawTrimmedCode = code.replace(/\n$/, '');
+
+    if (languageLabel === 'diagram' || languageLabel === 'vibe-diagram') {
+      const escapedJson = rawTrimmedCode
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      let parsedHeight = 300;
+      let shapesHtml = '';
+      try {
+        const parsed = JSON.parse(rawTrimmedCode);
+        const rawH = Number(parsed?.height);
+        if (Number.isFinite(rawH)) {
+          parsedHeight = Math.max(220, Math.min(600, Math.round(rawH)));
+        }
+        const shapes = Array.isArray(parsed?.shapes) ? parsed.shapes : [];
+        const svgPaths: string[] = [];
+        const overlayItems: string[] = [];
+        for (const s of shapes) {
+          if (!s || typeof s !== 'object') continue;
+          const color = /^#[0-9a-fA-F]{3,8}$/.test(String(s.color || '')) ? String(s.color) : '#38BDF8';
+          const x = Number(s.x) || 0;
+          const y = Number(s.y) || 0;
+          const w = Number(s.width ?? s.w) || 120;
+          const h = Number(s.height ?? s.h) || 56;
+          const label = String(s.label || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+          if (s.type === 'arrow') {
+            const x2 = Number(s.x2 ?? x + 120);
+            const y2 = Number(s.y2 ?? y);
+            const angle = Math.atan2(y2 - y, x2 - x);
+            const headLen = 9;
+            const ax1 = x2 - headLen * Math.cos(angle - Math.PI / 6);
+            const ay1 = y2 - headLen * Math.sin(angle - Math.PI / 6);
+            const ax2 = x2 - headLen * Math.cos(angle + Math.PI / 6);
+            const ay2 = y2 - headLen * Math.sin(angle + Math.PI / 6);
+            svgPaths.push(
+              `<path d="M ${x} ${y} L ${x2} ${y2} M ${ax1.toFixed(1)} ${ay1.toFixed(1)} L ${x2} ${y2} L ${ax2.toFixed(1)} ${ay2.toFixed(1)}" stroke="${color}" stroke-width="1.8" fill="none" />`
+            );
+            if (label) {
+              const mx = ((x + x2) / 2 / 720) * 100;
+              const my = ((y + y2) / 2 / parsedHeight) * 100;
+              overlayItems.push(
+                `<span class="absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-white/[0.1] text-[10px] text-[var(--text-main)]" style="left: ${mx.toFixed(2)}%; top: ${my.toFixed(2)}%;">${label}</span>`
+              );
+            }
+          } else {
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+            if (s.type === 'diamond') {
+              svgPaths.push(
+                `<path d="M ${cx} ${y} L ${x + w} ${cy} L ${cx} ${y + h} L ${x} ${cy} Z" stroke="${color}" stroke-width="1.5" fill="${color}1A" />`
+              );
+            } else if (s.type === 'circle') {
+              const rx = w / 2;
+              const ry = h / 2;
+              svgPaths.push(
+                `<path d="M ${x} ${cy} A ${rx} ${ry} 0 1 0 ${x + w} ${cy} A ${rx} ${ry} 0 1 0 ${x} ${cy} Z" stroke="${color}" stroke-width="1.5" fill="${color}1A" />`
+              );
+            } else if (s.type === 'box') {
+              svgPaths.push(
+                `<path d="M ${x} ${y} H ${x + w} V ${y + h} H ${x} Z" stroke="${color}" stroke-width="1.5" fill="${color}1A" />`
+              );
+            }
+            if (label) {
+              const lx = (cx / 720) * 100;
+              const ly = (cy / parsedHeight) * 100;
+              overlayItems.push(
+                `<span class="absolute -translate-x-1/2 -translate-y-1/2 text-[11px] font-medium text-[var(--text-main)] whitespace-nowrap" style="left: ${lx.toFixed(2)}%; top: ${ly.toFixed(2)}%;">${label}</span>`
+              );
+            }
+          }
+        }
+        shapesHtml = `<div class="vibe-diagram-preview relative w-full overflow-hidden" style="height: ${parsedHeight}px"><svg class="absolute inset-0 w-full h-full" viewBox="0 0 720 ${parsedHeight}">${svgPaths.join('')}</svg>${overlayItems.join('')}</div>`;
+      } catch {
+        shapesHtml = `<div class="py-6 text-center text-[11px] text-[var(--text-tertiary)]">다이어그램 데이터</div>`;
+      }
+
+      return storeProtected(
+        `<div class="vibe-diagram-block my-3 rounded-xl border border-white/[0.08] bg-[var(--bg-surface)]/80 overflow-hidden"><div class="vibe-diagram-payload" style="display: none;">${escapedJson}</div>${shapesHtml}</div>`
+      );
+    }
+
+    const cleanCode = rawTrimmedCode
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\n$/, '');
-    const languageLabel = lang ? lang.trim().toLowerCase() : 'code';
+      .replace(/>/g, '&gt;');
     return storeProtected(
       `<div class="my-2.5 rounded-lg border border-[var(--border-structural)] bg-[var(--bg-surface)] shadow-sm overflow-hidden group">
         <div class="px-3 py-1 bg-[var(--bg-editor)] border-b border-[var(--border-structural)] flex items-center justify-between text-[0.625rem] text-[var(--text-muted)] font-mono select-none">
@@ -397,17 +482,41 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
         return formatInline(line);
       }).join('<br/>');
       
+      const buildCalloutBodyHtml = () => {
+        const paragraphs: string[][] = [[]];
+        for (const bqLine of blockquoteLines) {
+          if (!bqLine.trim()) {
+            if (paragraphs[paragraphs.length - 1].length > 0) {
+              paragraphs.push([]);
+            }
+          } else {
+            const innerTrimmed = bqLine.trim();
+            if (innerTrimmed.startsWith('>')) {
+              const nested = innerTrimmed.replace(/^>+\s?/, '');
+              paragraphs[paragraphs.length - 1].push(
+                `<blockquote class="border-l-2 border-[var(--border-luminous)] bg-[var(--bg-surface)] pl-2.5 py-1 my-1 text-[var(--text-muted)] text-xs italic">${formatInline(nested)}</blockquote>`
+              );
+            } else {
+              paragraphs[paragraphs.length - 1].push(formatInline(bqLine));
+            }
+          }
+        }
+        const nonEmpty = paragraphs.filter((p) => p.length > 0);
+        if (nonEmpty.length === 0) return '<p></p>';
+        return nonEmpty.map((p) => `<p>${p.join('<br/>')}</p>`).join('');
+      };
+
       if (options?.isChat) {
         // Chat mode: no emoji badges, flat borderless quote styling
         result.push(`<blockquote class="border-l-2 border-[var(--accent-primary)]/70 pl-2.5 py-1 my-2 text-[var(--text-muted)] text-xs">${processedHtml}</blockquote>`);
       } else if (blockquoteType === 'note') {
-        result.push(`<div class="my-3 border-l-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--accent-primary)]"><div class="font-semibold text-[var(--accent-primary)] text-[0.6875rem] mb-1 flex items-center gap-1.5">NOTE</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-info my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-[var(--accent-primary)] flex gap-3 items-start text-xs leading-[1.65]" data-callout="info"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-[var(--accent-primary)] text-[0.6875rem] mt-0.5">NOTE</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'tip') {
-        result.push(`<div class="my-3 border-l-2 border-[var(--secondary-accent)] bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--secondary-accent)]"><div class="font-semibold text-[var(--secondary-accent)] text-[0.6875rem] mb-1 flex items-center gap-1.5">TIP</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-tip my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-emerald-400 flex gap-3 items-start text-xs leading-[1.65]" data-callout="tip"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-emerald-400 text-[0.6875rem] mt-0.5">TIP</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'important') {
         result.push(`<div class="my-3 border-l-2 border-[var(--accent-primary)] bg-[var(--bg-surface)] text-[var(--text-main)] px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-[var(--accent-primary)]"><div class="font-semibold text-[var(--accent-primary)] text-[0.6875rem] mb-1 flex items-center gap-1.5">IMPORTANT</div><div>${processedHtml}</div></div>`);
       } else if (blockquoteType === 'warning') {
-        result.push(`<div class="my-3 border-l-2 border-amber-500 bg-[var(--bg-surface)] text-amber-200 px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-amber-500"><div class="font-semibold text-amber-400 text-[0.6875rem] mb-1 flex items-center gap-1.5">WARNING</div><div>${processedHtml}</div></div>`);
+        result.push(`<div class="vibe-callout vibe-callout-warning my-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03] border-l-2 border-l-amber-400 flex gap-3 items-start text-xs leading-[1.65]" data-callout="warning"><div class="vibe-callout-badge shrink-0 select-none font-semibold text-amber-400 text-[0.6875rem] mt-0.5">WARNING</div><div class="vibe-callout-body flex-1 min-w-0 text-[var(--text-secondary)]">${buildCalloutBodyHtml()}</div></div>`);
       } else if (blockquoteType === 'caution') {
         result.push(`<div class="my-3 border-l-2 border-rose-500 bg-[var(--bg-surface)] text-rose-200 px-3.5 py-2.5 rounded-r-md text-xs leading-[1.65] shadow-xs border border-[var(--border-structural)] border-l-rose-500"><div class="font-semibold text-rose-400 text-[0.6875rem] mb-1 flex items-center gap-1.5">CAUTION</div><div>${processedHtml}</div></div>`);
       } else {
@@ -625,8 +734,19 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
       continue;
     }
 
-    // Raw Block-level HTML elements: <details>, <summary>, <div>, <p>, table, <iframe ...>, <svg>, <canvas>, <figure>, <style>, etc.
-    const isBlockHtml = /^\s*<(\/)?(details|summary|div|p|table|thead|tbody|tr|th|td|iframe|svg|canvas|figure|figcaption|video|audio|form|center|blockquote|section|header|footer|nav|aside|article|style|script)\b/i.test(trimmed);
+    // Explicit Page Break block (<div class="vibe-page-break"></div>)
+    if (!options?.isChat && /^\s*<div\b[^>]*class=["'][^"']*\bvibe-page-break\b[^"']*["'][^>]*>\s*<\/div>\s*$/i.test(trimmed)) {
+      closeList();
+      closeTable();
+      closeBlockquote();
+      result.push(
+        '<div class="vibe-page-break my-5 flex items-center gap-3 select-none" style="page-break-after: always;"><span class="vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]"></span><span class="vibe-page-break-label text-[11px] font-mono text-[var(--text-tertiary)] shrink-0">--- 다음 페이지 ---</span><span class="vibe-page-break-line flex-1 border-t border-dashed border-white/[0.14]"></span></div>'
+      );
+      continue;
+    }
+
+    // Raw Block-level HTML elements: <details>, <summary>, <div>, <p>, <h1-h6>, table, <iframe ...>, <svg>, <canvas>, <figure>, <style>, etc.
+    const isBlockHtml = /^\s*<(\/)?(details|summary|div|p|h1|h2|h3|h4|h5|h6|table|thead|tbody|tr|th|td|iframe|svg|canvas|figure|figcaption|video|audio|form|center|blockquote|section|header|footer|nav|aside|article|style|script)\b/i.test(trimmed);
     if (isBlockHtml) {
       closeList();
       closeTable();

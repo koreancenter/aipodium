@@ -527,10 +527,10 @@ body,
    ========================================================================== */
 .markdown-preview,
 .markdown-body {
-  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--vibe-font-family, 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 13px);
-  line-height: 1.7;
+  font-size: var(--editor-font-size, 16px);
+  line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
 }
@@ -677,10 +677,10 @@ body,
 .tiptap-prosemirror-body.ProseMirror {
   outline: none;
   min-height: 550px;
-  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--vibe-font-family, 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 13px);
-  line-height: 1.7;
+  font-size: var(--editor-font-size, 16px);
+  line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
 }
@@ -703,22 +703,40 @@ body,
 .tiptap-prosemirror-body.ProseMirror h2,
 .tiptap-prosemirror-body.ProseMirror h3,
 .tiptap-prosemirror-body.ProseMirror h4 {
-  font-size: var(--editor-font-size, 13px) !important;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   color: var(--text-main, #F8FAFC);
-  margin-top: 1.15rem;
-  margin-bottom: 0.45rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
   padding-bottom: 0;
   border-bottom: none;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
+}
+
+.tiptap-prosemirror-body.ProseMirror h1 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.65);
+  font-weight: 700;
+  margin-top: 1.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.tiptap-prosemirror-body.ProseMirror h2 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.32);
+}
+
+.tiptap-prosemirror-body.ProseMirror h3 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.12);
+}
+
+.tiptap-prosemirror-body.ProseMirror h4 {
+  font-size: calc(var(--editor-font-size, 13px) * 1.02);
 }
 
 /* Paragraphs & Text */
 .tiptap-prosemirror-body.ProseMirror p {
   margin-top: 0;
   margin-bottom: 0.75rem;
-  line-height: 1.7;
+  line-height: var(--vibe-line-height, 1.7);
   color: var(--text-secondary, #E2E8F0);
 }
 
@@ -761,7 +779,7 @@ body,
 }
 
 .tiptap-prosemirror-body.ProseMirror li {
-  line-height: 1.7;
+  line-height: var(--vibe-line-height, 1.7);
   color: var(--text-secondary, #E2E8F0);
   margin-bottom: 0.2rem;
 }
@@ -816,6 +834,47 @@ body,
   color: var(--text-muted, #B4C0D3);
   border-radius: 0 6px 6px 0;
   line-height: 1.65;
+}
+
+/* Editorial Highlight Marks */
+.tiptap-prosemirror-body.ProseMirror mark,
+.vibe-highlight-mark {
+  padding: 0.05rem 0.25rem;
+  border-radius: 4px;
+  color: inherit;
+}
+
+/* Editorial Callout Box */
+.tiptap-prosemirror-body.ProseMirror .vibe-callout-body > p:last-child {
+  margin-bottom: 0;
+}
+
+/* Explicit Page Break Indicator & Print Pagination */
+.tiptap-prosemirror-body.ProseMirror .vibe-page-break {
+  margin: 1.35rem 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tiptap-prosemirror-body.ProseMirror .vibe-page-break.ProseMirror-selectednode {
+  outline: 1px dashed rgba(var(--accent-rgb, 56, 189, 248), 0.55);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+@media print {
+  .vibe-page-break,
+  [data-page-break] {
+    page-break-after: always !important;
+    break-after: page !important;
+    border: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    visibility: hidden !important;
+  }
 }
 
 /* Inline Code & Code Blocks */

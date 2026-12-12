@@ -28,6 +28,7 @@ export interface VirtualizedMarkdownPreviewProps {
   className?: string;
   style?: React.CSSProperties;
   isSplitMode?: boolean;
+  canvasWidth?: 'standard' | 'wide';
   onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   /** Number of blocks above which virtualization activates. Defaults to 25. */
   virtualizationThreshold?: number;
@@ -134,6 +135,7 @@ export const VirtualizedMarkdownPreview = forwardRef<
   className = '',
   style = {},
   isSplitMode = false,
+  canvasWidth = 'standard',
   onScroll,
   virtualizationThreshold = 25,
   overscan = 6
@@ -353,7 +355,9 @@ export const VirtualizedMarkdownPreview = forwardRef<
       {/* Main Preview Container */}
       <div
         className={`${
-          isSplitMode ? 'p-6' : 'max-w-3xl mx-auto px-12 py-10'
+          isSplitMode
+            ? 'p-6'
+            : `${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 transition-[max-width] duration-200`
         } min-h-full markdown-preview`}
       >
         {/* Top Spacer to preserve scroll position */}

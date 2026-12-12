@@ -4,7 +4,9 @@ import {
   Check,
   ZoomIn,
   ZoomOut,
-  Settings
+  Menu,
+  Save,
+  X
 } from 'lucide-react';
 import { useTranslation } from '../context/LanguageContext';
 import { getCoreTranslations } from '../locales/coreLocale';
@@ -146,16 +148,28 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
   const t = dict?.core?.menu ?? getCoreTranslations(language).menu;
   const [activeMenu, setActiveMenu] = useState<MenuKey>(null);
   const [activeSubmenu, setActiveSubmenu] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
   const [windowWidth, setWindowWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
 
   useEffect(() => {
-    const onResize = () => setWindowWidth(window.innerWidth);
+    const onResize = () => {
+      setWindowWidth(window.innerWidth);
+      if (window.innerWidth >= 768) setIsMobileMenuOpen(false);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    if (isMobileMenuOpen && windowWidth < 768) {
+      mobileMenuRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    }
+  }, [isMobileMenuOpen, windowWidth]);
 
   // Close menus on outside click or Escape
   useEffect(() => {
@@ -163,12 +177,29 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setActiveMenu(null);
         setActiveSubmenu(null);
+        setIsMobileMenuOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setActiveMenu(null);
         setActiveSubmenu(null);
+        if (isMobileMenuOpen) {
+          setIsMobileMenuOpen(false);
+          mobileMenuTriggerRef.current?.focus();
+        }
+      } else if (e.key === 'Tab' && isMobileMenuOpen && windowWidth < 768) {
+        const buttons = mobileMenuRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+        if (!buttons?.length) return;
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -177,11 +208,13 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [isMobileMenuOpen, windowWidth]);
 
   const closeMenu = () => {
+    if (isMobileMenuOpen) mobileMenuTriggerRef.current?.focus();
     setActiveMenu(null);
     setActiveSubmenu(null);
+    setIsMobileMenuOpen(false);
   };
 
   const handleMenuClick = (key: MenuKey) => {
@@ -190,7 +223,7 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
   };
 
   const handleMenuHover = (key: MenuKey) => {
-    if (activeMenu !== null) {
+    if (windowWidth >= 768 && activeMenu !== null) {
       setActiveMenu(key);
       setActiveSubmenu(null);
     }
@@ -198,10 +231,12 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
 
 
 
-const MENU_POPOVER_CLASS =
-  'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
-const SUBMENU_POPOVER_CLASS =
-  'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
+const MENU_POPOVER_CLASS = windowWidth < 768
+  ? 'p-1 text-xs text-[var(--text-secondary)]'
+  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
+const SUBMENU_POPOVER_CLASS = windowWidth < 768
+  ? 'pl-3 border-l border-[var(--border-color)] text-xs text-[var(--text-secondary)]'
+  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 text-xs text-[var(--text-secondary)]';
 const MENU_ITEM_CLASS =
   'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
 const MENU_ITEM_ACTIVE_CLASS =
@@ -211,32 +246,66 @@ const MENU_HEADER_CLASS =
 const MENU_DIVIDER_CLASS =
   'h-px bg-white/[0.07] my-1';
 
-  if (windowWidth < 768) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setPreferencesInitialTab('ai-engine');
-          setIsPreferencesModalOpen(true);
-        }}
-        className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition-colors cursor-pointer"
-        title={t.settings}
-        aria-label={t.settings}
-      >
-        <Settings className="w-4 h-4" />
-      </button>
-    );
-  }
-
   return (
-    <div ref={containerRef} className="flex items-center select-none text-xs gap-1 ml-1">
+    <div ref={containerRef} className="flex items-center select-none text-xs gap-1 min-w-0 flex-1 md:flex-none md:ml-1">
+      <div className="flex md:hidden items-center gap-2 min-w-0 flex-1">
+        <button
+          ref={mobileMenuTriggerRef}
+          type="button"
+          onClick={() => {
+            setActiveMenu(null);
+            setIsMobileMenuOpen(true);
+          }}
+          className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
+          aria-label={t.openMenu}
+          aria-expanded={isMobileMenuOpen}
+          aria-haspopup="dialog"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
+        <span className="min-w-0 flex-1 truncate text-[var(--text-main)]" title={currentActiveFile || activeSessionTitle}>
+          {currentActiveFile || activeSessionTitle}
+        </span>
+        <button
+          type="button"
+          onClick={handleSaveDocument}
+          className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
+          aria-label={t.saveDocument}
+          title={t.saveDocument}
+        >
+          <Save className="w-4 h-4" />
+        </button>
+      </div>
+      {(windowWidth >= 768 || isMobileMenuOpen) && (
+        <>
+          {windowWidth < 768 && (
+            <button type="button" className="fixed inset-0 z-50 bg-black/50" aria-label={t.closeMenu} onClick={closeMenu} />
+          )}
+          <div
+            ref={windowWidth < 768 ? mobileMenuRef : undefined}
+            role={windowWidth < 768 ? 'dialog' : undefined}
+            aria-modal={windowWidth < 768 ? true : undefined}
+            aria-label={windowWidth < 768 ? t.openMenu : undefined}
+            className={windowWidth < 768
+              ? 'fixed inset-y-0 left-0 z-50 w-[min(320px,calc(100vw-16px))] overflow-y-auto bg-[var(--bg-surface)] border-r border-[var(--border-color)] p-2 whitespace-normal'
+              : 'flex items-center gap-1'}
+          >
+      {windowWidth < 768 && (
+        <div className="flex items-center justify-between px-2 py-1 text-[var(--text-main)]">
+          <span className="font-medium">{t.openMenu}</span>
+          <button type="button" onClick={closeMenu} aria-label={t.closeMenu} className="p-2 rounded-md hover:bg-[var(--bg-surface-hover)]">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
       {/* 1. File */}
       <div className="relative">
         <button
           type="button"
           onClick={() => handleMenuClick('file')}
           onMouseEnter={() => handleMenuHover('file')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'file'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'file'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -314,13 +383,13 @@ const MENU_DIVIDER_CLASS =
             {/* Export submenu */}
             <div
               className="relative"
-              onMouseEnter={() => setActiveSubmenu('export')}
-              onMouseLeave={() => setActiveSubmenu(null)}
+              onMouseEnter={() => { if (windowWidth >= 768) setActiveSubmenu('export'); }}
+              onMouseLeave={() => { if (windowWidth >= 768) setActiveSubmenu(null); }}
             >
-              <div className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors">
+              <button type="button" onClick={() => setActiveSubmenu(windowWidth < 768 && activeSubmenu === 'export' ? null : 'export')} aria-expanded={activeSubmenu === 'export'} className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors">
                 <span>{t.exportOther}</span>
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
-              </div>
+              </button>
 
               {activeSubmenu === 'export' && (
                 <div className={SUBMENU_POPOVER_CLASS}>
@@ -471,7 +540,8 @@ const MENU_DIVIDER_CLASS =
           type="button"
           onClick={() => handleMenuClick('edit')}
           onMouseEnter={() => handleMenuHover('edit')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'edit'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'edit'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -546,7 +616,8 @@ const MENU_DIVIDER_CLASS =
           type="button"
           onClick={() => handleMenuClick('view')}
           onMouseEnter={() => handleMenuHover('view')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'view'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'view'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -615,23 +686,32 @@ const MENU_DIVIDER_CLASS =
 
             {[
               { id: 'wysiwyg', label: t.wysiwygEditor },
+              { id: 'vibe-canvas', label: t.vibeCanvas },
               { id: 'markdown', label: t.markdownEditor },
               { id: 'split', label: t.splitEditor },
-              { id: 'vibe', label: t.vibeCanvas },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  closeMenu();
-                  onUpdateSessionEditorTab(tab.id as any);
-                }}
-                className={editorTab === tab.id ? MENU_ITEM_ACTIVE_CLASS : MENU_ITEM_CLASS}
-              >
-                <span>{tab.label}</span>
-                {editorTab === tab.id && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />}
-              </button>
-            ))}
+            ].map((tab) => {
+              const normalizedActiveTab =
+                editorTab === 'edit'
+                  ? 'markdown'
+                  : editorTab === 'vibe'
+                  ? 'vibe-canvas'
+                  : editorTab;
+              const isSelected = normalizedActiveTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onUpdateSessionEditorTab(tab.id as any);
+                  }}
+                  className={isSelected ? MENU_ITEM_ACTIVE_CLASS : MENU_ITEM_CLASS}
+                >
+                  <span>{tab.label}</span>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />}
+                </button>
+              );
+            })}
 
             <div className={MENU_DIVIDER_CLASS} />
 
@@ -697,10 +777,10 @@ const MENU_DIVIDER_CLASS =
             {handleQuickSeasonTheme && (
               <div
                 className="relative"
-                onMouseEnter={() => setActiveSubmenu('season-theme')}
-                onMouseLeave={() => setActiveSubmenu(null)}
+                onMouseEnter={() => { if (windowWidth >= 768) setActiveSubmenu('season-theme'); }}
+                onMouseLeave={() => { if (windowWidth >= 768) setActiveSubmenu(null); }}
               >
-                <div className={MENU_ITEM_CLASS}>
+                <button type="button" onClick={() => setActiveSubmenu(windowWidth < 768 && activeSubmenu === 'season-theme' ? null : 'season-theme')} aria-expanded={activeSubmenu === 'season-theme'} className={MENU_ITEM_CLASS}>
                   <span>{t.seasonTheme}</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
@@ -712,7 +792,7 @@ const MENU_DIVIDER_CLASS =
                     />
                     <ChevronRight className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
                   </div>
-                </div>
+                </button>
 
                 {activeSubmenu === 'season-theme' && (
                   <div className={SUBMENU_POPOVER_CLASS}>
@@ -756,7 +836,8 @@ const MENU_DIVIDER_CLASS =
           type="button"
           onClick={() => handleMenuClick('tools')}
           onMouseEnter={() => handleMenuHover('tools')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'tools'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'tools'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -809,8 +890,8 @@ const MENU_DIVIDER_CLASS =
             {/* Ghostwriter submenu and toggle */}
             <div
               className="relative"
-              onMouseEnter={() => setActiveSubmenu('ghost-writer')}
-              onMouseLeave={() => setActiveSubmenu(null)}
+              onMouseEnter={() => { if (windowWidth >= 768) setActiveSubmenu('ghost-writer'); }}
+              onMouseLeave={() => { if (windowWidth >= 768) setActiveSubmenu(null); }}
             >
               <div
                 onClick={() => {
@@ -894,7 +975,8 @@ const MENU_DIVIDER_CLASS =
           type="button"
           onClick={() => handleMenuClick('settings')}
           onMouseEnter={() => handleMenuHover('settings')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'settings'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'settings'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -979,7 +1061,8 @@ const MENU_DIVIDER_CLASS =
           type="button"
           onClick={() => handleMenuClick('help')}
           onMouseEnter={() => handleMenuHover('help')}
-          className={`px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          aria-expanded={activeMenu === 'help'}
+          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
             activeMenu === 'help'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -1043,6 +1126,9 @@ const MENU_DIVIDER_CLASS =
           </div>
         )}
       </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

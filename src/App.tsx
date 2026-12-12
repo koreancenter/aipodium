@@ -64,11 +64,11 @@ import { AuthPage } from './components/AuthPage';
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
-import { TableGridPicker } from './components/TableGridPicker';
+import { TableGridPicker } from './components/editor/TableGridPicker';
 import { MarkdownHelpPopover } from './components/MarkdownHelpPopover';
-import { TiptapWysiwygEditorRef } from './components/TiptapWysiwygEditor';
+import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
 import { generateEmptyTable } from './utils/markdownTableHelper';
-import { FreeformDrawingOverlay } from './components/FreeformDrawingOverlay';
+import { FreeformDrawingOverlay } from './components/editor/FreeformDrawingOverlay';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
 import { LinkAttachmentInput } from './components/LinkAttachmentInput';
 import { AiMessageBubble } from './components/AiMessageBubble';
@@ -1483,7 +1483,7 @@ export default function App() {
   // Editor State
   const [fileName, setFileName] = useState<string>('Untitled-1');
   const [editorContent, setEditorContent] = useState<string>('');
-  const [editorTab, setEditorTab] = useState<'wysiwyg' | 'edit' | 'split' | 'preview'>('wysiwyg');
+  const [editorTab, setEditorTab] = useState<'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview'>('wysiwyg');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
   const [activeTocIndex, setActiveTocIndex] = useState<number>(0);
   const tocItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -2535,6 +2535,32 @@ export default function App() {
     setIsSection2Collapsed(false);
   }, []);
 
+  const handleSelectEditorViewMode = useCallback(
+    (nextMode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview' | string) => {
+      const normalizedMode: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'split' | 'preview' =
+        nextMode === 'vibe-canvas' || nextMode === 'vibe'
+          ? 'vibe-canvas'
+          : nextMode === 'markdown' || nextMode === 'edit'
+          ? 'markdown'
+          : nextMode === 'split'
+          ? 'split'
+          : nextMode === 'preview'
+          ? 'preview'
+          : 'wysiwyg';
+
+      setEditorTab(normalizedMode);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: normalizedMode } : s))
+      );
+
+      if (normalizedMode === 'vibe-canvas') {
+        setIsSection1Collapsed(true);
+        setIsSection3Collapsed(true);
+      }
+    },
+    [activeSessionId, setIsSection1Collapsed, setIsSection3Collapsed]
+  );
+
   // Responsive fallback on mobile/tablet viewport resize and default golden ratio calculation
   useEffect(() => {
     const handleResize = () => {
@@ -2606,7 +2632,10 @@ export default function App() {
   );
 
   useEditorEventSubscription('editor:rewrite-applied', (payload) => {
-    if (!payload?.originalText?.trim() || !payload?.rewrittenText?.trim()) return;
+    const originalTrimmed = payload?.originalText?.trim();
+    const rewrittenTrimmed = payload?.rewrittenText?.trim();
+    if (!originalTrimmed || !rewrittenTrimmed) return;
+
     const now = payload.createdAt || Date.now();
     const targetFile = payload.fileName || currentActiveFile || fileName;
     const itemId =
@@ -2616,21 +2645,70 @@ export default function App() {
       minute: '2-digit',
     });
 
-    const newItem: SessionRewriteHistoryItem = {
-      id: itemId,
-      sessionId: activeSessionId,
-      source: 'inline',
-      prompt: payload.prompt,
-      originalText: payload.originalText.trim(),
-      rewrittenText: payload.rewrittenText.trim(),
-      lastAppliedText: payload.rewrittenText.trim(),
-      fileName: targetFile,
-      startOffset: payload.startOffset,
-      endOffset: payload.endOffset,
-      appliedCount: 1,
-      createdAt: now,
+    const promptText = (payload.prompt || '').trim();
+    let actionLabel = '인라인 편집 요청';
+    if (/번역|translat/i.test(promptText)) {
+      actionLabel = '번역 요청';
+    } else if (/요약|summariz/i.test(promptText)) {
+      actionLabel = '요약 요청';
+    } else if (/다듬|refine|polish/i.test(promptText)) {
+      actionLabel = '문장 다듬기';
+    } else if (/간결|줄여|shorten/i.test(promptText)) {
+      actionLabel = '간결하게 다듬기';
+    } else if (/자세|늘려|expand/i.test(promptText)) {
+      actionLabel = '자세하게 확장';
+    } else if (promptText) {
+      actionLabel = promptText.length > 24 ? `${promptText.slice(0, 24)}...` : promptText;
+    }
+
+    const singleLineOriginal = originalTrimmed.replace(/\s+/g, ' ');
+    const excerpt =
+      singleLineOriginal.length > 48
+        ? `${singleLineOriginal.slice(0, 48)}...`
+        : singleLineOriginal;
+
+    const userMsg: ChatMessage = {
+      id: `msg-inline-user-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      sender: 'user',
+      text: `${actionLabel}: "${excerpt}"`,
       timestamp,
+      originalText: originalTrimmed,
+    };
+
+    const aiMsg: ChatMessage = {
+      id: itemId,
+      sender: 'ai',
       model: selectedModel,
+      text: rewrittenTrimmed,
+      timestamp,
+      isStreaming: false,
+      originalText: originalTrimmed,
+      rewrittenText: rewrittenTrimmed,
+      isApplied: true,
+      rewriteHistory: {
+        originalText: originalTrimmed,
+        rewrittenText: rewrittenTrimmed,
+        lastAppliedText: rewrittenTrimmed,
+        fileName: targetFile,
+        startOffset: payload.startOffset,
+        endOffset: payload.endOffset,
+        appliedCount: 1,
+        versions: [
+          {
+            id: `ver-orig-${now}`,
+            label: '원문',
+            text: originalTrimmed,
+            createdAt: now,
+            isOriginal: true,
+          },
+          {
+            id: `ver-rw-${now}`,
+            label: '인라인 편집',
+            text: rewrittenTrimmed,
+            createdAt: now + 1,
+          },
+        ],
+      },
     };
 
     setSessions((prev) =>
@@ -2638,11 +2716,38 @@ export default function App() {
         s.id === activeSessionId
           ? {
               ...s,
-              rewriteHistory: [newItem, ...(s.rewriteHistory || [])].slice(0, 50),
+              messages: [...s.messages, userMsg, aiMsg],
             }
           : s
       )
     );
+  });
+
+  useEditorEventSubscription('editor:request-ai-draft', (payload) => {
+    setIsSection1Collapsed(false);
+    if (isMobile) {
+      setMobileTab('chat');
+    }
+    const contextText = (payload?.cursorContext || payload?.surroundingText || '').trim();
+    if (contextText) {
+      setEditorSelection({
+        text: contextText,
+        fileName: payload?.fileName || currentActiveFile || fileName,
+        mode: payload?.mode || 'wysiwyg',
+        startOffset: payload?.cursorOffset,
+        autoExpand: true,
+        updatedAt: Date.now(),
+      });
+    }
+    const focusOmnibar = () => {
+      if (chatInputRef.current) {
+        chatInputRef.current.focus();
+        const len = chatInputRef.current.value.length;
+        chatInputRef.current.setSelectionRange(len, len);
+      }
+    };
+    requestAnimationFrame(focusOmnibar);
+    setTimeout(focusOmnibar, 80);
   });
 
   // Resolved list of prompt templates for top menu instant injection
@@ -3532,7 +3637,7 @@ export default function App() {
       ? `# ${currentFolder}\n\n`
       : editorContent;
 
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current && !isGuideFile && currentActiveFile !== 'Untitled-1') {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current && !isGuideFile && currentActiveFile !== 'Untitled-1') {
       // 1. 서식 모드 (워드프로세서 방식): 서식 그대로 리치 텍스트 노드로 주입
       const syncedMd = tiptapEditorRef.current.insertFormattedMarkdown(msgText, headerTitle);
       const updated = syncedMd || (editorContent ? `${editorContent}\n\n---\n> [${headerTitle}]\n\n${msgText.trim()}\n` : `> [${headerTitle}]\n\n${msgText.trim()}\n`);
@@ -3593,7 +3698,20 @@ export default function App() {
       const chatT = getCoreTranslations(language).chat;
       const targetMsg = messages.find((m) => m.id === itemId);
       const inlineItem = activeSession?.rewriteHistory?.find((item) => item.id === itemId);
-      const history = targetMsg?.rewriteHistory || inlineItem;
+      const history =
+        targetMsg?.rewriteHistory ||
+        inlineItem ||
+        (targetMsg?.originalText
+          ? {
+              originalText: targetMsg.originalText,
+              rewrittenText: targetMsg.rewrittenText || targetMsg.text,
+              lastAppliedText:
+                targetMsg.isApplied === false
+                  ? targetMsg.originalText
+                  : targetMsg.rewrittenText || targetMsg.text,
+              fileName: currentActiveFile,
+            }
+          : undefined);
       if (!history) return;
 
       const targetFile = history.fileName || currentActiveFile;
@@ -3635,18 +3753,24 @@ export default function App() {
                 editorContent: targetFile === currentActiveFile || !targetFile ? updated : s.editorContent,
                 messages: targetMsg
                   ? s.messages.map((m) =>
-                      m.id === itemId && m.rewriteHistory
+                      m.id === itemId
                         ? {
                             ...m,
-                            rewriteHistory: {
-                              ...m.rewriteHistory,
-                              rewrittenText: appliedTrimmed,
-                              lastAppliedText: appliedTrimmed,
-                              appliedCount: (m.rewriteHistory.appliedCount || 0) + 1,
-                              startOffset: matchStart ?? m.rewriteHistory.startOffset,
-                              endOffset: matchEnd ?? m.rewriteHistory.endOffset,
-                              revertedAt: undefined,
-                            },
+                            rewrittenText: appliedTrimmed,
+                            isApplied: true,
+                            ...(m.rewriteHistory
+                              ? {
+                                  rewriteHistory: {
+                                    ...m.rewriteHistory,
+                                    rewrittenText: appliedTrimmed,
+                                    lastAppliedText: appliedTrimmed,
+                                    appliedCount: (m.rewriteHistory.appliedCount || 0) + 1,
+                                    startOffset: matchStart ?? m.rewriteHistory.startOffset,
+                                    endOffset: matchEnd ?? m.rewriteHistory.endOffset,
+                                    revertedAt: undefined,
+                                  },
+                                }
+                              : {}),
                           }
                         : m
                     )
@@ -3681,7 +3805,17 @@ export default function App() {
       const chatT = getCoreTranslations(language).chat;
       const targetMsg = messages.find((m) => m.id === itemId);
       const inlineItem = activeSession?.rewriteHistory?.find((item) => item.id === itemId);
-      const history = targetMsg?.rewriteHistory || inlineItem;
+      const history =
+        targetMsg?.rewriteHistory ||
+        inlineItem ||
+        (targetMsg?.originalText
+          ? {
+              originalText: targetMsg.originalText,
+              rewrittenText: targetMsg.rewrittenText || targetMsg.text,
+              lastAppliedText: targetMsg.rewrittenText || targetMsg.text,
+              fileName: currentActiveFile,
+            }
+          : undefined);
       if (!history) return;
 
       const restoreTarget = (previousText ?? history.originalText).trim();
@@ -3695,7 +3829,7 @@ export default function App() {
 
       const { updated, replaced, matchStart, matchEnd } = replaceTextSegment(
         docContent,
-        [history.lastAppliedText, history.rewrittenText, targetMsg?.text],
+        [history.lastAppliedText, history.rewrittenText, targetMsg?.rewrittenText, targetMsg?.text],
         restoreTarget,
         history.startOffset,
         history.endOffset
@@ -3711,14 +3845,19 @@ export default function App() {
                     ...s,
                     messages: targetMsg
                       ? s.messages.map((m) =>
-                          m.id === itemId && m.rewriteHistory
+                          m.id === itemId
                             ? {
                                 ...m,
-                                rewriteHistory: {
-                                  ...m.rewriteHistory,
-                                  lastAppliedText: restoreTarget,
-                                  revertedAt,
-                                },
+                                isApplied: false,
+                                ...(m.rewriteHistory
+                                  ? {
+                                      rewriteHistory: {
+                                        ...m.rewriteHistory,
+                                        lastAppliedText: restoreTarget,
+                                        revertedAt,
+                                      },
+                                    }
+                                  : {}),
                               }
                             : m
                         )
@@ -3765,16 +3904,21 @@ export default function App() {
                 editorContent: targetFile === currentActiveFile || !targetFile ? updated : s.editorContent,
                 messages: targetMsg
                   ? s.messages.map((m) =>
-                      m.id === itemId && m.rewriteHistory
+                      m.id === itemId
                         ? {
                             ...m,
-                            rewriteHistory: {
-                              ...m.rewriteHistory,
-                              lastAppliedText: restoreTarget,
-                              startOffset: matchStart ?? m.rewriteHistory.startOffset,
-                              endOffset: matchEnd ?? m.rewriteHistory.endOffset,
-                              revertedAt,
-                            },
+                            isApplied: false,
+                            ...(m.rewriteHistory
+                              ? {
+                                  rewriteHistory: {
+                                    ...m.rewriteHistory,
+                                    lastAppliedText: restoreTarget,
+                                    startOffset: matchStart ?? m.rewriteHistory.startOffset,
+                                    endOffset: matchEnd ?? m.rewriteHistory.endOffset,
+                                    revertedAt,
+                                  },
+                                }
+                              : {}),
                           }
                         : m
                     )
@@ -5364,7 +5508,7 @@ export default function App() {
         unifiedEditorRef.current.applyFormat(formatType);
         return;
       }
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.executeCommand(formatType);
         return;
       }
@@ -5581,7 +5725,7 @@ export default function App() {
   // Smart Word-Processor Grade Table Creator Handler
   const handleInsertTable = useCallback(
     (rows: number, cols: number) => {
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.insertTable(rows, cols);
         setShowTablePicker(false);
         showToast(translateMessage('m062', rows, cols));
@@ -5630,7 +5774,7 @@ export default function App() {
 
   // Undo & Redo handlers for Unified Toolbar
   const handleUndo = useCallback(() => {
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
       tiptapEditorRef.current.undo();
       return;
     }
@@ -5642,7 +5786,7 @@ export default function App() {
   }, [editorTab]);
 
   const handleRedo = useCallback(() => {
-    if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+    if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
       tiptapEditorRef.current.redo();
       return;
     }
@@ -5657,7 +5801,7 @@ export default function App() {
   const handleInsertDrawingToEditor = useCallback(
     (dataUrl: string) => {
       const markdownImage = `\n\n![자유 형식 메모](${dataUrl})\n\n`;
-      if (editorTab === 'wysiwyg' && tiptapEditorRef.current) {
+      if ((editorTab === 'wysiwyg' || editorTab === 'vibe-canvas') && tiptapEditorRef.current) {
         tiptapEditorRef.current.insertFormattedMarkdown(markdownImage, '자유 형식 메모');
       } else {
         const textarea = editorRef.current;
@@ -7378,7 +7522,14 @@ ${sourceTextsCombined}
           noMatchRow = document.createElement('tr');
           noMatchRow.id = 'sheet-no-match-row';
           noMatchRow.style.display = 'none';
-          noMatchRow.innerHTML = '<td colspan="8" style="text-align: center; padding: 2rem 1rem; color: #94a3b8; font-style: italic;">🔍 일치하는 데이터 행이 없습니다.</td>';
+          const noMatchCell = document.createElement('td');
+          noMatchCell.colSpan = 8;
+          noMatchCell.style.textAlign = 'center';
+          noMatchCell.style.padding = '2rem 1rem';
+          noMatchCell.style.color = 'var(--text-tertiary, inherit)';
+          noMatchCell.style.fontStyle = 'italic';
+          noMatchCell.textContent = '일치하는 데이터 행이 없습니다.';
+          noMatchRow.appendChild(noMatchCell);
           tbody.appendChild(noMatchRow);
         }
 
@@ -9137,11 +9288,11 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`${isMobile ? 'h-[38px] relative whitespace-nowrap overflow-hidden' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
+        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
+          <div className="hidden md:flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
             <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight">
               AI Podium
             </span>
@@ -9186,12 +9337,7 @@ ${projectEvents
             setIsTocOpen={setIsTocOpen}
             editorTab={editorTab}
             setEditorTab={setEditorTab}
-            onUpdateSessionEditorTab={(tab) => {
-              setEditorTab(tab);
-              setSessions((prev) =>
-                prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: tab } : s))
-              );
-            }}
+            onUpdateSessionEditorTab={handleSelectEditorViewMode}
             editorFontSize={editorFontSize}
             handleEditorZoomIn={handleEditorZoomIn}
             handleEditorZoomOut={handleEditorZoomOut}
@@ -9700,7 +9846,6 @@ ${projectEvents
                 handleSendToEditor(text);
                 if (isMobile) setMobileTab('editor');
               }}
-              sessionRewriteHistory={activeSession?.rewriteHistory}
               onApplyRewrite={handleApplyRewriteSegment}
               onRevertRewrite={handleRevertRewriteSegment}
               onDiff={(text, model) => {
@@ -10151,14 +10296,7 @@ ${projectEvents
                           value={editorContent}
                           onChange={handleEditorChange}
                           mode={editorTab}
-                          onModeChange={(newMode) => {
-                            const targetTab: 'wysiwyg' | 'edit' | 'split' =
-                              newMode === 'wysiwyg' ? 'wysiwyg' : newMode === 'split' ? 'split' : 'edit';
-                            setEditorTab(targetTab);
-                            setSessions((prev) =>
-                              prev.map((s) => (s.id === activeSessionId ? { ...s, editorTab: targetTab } : s))
-                            );
-                          }}
+                          onModeChange={handleSelectEditorViewMode}
                           onSave={() => handleSaveDocument()}
                           onFocus={() => {
                             lastActiveTextTargetRef.current = 'editor';

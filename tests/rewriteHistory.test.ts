@@ -170,20 +170,23 @@ test('3. finalizeRewriteHistory, buildRewriteHistoryItems, and buildSessionRewri
   assert.ok(!mergedSessionA.some((item) => item.id === 'rw-inline-other-session'));
 });
 
-test('4. ChatPanel, Editor, EventBus, and App.tsx wire session-scoped Rewrite History & Revert buttons', () => {
+test('4. ChatPanel, Editor, EventBus, and App.tsx route inline rewrites into the main chat feed with Revert & Apply controls', () => {
   const bubbleContent = readWorkspaceFile('src/components/AiMessageBubble.tsx');
   assert.match(bubbleContent, /data-rewrite-history-msg=\{msg\.id\}/);
   assert.match(bubbleContent, /onApplyRewrite/);
   assert.match(bubbleContent, /onRevertRewrite/);
+  assert.match(bubbleContent, /msg\.originalText/);
+  assert.match(bubbleContent, /msg\.rewrittenText/);
+  assert.match(bubbleContent, /msg\.isApplied/);
   assert.match(bubbleContent, /prevProps\.msg\.rewriteHistory === nextProps\.msg\.rewriteHistory/);
 
   const chatPanelContent = readWorkspaceFile('src/components/chat/ChatPanel.tsx');
-  assert.match(chatPanelContent, /id="chat-rewrite-history"/);
-  assert.match(chatPanelContent, /id="chat-rewrite-history-toggle"/);
+  assert.doesNotMatch(chatPanelContent, /id="chat-rewrite-history"/);
+  assert.doesNotMatch(chatPanelContent, /id="chat-rewrite-history-toggle"/);
   assert.match(chatPanelContent, /id=\{`chat-msg-\$\{msg\.id\}`\}/);
-  assert.match(chatPanelContent, /buildSessionRewriteHistoryItems/);
-  assert.match(chatPanelContent, /data-revert-history-id=\{item\.id\}/);
-  assert.match(chatPanelContent, /sessionRewriteHistory/);
+  assert.match(chatPanelContent, /scrollToChatBottom\(true\)/);
+  assert.match(chatPanelContent, /onApplyRewrite=\{onApplyRewrite\}/);
+  assert.match(chatPanelContent, /onRevertRewrite=\{onRevertRewrite\}/);
 
   const busContent = readWorkspaceFile('src/context/EditorEventBusContext.tsx');
   assert.match(busContent, /'editor:rewrite-applied'/);
@@ -198,9 +201,11 @@ test('4. ChatPanel, Editor, EventBus, and App.tsx wire session-scoped Rewrite Hi
 
   const appContent = readWorkspaceFile('src/App.tsx');
   assert.match(appContent, /useEditorEventSubscription\('editor:rewrite-applied'/);
+  assert.match(appContent, /messages: \[\.\.\.s\.messages, userMsg, aiMsg\]/);
+  assert.match(appContent, /isApplied: true/);
+  assert.match(appContent, /isApplied: false/);
   assert.match(appContent, /const handleApplyRewriteSegment = useCallback/);
   assert.match(appContent, /const handleRevertRewriteSegment = useCallback/);
-  assert.match(appContent, /sessionRewriteHistory=\{activeSession\?\.rewriteHistory\}/);
   assert.match(appContent, /onApplyRewrite=\{handleApplyRewriteSegment\}/);
   assert.match(appContent, /onRevertRewrite=\{handleRevertRewriteSegment\}/);
   assert.match(appContent, /finalizeRewriteHistory/);

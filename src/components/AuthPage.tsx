@@ -456,7 +456,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
   };
 
   return (
-    <div className="w-full min-h-screen min-h-[100dvh] bg-[var(--bg-main)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] flex flex-col justify-between relative overflow-x-hidden overflow-y-auto season-shell">
+    <div className="w-full min-h-[100dvh] bg-[var(--bg-main)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] flex flex-col justify-between relative overflow-x-hidden overflow-y-auto season-shell">
       {/* Subtle ambient lighting adhering strictly to Season-Aware Minimalism */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -467,7 +467,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
       <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[320px] h-[180px] bg-[var(--accent-primary)]/10 blur-[100px] pointer-events-none rounded-full" />
 
       {/* Main Container: Original pristine max-w-5xl layout */}
-      <div className="relative z-10 w-full max-w-5xl mx-auto min-h-screen min-h-[100dvh] flex flex-col justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+      <div className="relative z-10 w-full max-w-5xl mx-auto min-h-[100dvh] flex flex-col justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         {/* Top Header: Brand Identity & Restored Top-Right Language Toggle */}
         <header className="w-full flex items-center justify-between pb-3 sm:pb-5 border-b border-[var(--border-structural)]">
           <div className="flex items-center gap-2">

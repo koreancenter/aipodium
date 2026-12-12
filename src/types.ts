@@ -26,12 +26,17 @@ export interface ChatActionButton {
   payload?: string;
 }
 
+export type EditorSelectionBlockType = 'table' | 'heading' | 'codeBlock' | 'paragraph';
+
 export interface EditorSelectionContext {
   text: string;
   fileName?: string;
   mode?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  from?: number;
+  to?: number;
   startOffset?: number;
   endOffset?: number;
+  blockType?: EditorSelectionBlockType;
   autoExpand?: boolean;
   updatedAt: number;
 }
@@ -91,6 +96,8 @@ export interface ChatMessage {
   rewriteHistory?: RewriteHistoryMetadata;
   translatedText?: string;
   originalText?: string;
+  rewrittenText?: string;
+  isApplied?: boolean;
   ghostWriterLevel?: string;
   isStreaming?: boolean;
   isThinking?: boolean;
@@ -111,6 +118,8 @@ export interface ChatMessage {
   }[];
 }
 
+export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'markdown';
+
 export interface ChatSession {
   id: string;
   title: string;
@@ -120,7 +129,7 @@ export interface ChatSession {
   rewriteHistory?: SessionRewriteHistoryItem[];
   fileName?: string;
   editorContent?: string;
-  editorTab?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  editorTab?: 'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview';
 }
 
 export interface ProjectEvent {

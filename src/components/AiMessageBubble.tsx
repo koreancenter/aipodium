@@ -15,7 +15,6 @@ import {
   Languages,
   RotateCw,
   X,
-  History,
   RotateCcw,
   Check,
   ChevronDown,
@@ -284,145 +283,123 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
           }}
         />
 
-        {/* Inline Rewrite with AI History & Quick Revert Card */}
-        {msg.rewriteHistory && !msg.isStreaming && (
-          <div
-            data-rewrite-history-msg={msg.id}
-            className="mt-2.5 bg-[var(--bg-editor)] border border-[var(--border-structural)] rounded-lg p-2.5 space-y-2 select-none"
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <History className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                <span className="text-[0.6875rem] font-medium text-[var(--text-main)]">
-                  {chatLabels.rewriteHistoryTitle}
-                </span>
-                {msg.rewriteHistory.fileName && (
-                  <span className="text-[0.625rem] font-mono text-[var(--text-muted)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded truncate max-w-[140px]">
-                    {msg.rewriteHistory.fileName}
+        {/* Subtle Inline Edit / Rewrite Footer Controls */}
+        {(msg.rewriteHistory || (msg.originalText && msg.rewrittenText)) && !msg.isStreaming && (() => {
+          const inlineOriginalText = msg.originalText || msg.rewriteHistory?.originalText || '';
+          const inlineRewrittenText = msg.rewrittenText || msg.rewriteHistory?.rewrittenText || cleanedText;
+          const isInlineReverted = msg.isApplied === false || Boolean(msg.rewriteHistory?.revertedAt);
+          const isInlineApplied =
+            !isInlineReverted && (msg.isApplied === true || (msg.rewriteHistory?.appliedCount || 0) > 0);
+          const inlineFileName = msg.rewriteHistory?.fileName;
+
+          return (
+            <div
+              data-rewrite-history-msg={msg.id}
+              className="mt-2.5 pt-2 border-t border-white/[0.07] space-y-2 select-none"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-medium">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isInlineReverted
+                          ? 'bg-amber-400'
+                          : isInlineApplied
+                          ? 'bg-[var(--secondary-accent)]'
+                          : 'bg-[var(--text-tertiary)]'
+                      }`}
+                    />
+                    <span
+                      className={
+                        isInlineReverted
+                          ? 'text-amber-300'
+                          : isInlineApplied
+                          ? 'text-[var(--secondary-accent)]'
+                          : 'text-[var(--text-muted)]'
+                      }
+                    >
+                      {isInlineReverted
+                        ? chatLabels.rewriteStatusReverted
+                        : isInlineApplied
+                        ? chatLabels.rewriteStatusApplied
+                        : chatLabels.rewriteStatusReady}
+                    </span>
                   </span>
-                )}
-                <span className="inline-flex items-center gap-1 text-[0.625rem] font-medium">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      msg.rewriteHistory.revertedAt
-                        ? 'bg-amber-400'
-                        : (msg.rewriteHistory.appliedCount || 0) > 0
-                        ? 'bg-[var(--secondary-accent)]'
-                        : 'bg-[var(--text-tertiary)]'
-                    }`}
-                  />
-                  <span
-                    className={
-                      msg.rewriteHistory.revertedAt
-                        ? 'text-amber-300'
-                        : (msg.rewriteHistory.appliedCount || 0) > 0
-                        ? 'text-[var(--secondary-accent)]'
-                        : 'text-[var(--text-muted)]'
-                    }
-                  >
-                    {msg.rewriteHistory.revertedAt
-                      ? chatLabels.rewriteStatusReverted
-                      : (msg.rewriteHistory.appliedCount || 0) > 0
-                      ? chatLabels.rewriteStatusApplied
-                      : chatLabels.rewriteStatusReady}
-                  </span>
-                </span>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => setIsRewriteCompareOpen((prev) => !prev)}
-                className="flex items-center gap-1 text-[0.625rem] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
-              >
-                <span>{chatLabels.toggleRewriteCompare}</span>
-                {isRewriteCompareOpen ? (
-                  <ChevronUp className="w-3 h-3" />
-                ) : (
-                  <ChevronDown className="w-3 h-3" />
-                )}
-              </button>
-            </div>
+                  {inlineFileName && (
+                    <span className="text-[0.625rem] font-mono text-[var(--text-muted)] bg-white/[0.04] px-1.5 py-0.5 rounded truncate max-w-[140px]">
+                      {inlineFileName}
+                    </span>
+                  )}
 
-            {!isRewriteCompareOpen && (
-              <div className="text-[0.6875rem] text-[var(--text-muted)] truncate font-sans">
-                <span className="text-[var(--text-tertiary)] mr-1.5">{chatLabels.rewriteOriginalLabel}:</span>
-                <span className="text-[var(--text-muted)]">
-                  {msg.rewriteHistory.originalText.replace(/\s+/g, ' ')}
-                </span>
-              </div>
-            )}
-
-            {isRewriteCompareOpen && (
-              <div className="space-y-1.5 pt-1 border-t border-[var(--border-structural)]">
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md p-2 space-y-1">
-                  <div className="flex items-center justify-between text-[0.625rem] text-[var(--text-muted)] font-medium">
-                    <span>{chatLabels.rewriteOriginalLabel}</span>
-                    {onRevertRewrite && (
-                      <button
-                        type="button"
-                        onClick={() => onRevertRewrite(msg.id, msg.rewriteHistory?.originalText)}
-                        className="text-amber-300 hover:text-amber-200 transition-colors cursor-pointer"
-                      >
-                        {chatLabels.restoreVersionAction}
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-24 overflow-y-auto custom-scrollbar text-[0.6875rem] text-[var(--text-muted)] whitespace-pre-wrap break-words font-sans leading-relaxed select-text">
-                    {msg.rewriteHistory.originalText}
-                  </div>
+                  {inlineOriginalText && (
+                    <button
+                      type="button"
+                      onClick={() => setIsRewriteCompareOpen((prev) => !prev)}
+                      className="flex items-center gap-1 text-[0.625rem] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+                    >
+                      <span>{chatLabels.toggleRewriteCompare}</span>
+                      {isRewriteCompareOpen ? (
+                        <ChevronUp className="w-3 h-3" />
+                      ) : (
+                        <ChevronDown className="w-3 h-3" />
+                      )}
+                    </button>
+                  )}
                 </div>
 
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md p-2 space-y-1">
-                  <div className="flex items-center justify-between text-[0.625rem] text-[var(--accent-primary)] font-medium">
-                    <span>{chatLabels.rewriteResultLabel}</span>
-                    {onApplyRewrite && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onApplyRewrite(
-                            msg.id,
-                            msg.rewriteHistory?.rewrittenText || cleanedText
-                          )
-                        }
-                        className="text-[var(--accent-primary)] hover:opacity-80 transition-opacity cursor-pointer"
-                      >
-                        {chatLabels.applyRewriteAction}
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-24 overflow-y-auto custom-scrollbar text-[0.6875rem] text-[var(--text-main)] whitespace-pre-wrap break-words font-sans leading-relaxed select-text">
-                    {msg.rewriteHistory.rewrittenText || cleanedText}
-                  </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {onRevertRewrite && inlineOriginalText && (
+                    <button
+                      type="button"
+                      onClick={() => onRevertRewrite(msg.id, inlineOriginalText)}
+                      className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] text-[var(--text-secondary)] hover:text-amber-200 text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3 text-amber-400" />
+                      <span>{chatLabels.revertShortAction}</span>
+                    </button>
+                  )}
+                  {onApplyRewrite && inlineRewrittenText && (
+                    <button
+                      type="button"
+                      onClick={() => onApplyRewrite(msg.id, inlineRewrittenText)}
+                      className={`h-6 px-2 rounded-md text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
+                        isInlineApplied
+                          ? 'bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                          : 'bg-[#F1F5F9] hover:bg-white text-[#0F172A]'
+                      }`}
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>{chatLabels.applyRewriteAction}</span>
+                    </button>
+                  )}
                 </div>
               </div>
-            )}
 
-            <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-              {onApplyRewrite && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onApplyRewrite(msg.id, msg.rewriteHistory?.rewrittenText || cleanedText)
-                  }
-                  className="h-6 px-2.5 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <Check className="w-3 h-3" />
-                  <span>{chatLabels.applyRewriteAction}</span>
-                </button>
-              )}
-              {onRevertRewrite && (
-                <button
-                  type="button"
-                  onClick={() => onRevertRewrite(msg.id, msg.rewriteHistory?.originalText)}
-                  className="h-6 px-2.5 rounded-md bg-[var(--bg-elevated)] hover:bg-white/[0.08] border border-[var(--border-structural)] hover:border-[var(--border-luminous)] text-[var(--text-muted)] hover:text-amber-200 text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3 text-amber-400" />
-                  <span>{chatLabels.revertRewriteAction}</span>
-                </button>
+              {isRewriteCompareOpen && inlineOriginalText && (
+                <div className="space-y-1.5 pt-1">
+                  <div className="bg-[var(--bg-editor)]/70 border border-white/[0.06] rounded-md p-2 space-y-1">
+                    <div className="text-[0.625rem] text-[var(--text-muted)] font-medium">
+                      {chatLabels.rewriteOriginalLabel}
+                    </div>
+                    <div className="max-h-24 overflow-y-auto custom-scrollbar text-[0.6875rem] text-[var(--text-secondary)] whitespace-pre-wrap break-words font-sans leading-relaxed select-text">
+                      {inlineOriginalText}
+                    </div>
+                  </div>
+
+                  <div className="bg-[var(--bg-editor)]/70 border border-white/[0.06] rounded-md p-2 space-y-1">
+                    <div className="text-[0.625rem] text-[var(--accent-primary)] font-medium">
+                      {chatLabels.rewriteResultLabel}
+                    </div>
+                    <div className="max-h-24 overflow-y-auto custom-scrollbar text-[0.6875rem] text-[var(--text-main)] whitespace-pre-wrap break-words font-sans leading-relaxed select-text">
+                      {inlineRewrittenText}
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Expandable Translation Block beneath Original Text */}
         {activeTranslation && !isTranslationHidden && (
@@ -580,6 +557,9 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
     prevProps.msg.groundingSources === nextProps.msg.groundingSources &&
     prevProps.msg.tokens === nextProps.msg.tokens &&
     prevProps.msg.actionButtons === nextProps.msg.actionButtons &&
-    prevProps.msg.rewriteHistory === nextProps.msg.rewriteHistory
+    prevProps.msg.rewriteHistory === nextProps.msg.rewriteHistory &&
+    prevProps.msg.originalText === nextProps.msg.originalText &&
+    prevProps.msg.rewrittenText === nextProps.msg.rewrittenText &&
+    prevProps.msg.isApplied === nextProps.msg.isApplied
   );
 });

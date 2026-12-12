@@ -47,7 +47,7 @@ test('4. UnifiedEditor, ChatPanel, UniversalPromptInput, and App.tsx wire select
   assert.doesNotMatch(unifiedContent, /unified-editor-rewrite-ai-btn/);
   assert.doesNotMatch(unifiedContent, /unified-editor-pin-anchor-btn/);
 
-  const bubbleContent = readWorkspaceFile('src/components/TextFloatingBubbleMenu.tsx');
+  const bubbleContent = readWorkspaceFile('src/components/editor/TextFloatingBubbleMenu.tsx');
   assert.match(bubbleContent, /bt\.quickRefine/);
   assert.match(bubbleContent, /bt\.quickSummarize/);
   assert.match(bubbleContent, /bt\.quickTranslate/);

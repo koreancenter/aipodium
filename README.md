@@ -76,6 +76,14 @@ If the variable is missing, the Google Drive connect button is disabled and user
 
 ---
 
+## Ollama proxy and reverse proxy setup
+
+The server-side Ollama proxy accepts HTTP(S) endpoints on `localhost`, `127.0.0.1`, and `[::1]` by default. To permit additional trusted hosts, set `ALLOWED_OLLAMA_HOSTS` to a comma-separated list of exact hostnames or IP addresses, without ports or schemes (for example, `ollama.internal,192.168.1.10`). IPv6 addresses use brackets. Link-local addresses are always rejected, and redirects are not followed. Only allow hosts whose DNS and services you trust.
+
+The server trusts one reverse proxy hop for client IP resolution. Deploy it behind exactly one trusted proxy that overwrites incoming `X-Forwarded-For` headers, and prevent clients from reaching the server directly; otherwise clients can spoof their IP and bypass rate limits.
+
+---
+
 *💡 Any work done in Guest Mode will be preserved and linked to your account once you sign up or log in via the profile menu at the top.*
 
 ## 언어 설정
