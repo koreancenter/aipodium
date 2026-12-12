@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+.tmpgen/
+.kr2.txt
+.kr3.txt
+.kr_lines.txt
+.aistudio/

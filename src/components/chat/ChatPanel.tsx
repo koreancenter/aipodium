@@ -480,7 +480,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   ) : (
                     <div key={msg.id} id={`chat-msg-${msg.id}`} className="flex gap-2.5 items-start select-text justify-end">
-                      <div className="rounded-lg p-3 text-xs leading-relaxed space-y-2 select-text cursor-text bg-[var(--bg-elevated)] border border-white/[0.07] text-[var(--text-main)] max-w-[85%]">
+                      <div className="min-w-0 rounded-lg p-3 text-xs leading-relaxed space-y-2 select-text cursor-text bg-[var(--bg-elevated)] border border-white/[0.07] text-[var(--text-main)] max-w-[85%]">
                         {/* Attachment Rendering */}
                         {msg.attachments && msg.attachments.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-0.5 border-b border-white/[0.07] pb-1.5 select-none">
@@ -496,16 +496,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                     className="max-h-36 rounded border border-white/[0.07] object-cover"
                                   />
                                 ) : att.type === 'link' ? (
-                                  <div className="flex items-center gap-1 px-1 text-[0.6875rem] text-[var(--text-main)] font-mono">
+                                  <div className="flex min-w-0 max-w-full items-center gap-1 px-1 text-[0.6875rem] text-[var(--text-main)] font-mono">
                                     <Link2 className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                    <span className="truncate max-w-[150px] font-medium">{att.name}</span>
-                                    <span className="text-[0.625rem] text-[var(--text-secondary)]">({att.size})</span>
+                                    <span className="min-w-0 flex-1 truncate font-medium">{att.name}</span>
+                                    <span className="shrink-0 text-[0.625rem] text-[var(--text-secondary)]">({att.size})</span>
                                   </div>
                                 ) : (
-                                  <div className="flex items-center gap-1.5 px-1 text-[0.6875rem] text-[var(--text-main)] font-mono">
+                                  <div className="flex min-w-0 max-w-full items-center gap-1.5 px-1 text-[0.6875rem] text-[var(--text-main)] font-mono">
                                     <FileText className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                                    <span className="truncate max-w-[150px] font-medium">{att.name}</span>
-                                    <span className="text-[0.625rem] text-[var(--text-secondary)]">({att.size})</span>
+                                    <span className="min-w-0 flex-1 truncate font-medium">{att.name}</span>
+                                    <span className="shrink-0 text-[0.625rem] text-[var(--text-secondary)]">({att.size})</span>
                                   </div>
                                 )}
                               </div>
@@ -541,7 +541,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                               <Quote className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
                               <span>{t.selectionContextLabel}</span>
                               {msg.selectionContext.fileName && (
-                                <span className="font-mono text-[var(--text-secondary)] truncate max-w-[160px]">
+                                <span className="min-w-0 flex-1 font-mono text-[var(--text-secondary)] truncate">
                                   {msg.selectionContext.fileName}
                                 </span>
                               )}

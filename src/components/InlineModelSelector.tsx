@@ -793,13 +793,13 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   }
 
   return (
-    <div className="relative inline-flex items-center gap-1 select-none overflow-visible">
+    <div className="relative inline-flex min-w-0 max-w-full items-center gap-1 select-none overflow-visible">
       {/* Trigger Button */}
       <button
         ref={buttonRef}
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`h-6 max-w-[220px] px-2 rounded-md text-[0.6875rem] font-normal flex items-center gap-1.5 transition-colors cursor-pointer ${
+        className={`h-6 min-w-0 max-w-full md:max-w-[220px] px-2 rounded-md text-[0.6875rem] font-normal flex items-center gap-1.5 transition-colors cursor-pointer ${
           isOpen
             ? 'bg-white/[0.08] text-[var(--accent-primary)]'
             : hasMultipleModels
@@ -828,7 +828,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
             style={{ left: `${popoverShift}px` }}
             onWheel={(e) => e.stopPropagation()}
             onKeyDown={handlePaletteKeyDown}
-            className="absolute bottom-full mb-2 z-50 w-[340px] min-w-[340px] max-w-[340px] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
+            className="absolute bottom-full mb-2 z-50 w-[340px] max-w-[calc(100vw-32px)] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
           >
             {/* 1. Borderless Command Search Row */}
             <div className="shrink-0 px-3.5 py-2.5 border-b border-white/[0.06] flex items-center gap-2.5">

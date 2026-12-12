@@ -32,8 +32,8 @@ import {
   clearTableCells,
   toggleTableCellFormat
 } from '../../utils/markdownTableHelper';
-import { TableFloatingBubbleMenu } from '../TableFloatingBubbleMenu';
-import { TextFloatingBubbleMenu, TextFormatAction } from '../TextFloatingBubbleMenu';
+import { TableFloatingBubbleMenu } from './TableFloatingBubbleMenu';
+import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import { VisualTableModal } from '../VisualTableModal';
 import { TiptapWysiwygEditor, TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
 import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';

@@ -64,11 +64,11 @@ import { AuthPage } from './components/AuthPage';
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
-import { TableGridPicker } from './components/TableGridPicker';
+import { TableGridPicker } from './components/editor/TableGridPicker';
 import { MarkdownHelpPopover } from './components/MarkdownHelpPopover';
 import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
 import { generateEmptyTable } from './utils/markdownTableHelper';
-import { FreeformDrawingOverlay } from './components/FreeformDrawingOverlay';
+import { FreeformDrawingOverlay } from './components/editor/FreeformDrawingOverlay';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
 import { LinkAttachmentInput } from './components/LinkAttachmentInput';
 import { AiMessageBubble } from './components/AiMessageBubble';
@@ -9288,11 +9288,11 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`${isMobile ? 'h-[38px] relative whitespace-nowrap overflow-hidden' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
+        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
+          <div className="hidden md:flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
             <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight">
               AI Podium
             </span>

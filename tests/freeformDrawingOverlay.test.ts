@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { computeStrokesBoundingBox, type Stroke } from '../src/components/FreeformDrawingOverlay.tsx';
+import { computeStrokesBoundingBox, type Stroke } from '../src/components/editor/FreeformDrawingOverlay.tsx';
 
 test('FreeformDrawingOverlay unit tests', async (t) => {
   await t.test('stroke point recording and interpolation math', () => {
@@ -111,7 +111,7 @@ test('FreeformDrawingOverlay unit tests', async (t) => {
   });
 
   await t.test('FreeformDrawingOverlay uses auto-crop export, auto-closes on insert, and uses ultra-slim icon controls', () => {
-    const src = fs.readFileSync(path.resolve('src/components/FreeformDrawingOverlay.tsx'), 'utf8');
+    const src = fs.readFileSync(path.resolve('src/components/editor/FreeformDrawingOverlay.tsx'), 'utf8');
     assert.ok(src.includes('exportCroppedDrawingDataUrl'));
     assert.ok(src.includes('onInsertImageToEditor(dataUrl);'));
     assert.ok(src.includes('onClose();'));

@@ -201,7 +201,7 @@ test('External Link Ingestion Pipeline & Model Selector', async (t) => {
     // Verify dynamic height and matte precision command palette surface
     assert.match(
       selectorFile,
-      /w-\[340px\]\s+min-w-\[340px\]\s+max-w-\[340px\]\s+h-auto\s+max-h-\[360px\]\s+flex\s+flex-col\s+bg-\[var\(--bg-elevated\)\]\/95\s+backdrop-blur-xl\s+border\s+border-white\/\[0\.09\]\s+shadow-\[0_24px_48px_-12px_rgba\(0,0,0,0\.85\)\]\s+rounded-xl\s+overflow-hidden/,
+      /w-\[340px\]\s+max-w-\[calc\(100vw-32px\)\]\s+h-auto\s+max-h-\[360px\]\s+flex\s+flex-col\s+bg-\[var\(--bg-elevated\)\]\/95\s+backdrop-blur-xl\s+border\s+border-white\/\[0\.09\]\s+shadow-\[0_24px_48px_-12px_rgba\(0,0,0,0\.85\)\]\s+rounded-xl\s+overflow-hidden/,
       'Outer popover container must enforce dynamic compact height and matte precision command palette glass surface'
     );
 

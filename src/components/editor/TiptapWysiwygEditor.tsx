@@ -46,7 +46,7 @@ import { extractChangedMarkdownSpan } from '../../utils/rewriteHistory';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
-import { TextFloatingBubbleMenu, TextFormatAction } from '../TextFloatingBubbleMenu';
+import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import {
   InteractiveDiagramBlock,
   DEFAULT_DIAGRAM_SHAPES,

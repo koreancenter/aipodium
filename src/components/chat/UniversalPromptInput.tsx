@@ -400,7 +400,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
           {chatAttachments.map((att) => (
             <div
               key={att.id}
-              className="group flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-white/[0.07] rounded-md px-2 py-0.5 text-[0.6875rem] text-[var(--text-main)] select-none"
+              className="group flex min-w-0 max-w-full items-center gap-1.5 bg-[var(--bg-elevated)] border border-white/[0.07] rounded-md px-2 py-0.5 text-[0.6875rem] text-[var(--text-main)] select-none"
             >
               {att.isParsing ? (
                 <RotateCw className="w-3 h-3 text-[var(--accent-primary)] animate-spin shrink-0" />
@@ -409,8 +409,8 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
               ) : (
                 <Paperclip className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
               )}
-              <span className="truncate max-w-[140px] font-mono text-[var(--text-main)]">{att.name}</span>
-              <span className="text-[0.625rem] text-[var(--text-secondary)] font-mono">({att.size})</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-[var(--text-main)]">{att.name}</span>
+              <span className="shrink-0 text-[0.625rem] text-[var(--text-secondary)] font-mono">({att.size})</span>
               <button
                 type="button"
                 onClick={() => onRemoveAttachment(att.id)}
@@ -450,7 +450,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                   {t.selectionExcerpt(truncatedExcerpt)}
                 </span>
                 {editorSelection?.fileName && (
-                  <span className="text-[0.625rem] font-mono text-[var(--text-secondary)] truncate max-w-[110px] bg-[var(--bg-elevated)] border border-white/[0.07] px-1.5 py-0.5 rounded shrink-0">
+                  <span className="min-w-0 max-w-[110px] text-[0.625rem] font-mono text-[var(--text-secondary)] truncate bg-[var(--bg-elevated)] border border-white/[0.07] px-1.5 py-0.5 rounded">
                     {editorSelection.fileName}
                   </span>
                 )}
@@ -494,7 +494,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.12 }}
-            className="absolute bottom-full left-3 mb-2 w-80 max-h-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl z-50 flex flex-col overflow-hidden"
+            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100%-24px)] max-h-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl z-50 flex flex-col overflow-hidden"
           >
             {/* Header / Filter Chips */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.07] bg-[var(--bg-surface)]/60">
@@ -683,8 +683,8 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
       )}
 
       {/* Bottom Action Bar - Bottom-Flush Clean IDE Style */}
-      <div className="flex items-center justify-between px-2.5 pb-2 pt-0.5 bg-transparent overflow-visible">
-        <div className="flex items-center gap-1 overflow-visible">
+      <div className="flex items-center justify-between min-w-0 px-2.5 pb-2 pt-0.5 bg-transparent overflow-visible">
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-visible">
           {/* File Attach Button */}
           <button
             type="button"
@@ -766,7 +766,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
         </div>
 
         {/* Right Send Action Buttons */}
-        <div className="flex items-center gap-1.5 ml-auto">
+        <div className="flex shrink-0 items-center gap-1.5 ml-auto">
           {ghostWriterLevel !== 'off' && (
             <button
               type="button"

@@ -4,6 +4,8 @@ const CORE_TRANSLATIONS = {
   ko: {
     appTitle: 'AI Podium - 내가 지휘하는 AI 오케스트라',
     menu: {
+      openMenu: '메뉴 열기',
+      closeMenu: '메뉴 닫기',
       file: '파일',
       newProject: '새 프로젝트',
       newMarkdown: '새 마크다운 문서',
@@ -190,6 +192,8 @@ const CORE_TRANSLATIONS = {
   en: {
     appTitle: 'AI Podium - Your AI Orchestra, Conducted by You',
     menu: {
+      openMenu: 'Open menu',
+      closeMenu: 'Close menu',
       file: 'File',
       newProject: 'New project',
       newMarkdown: 'New Markdown document',

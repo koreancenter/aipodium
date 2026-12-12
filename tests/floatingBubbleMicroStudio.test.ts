@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { detectSelectionContextType } from '../src/components/TextFloatingBubbleMenu';
+import { detectSelectionContextType } from '../src/components/editor/TextFloatingBubbleMenu';
 
 const readWorkspaceFile = (relPath: string): string =>
   fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf-8');
@@ -48,7 +48,7 @@ test('1. detectSelectionContextType accurately classifies non-Korean, tabular/me
 });
 
 test('2. TextFloatingBubbleMenu removes redundant block buttons and keeps only 3 essential inline marks', () => {
-  const bubbleContent = readWorkspaceFile('src/components/TextFloatingBubbleMenu.tsx');
+  const bubbleContent = readWorkspaceFile('src/components/editor/TextFloatingBubbleMenu.tsx');
 
   // Removed redundant block controls & icons
   assert.doesNotMatch(bubbleContent, /\bHeading1\b|\bHeading2\b|\bHeading3\b/);
@@ -64,7 +64,7 @@ test('2. TextFloatingBubbleMenu removes redundant block buttons and keeps only 3
 });
 
 test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verbs, Alt+V icon trigger, toast errors, and Review State bar', () => {
-  const bubbleContent = readWorkspaceFile('src/components/TextFloatingBubbleMenu.tsx');
+  const bubbleContent = readWorkspaceFile('src/components/editor/TextFloatingBubbleMenu.tsx');
 
   // Matte obsidian surface
   assert.ok(
@@ -85,7 +85,7 @@ test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verb
   assert.ok(bubbleContent.includes('MessageSquarePlus'));
   assert.ok(bubbleContent.includes('title="AI에게 직접 지시 (Alt+V)"'));
   assert.ok(bubbleContent.includes('id="text-bubble-direct-prompt-input"'));
-  assert.ok(bubbleContent.includes('w-[260px]'));
+  assert.ok(bubbleContent.includes('w-[min(260px,72vw)] min-w-0'));
   assert.match(bubbleContent, /e\.altKey\s*&&/);
 
   // Compact engine-missing notice uses onToast instead of inline red banner
