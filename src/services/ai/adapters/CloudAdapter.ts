@@ -123,7 +123,7 @@ export class CloudAdapter implements AiProviderAdapter {
     }
 
     if (!res) {
-      const errorMsg = '💡 **AI 통신 안내**: 로컬 서버에 연결할 수 없으며 클라우드 API 키가 설정되지 않았습니다.';
+      const errorMsg = '**AI 통신 안내**: 로컬 서버에 연결할 수 없으며 클라우드 API 키가 설정되지 않았습니다.';
       options.onChunk(errorMsg);
       return { fullText: errorMsg };
     }
@@ -159,7 +159,7 @@ export class CloudAdapter implements AiProviderAdapter {
                 if (parsed.groundingSources) finalGrounding = parsed.groundingSources;
               }
               if (parsed.error) {
-                const errPiece = `\n\n⚠️ ${parsed.error}`;
+                const errPiece = `\n\n${parsed.error}`;
                 fullText += errPiece;
                 options.onChunk(errPiece);
               }
@@ -196,7 +196,7 @@ export class CloudAdapter implements AiProviderAdapter {
         return this.streamDirectProvider(options, resolvedApiKey);
       }
       const vendor = this.inferVendorFromModel(options.model);
-      const errorMsg = `💡 **AI 엔진 안내**: ${data.error || '응답을 생성할 수 없습니다.'}\n\n*설정([Ctrl+,])의 [AI 엔진 설정]에서 **${vendor.toUpperCase()} API 키**를 등록하거나, 상단 모드를 [Local PC (Ollama)]로 전환하여 사용할 수 있습니다.*`;
+      const errorMsg = `**AI 엔진 안내**: ${data.error || '응답을 생성할 수 없습니다.'}\n\n*설정([Ctrl+,])의 [AI 엔진 설정]에서 **${vendor.toUpperCase()} API 키**를 등록하거나, 상단 모드를 [Local PC (Ollama)]로 전환하여 사용할 수 있습니다.*`;
       options.onChunk(errorMsg);
       return { fullText: errorMsg };
     }
@@ -237,7 +237,7 @@ export class CloudAdapter implements AiProviderAdapter {
         if (!directRes.ok) {
           const errData = await directRes.json().catch(() => ({}));
           const errMsg = errData?.error?.message || `Google Gemini 통신 오류 (${directRes.status})`;
-          const errText = `\n\n⚠️ ${errMsg}`;
+          const errText = `\n\n${errMsg}`;
           options.onChunk(errText);
           return { fullText: errText };
         }
@@ -247,7 +247,7 @@ export class CloudAdapter implements AiProviderAdapter {
         options.onChunk(fullText);
         return { fullText };
       } catch (err: any) {
-        const msg = `⚠️ Google Gemini 직접 호출 실패: ${err?.message || '네트워크 오류'}`;
+        const msg = `Google Gemini 직접 호출 실패: ${err?.message || '네트워크 오류'}`;
         options.onChunk(msg);
         return { fullText: msg };
       }
@@ -280,7 +280,7 @@ export class CloudAdapter implements AiProviderAdapter {
         if (!directRes.ok) {
           const errData = await directRes.json().catch(() => ({}));
           const errMsg = errData?.error?.message || `${vendor.toUpperCase()} API 통신 오류 (${directRes.status})`;
-          const errText = `\n\n⚠️ ${errMsg}`;
+          const errText = `\n\n${errMsg}`;
           options.onChunk(errText);
           return { fullText: errText };
         }
@@ -290,13 +290,13 @@ export class CloudAdapter implements AiProviderAdapter {
         options.onChunk(fullText);
         return { fullText };
       } catch (err: any) {
-        const msg = `⚠️ ${vendor.toUpperCase()} 직접 호출 실패: ${err?.message || '네트워크 오류'}`;
+        const msg = `${vendor.toUpperCase()} 직접 호출 실패: ${err?.message || '네트워크 오류'}`;
         options.onChunk(msg);
         return { fullText: msg };
       }
     }
 
-    const fallbackMsg = `💡 **AI 직접 호출 안내**: ${vendor.toUpperCase()} 직접 통신은 아직 준비 중입니다. 설정에서 Gemini API 키를 등록하거나 상단 모드를 Local PC (Ollama)로 전환하세요.`;
+    const fallbackMsg = `**AI 직접 호출 안내**: ${vendor.toUpperCase()} 직접 통신은 아직 준비 중입니다. 설정에서 Gemini API 키를 등록하거나 상단 모드를 Local PC (Ollama)로 전환하세요.`;
     options.onChunk(fallbackMsg);
     return { fullText: fallbackMsg };
   }

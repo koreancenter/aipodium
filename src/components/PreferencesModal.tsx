@@ -675,7 +675,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
       if (selectedVendor === 'gemini') {
         if (!isValidGeminiKeyFormat(sanitizedKey)) {
-          onToast('⚠️ 올바른 Gemini API 키 형식을 입력해 주세요.', 'warn');
+          onToast('올바른 Gemini API 키 형식을 입력해 주세요.', 'warn');
           return;
         }
         try {
@@ -683,12 +683,12 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           if (!diag.valid) {
             const errDetail = diag.errorMessage || (diag.statusCode ? `HTTP ${diag.statusCode}` : '인증 실패');
             console.error(`Gemini verification error: ${errDetail}`);
-            onToast(`⚠️ API 검증 실패: ${errDetail}`, 'error');
+            onToast(`API 검증 실패: ${errDetail}`, 'error');
             return;
           }
         } catch (err: any) {
           console.error('Gemini Key verification failed:', err);
-          onToast(`⚠️ API 검증 실패: ${err?.message || '네트워크 오류'}`, 'error');
+          onToast(`API 검증 실패: ${err?.message || '네트워크 오류'}`, 'error');
           return;
         }
       }
@@ -842,7 +842,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                   }`}
                 >
                   {isActive && (
-                    <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
+                    <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
                   )}
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'}`} />
                   <span>{tab.label}</span>
@@ -876,7 +876,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                     }`}
                   >
                     {isActive && (
-                      <span className="cyber-active-rail absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full pointer-events-none" />
+                      <span className="nav-active-rail absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full pointer-events-none" />
                     )}
                     <span className="flex items-center gap-2 truncate">
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'}`} />
@@ -1217,7 +1217,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                               }`}
                             >
                               {isSelected && (
-                                <span className="cyber-active-rail absolute bottom-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
+                                <span className="nav-active-rail absolute bottom-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
                               )}
                               <div className="flex items-center gap-1.5 text-xs font-normal">
                                 <span>{vendorShort}</span>

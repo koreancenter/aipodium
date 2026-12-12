@@ -30,7 +30,7 @@ function loadKatexStyles(): void {
  * - Images (![alt](url "title")), Linked images ([![alt](url)](link)), Reference links ([text][ref]), Autolinks (<https://...>, <email>)
  * - LaTeX / MathJax / KaTeX formulas ($...$ inline, $$...$$ display block, \(...\), \[...\])
  * - Fenced code blocks (```lang ... ```, ~~~lang ... ~~~) with copy button and language tag
- * - Footnotes ([^1] reference and [^1]: definition with back-links ↩)
+ * - Footnotes ([^1] reference and [^1]: definition with back-links )
  * - Definition lists (Term\n: Definition)
  * - Soft and hard line breaks
  */
@@ -776,7 +776,7 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
       return `<li id="fn-${id}" class="text-[0.6875rem] text-[var(--text-muted)] my-1 leading-normal flex items-start gap-1">
         <span class="font-mono text-[var(--accent-primary)] font-semibold">[${id}]</span>
         <span>${formatInline(footnotes[id])}</span>
-        <a href="#fnref-${id}" class="text-[var(--accent-primary)] hover:opacity-80 font-semibold ml-1" title="Back to reference">↩</a>
+        <a href="#fnref-${id}" class="text-[var(--accent-primary)] hover:opacity-80 font-semibold ml-1" title="Back to reference"></a>
       </li>`;
     }).join('');
 

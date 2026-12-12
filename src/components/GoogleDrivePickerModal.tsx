@@ -572,7 +572,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
               >
                 <span>{t.tabOpen}</span>
                 {activeTab === 'open' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
 
@@ -587,7 +587,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
               >
                 <span>{t.tabSave}</span>
                 {activeTab === 'save' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
 
@@ -602,7 +602,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
               >
                 <span>{t.tabFolder}</span>
                 {activeTab === 'folders' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
             </div>
@@ -876,7 +876,7 @@ export const GoogleDrivePickerModal: React.FC<GoogleDrivePickerModalProps> = ({
                       <option value="root">{t.rootFolder}</option>
                       {folders.map((f) => (
                         <option key={f.id} value={f.id}>
-                          📁 {f.name}
+                          {f.name}
                         </option>
                       ))}
                     </select>

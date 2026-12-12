@@ -1,6 +1,5 @@
 /**
- * WorkspaceDrawer Component (Phase 3.2 Layout Deconstruction)
- * Encapsulates the complete right-side workspace project file explorer:
+ * Complete right-side workspace project file explorer:
  * - VS Code standard file tree with recursive folder support
  * - Workspace header actions (New File, New Folder, SSOT Generator, Drift Auditor)
  * - Cloud & Git badges (Google Drive, GitHub sync)
@@ -364,7 +363,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             <div className={`flex items-center justify-between h-[34px] pl-2 ${isMobile ? 'pr-2' : 'pr-9'} bg-[var(--bg-surface)] border-b border-white/[0.07] shrink-0 text-[var(--text-secondary)] select-none`}>
             <div className="flex items-center gap-1 shrink-0 ml-auto">
 
-              {/* [📁+ New Folder] */}
+              {/* [+ New Folder] */}
               <button
                 type="button"
                 onClick={() => onCreateSession?.()}
@@ -374,7 +373,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 <FolderPlus className="w-3.5 h-3.5" />
               </button>
 
-              {/* [📄+ New File] */}
+              {/* [+ New File] */}
               <button
                 type="button"
                 onClick={() => onCreateFile()}
@@ -384,7 +383,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 <FilePlus className="w-3.5 h-3.5" />
               </button>
 
-              {/* [📂 Manage Workspace Folder] */}
+              {/* [Manage Workspace Folder] */}
               <button
                 type="button"
                 onClick={() => onOpenWorkspaceModal?.()}
@@ -394,7 +393,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 <FolderOpen className="w-3.5 h-3.5" />
               </button>
 
-              {/* [✨ SSOT Generator] */}
+              {/* [SSOT Generator] */}
               <button
                 type="button"
                 onClick={() => onOpenSSOTModal(activeSession?.title)}
@@ -404,7 +403,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 <Sparkles className="w-3.5 h-3.5" />
               </button>
 
-              {/* [🛡️ SSOT Drift Auditor] */}
+              {/* [SSOT Drift Auditor] */}
               {onOpenDriftModal && (
                 <button
                   type="button"
@@ -416,7 +415,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 </button>
               )}
 
-              {/* [☁️ Google Drive Picker] */}
+              {/* [Google Drive Picker] */}
               {onOpenGoogleDrive && (
                 <button
                   type="button"
@@ -431,7 +430,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 </button>
               )}
 
-              {/* [📄⬆️ Import Document] */}
+              {/* [Import Document] */}
               {docFileInputRef && (
                 <button
                   type="button"
@@ -567,7 +566,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                     }`}
                   >
                     {(isCurrentActiveSession || focusedTreeItemId === `session:${session.id}`) && (
-                      <span className="absolute left-0 top-1 bottom-1 w-[2px] cyber-active-rail rounded-r" />
+                      <span className="absolute left-0 top-1 bottom-1 w-[2px] nav-active-rail rounded-r" />
                     )}
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                       {/* Folder Chevron */}

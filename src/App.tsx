@@ -1765,7 +1765,7 @@ export default function App() {
     const cursorPos = textarea ? textarea.selectionStart : chatInput.length;
     const start = mentionStartIndex !== -1 ? mentionStartIndex : cursorPos;
 
-    const tag = item.type === 'folder' ? `@[📁 ${item.name}] ` : `@[📄 ${item.name}] `;
+    const tag = item.type === 'folder' ? `@[folder ${item.name}] ` : `@[file ${item.name}] `;
     const beforeAt = chatInput.slice(0, start);
     const afterCursor = chatInput.slice(cursorPos);
     const newText = beforeAt + tag + afterCursor;
@@ -3229,10 +3229,10 @@ export default function App() {
       if (loadedFiles && Object.keys(loadedFiles).length > 0) {
         delete loadedFiles['rest_graphql_comparison.md'];
         delete loadedFiles['redis_caching_guide.md'];
-        if (loadedFiles['welcome.md'] && (loadedFiles['welcome.md'].includes('🚀') || loadedFiles['welcome.md'].startsWith('# '))) {
+        if (loadedFiles['welcome.md'] && (loadedFiles['welcome.md'].includes('\u{1F680}') || loadedFiles['welcome.md'].startsWith('# '))) {
           loadedFiles['welcome.md'] = GUEST_SAMPLE_FILES['welcome.md'];
         }
-        if (loadedFiles['ai_guide.md'] && (loadedFiles['ai_guide.md'].includes('🤖') || loadedFiles['ai_guide.md'].startsWith('# '))) {
+        if (loadedFiles['ai_guide.md'] && (loadedFiles['ai_guide.md'].includes('\u{1F916}') || loadedFiles['ai_guide.md'].startsWith('# '))) {
           loadedFiles['ai_guide.md'] = GUEST_SAMPLE_FILES['ai_guide.md'];
         }
         delete loadedFiles['rest_graphql_comparison.md'];
@@ -3942,7 +3942,7 @@ export default function App() {
         <body>
           <div class="header-banner">
             <div>
-              <h1 class="doc-title">📄 ${title}</h1>
+              <h1 class="doc-title">${title}</h1>
               <div class="meta-info">NotebookLM AI 지식 노트 • 생성일: ${new Date().toLocaleDateString('ko-KR')}</div>
             </div>
           </div>
@@ -6077,7 +6077,7 @@ export default function App() {
     setTimeout(() => {
       let cleaned = editorContent;
       // 1. Remove AI response collection headers/footers
-      cleaned = cleaned.replace(/---\s*> 📌 \[AI 응답 수집 - .*?\]\n+/g, '');
+      cleaned = cleaned.replace(/---\s*>\s*\u{1F4CC}\s*\[AI 응답 수집 - .*?\]\n+/gu, '');
       // 2. Remove common chatbot greetings/preambles at start of content
       cleaned = cleaned.replace(/^(안녕하세요[^\n]*|질의하신[^\n]*|다음은[^\n]*분석[^\n]*입니다:?|네,[^\n]*요청하신[^\n]*입니다:?)\n+/gm, '');
       // 3. Remove redundant artificial greeting blocks
@@ -6286,7 +6286,7 @@ export default function App() {
         createdAt: '방금 전',
         fileName: 'project_notes.md',
         editorTab: 'wysiwyg',
-        editorContent: '# 🚀 AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n',
+        editorContent: '# AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n',
         messages: [
           {
             id: 'welcome-msg-reset',
@@ -6300,7 +6300,7 @@ export default function App() {
       setActiveSessionId('session-1');
       setTrashSessions([]);
 
-      const initialDoc = '# 🚀 AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n';
+      const initialDoc = '# AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n';
       setFiles({ 'project_notes.md': initialDoc });
       setFileFolders({ 'project_notes.md': '프로젝트 개요 (Project Notes)' });
       setCurrentActiveFile('project_notes.md');
@@ -6833,7 +6833,7 @@ export default function App() {
     let sourceTextsCombined = '';
     if (config.selectedFiles && config.selectedFiles.length > 0) {
       sourceTextsCombined = config.selectedFiles
-        .map((fn) => `### 📄 [참조 소스 파일] ${fn}\n\n${files[fn] || ''}`)
+        .map((fn) => `### [참조 소스 파일] ${fn}\n\n${files[fn] || ''}`)
         .join('\n\n---\n\n');
     } else if (config.sourceContent && config.sourceContent.trim()) {
       sourceTextsCombined = config.sourceContent.trim();
@@ -6855,8 +6855,8 @@ export default function App() {
 
     if (chatContext.trim()) {
       sourceTextsCombined = sourceTextsCombined
-        ? `${sourceTextsCombined}\n\n### 💬 [대화 컨텍스트]\n${chatContext.trim()}`
-        : `### 💬 [대화 컨텍스트]\n${chatContext.trim()}`;
+        ? `${sourceTextsCombined}\n\n### [대화 컨텍스트]\n${chatContext.trim()}`
+        : `### [대화 컨텍스트]\n${chatContext.trim()}`;
     }
 
     if (config.autoGenerateWithAi && sourceTextsCombined.trim()) {
@@ -7279,7 +7279,7 @@ ${sourceTextsCombined}
   <div class="sheet-card">
     <div class="sheet-header">
       <div class="sheet-title">
-        <span>📊 ${activeSession?.title || 'AI 프로젝트 데이터 분석 시트'}</span>
+        <span>${activeSession?.title || 'AI 프로젝트 데이터 분석 시트'}</span>
       </div>
       <div class="sheet-meta">
         <span>생성일시: ${timeStr} ${timeFull}</span>
@@ -7289,7 +7289,7 @@ ${sourceTextsCombined}
     <!-- Text-based Real-time Filter Input Toolbar -->
     <div class="filter-toolbar">
       <div class="filter-input-container">
-        <span class="filter-icon">🔍</span>
+        <span class="filter-icon">필터</span>
         <input 
           type="text" 
           id="sheet-filter-input" 
@@ -7693,7 +7693,7 @@ ${sourceTextsCombined}
 </head>
 <body>
   <div class="slide-deck-header">
-    <div class="slide-deck-title">📽️ AI Slide Builder Presentation Deck</div>
+    <div class="slide-deck-title">AI Slide Builder Presentation Deck</div>
     <div style="font-size: 0.8rem; color: #64748b; font-family: monospace;">생성일: ${timeStr}</div>
   </div>
 
@@ -7709,11 +7709,11 @@ ${sourceTextsCombined}
     </div>
     <div class="feature-grid">
       <div class="feature-box">
-        <h4>⚡ 1차 수집</h4>
+        <h4>1차 수집</h4>
         <p>AI 멀티 모델 대화 ➔ SSOT 즉시 수집</p>
       </div>
       <div class="feature-box">
-        <h4>📁 SSOT 오거나이저</h4>
+        <h4>SSOT 오거나이저</h4>
         <p>프로젝트 폴더별 연동 및 지식 자산화</p>
       </div>
     </div>
@@ -7770,11 +7770,11 @@ ${sourceTextsCombined}
       <h2>차기 마일스톤 및 릴리즈 계획</h2>
       <div class="feature-grid">
         <div class="feature-box">
-          <h4>🚀 1단계: 배포 안정화</h4>
+          <h4>배포 안정화</h4>
           <p>Multi-Model 연결 검증 및 고속 렌더링 유지</p>
         </div>
         <div class="feature-box">
-          <h4>🌐 2단계: 외부 연동</h4>
+          <h4>외부 연동</h4>
           <p>Google Workspace & iCal 캘린더 동기화 확장</p>
         </div>
       </div>
@@ -7809,7 +7809,7 @@ ${sourceTextsCombined}
   // Event Manager: Export Schedule to Editor Tab
   const handleExportEventsToEditor = () => {
     const timeStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
-    const mdTable = `# 📅 [${activeSession?.title || '프로젝트'}] 통합 일정 & 마일스톤 계획표
+    const mdTable = `# [${activeSession?.title || '프로젝트'}] 통합 일정 & 마일스톤 계획표
 
 > 생성 일시: ${timeStr} | 총 등록 일정: ${projectEvents.length}건
 
@@ -7818,7 +7818,7 @@ ${sourceTextsCombined}
 ${projectEvents
   .map(
     (e) =>
-      `| ${e.completed ? '✅ 완료' : '⏳ 진행'} | \`${e.date}\` | **${e.type.toUpperCase()}** | ${e.priority === 'high' ? '🔴 높음' : e.priority === 'medium' ? '🟡 보통' : '🟢 낮음'} | ${e.title} | ${e.notes || '-'} |`
+      `| ${e.completed ? '완료' : '진행'} | \`${e.date}\` | **${e.type.toUpperCase()}** | ${e.priority === 'high' ? '높음' : e.priority === 'medium' ? '보통' : '낮음'} | ${e.title} | ${e.notes || '-'} |`
   )
   .join('\n')}
 
@@ -7945,8 +7945,7 @@ ${projectEvents
   const renderFormattedMessageText = (text: string) => {
     if (!text) return null;
 
-    // Pattern to match @[📁 name] or @[📄 name] or @[name]
-    const mentionRegex = /@\[(📁|📄)?\s*([^\]]+)\]/g;
+    const mentionRegex = /@\[(folder|file|\u{1F4C1}|\u{1F4C4})?\s*([^\]]+)\]/gu;
     const parts: React.ReactNode[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;
@@ -7961,8 +7960,8 @@ ${projectEvents
         parts.push(text.substring(lastIndex, matchStart));
       }
 
-      const isFolder = iconType === '📁' || (!iconType && (sessions.some((s) => s.title === refName) || Object.values(fileFolders).includes(refName as any)));
-      const isFile = iconType === '📄' || (!iconType && files[refName] !== undefined);
+      const isFolder = iconType === 'folder' || iconType === '\u{1F4C1}' || (!iconType && (sessions.some((s) => s.title === refName) || Object.values(fileFolders).includes(refName as any)));
+      const isFile = iconType === 'file' || iconType === '\u{1F4C4}' || (!iconType && files[refName] !== undefined);
 
       parts.push(
         <span
@@ -7988,7 +7987,7 @@ ${projectEvents
           }`}
           title={isFile ? `클릭하여 '${refName}' 파일 열기` : `클릭하여 '[${refName}]' 폴더 열기`}
         >
-          <span>{iconType || (isFolder ? '📁' : '📄')}</span>
+          <span>{isFolder ? translateMessage('wFolder') : translateMessage('wFile')}</span>
           <span className="font-semibold underline decoration-dotted underline-offset-2">{refName}</span>
         </span>
       );
@@ -8510,7 +8509,7 @@ ${projectEvents
     }
 
     const customInstruction = preferences.aiPersona?.systemInstruction?.trim();
-    const formattingDirectives = `\n\n[출력 서식 엄격 준수 규칙]:\n1. 이모지 및 아이콘 사용 절대 금지: 제목, 목록, 본문 어디에도 이모지(📌, 📋, 💡, 🚀, 🤖, ✅, 📝, 🎯, 📊, ⚡ 등)나 장식용 아이콘을 일절 넣지 마세요. 사용자가 문서로 바로 가져가므로 순수 텍스트로만 작성해야 합니다.\n2. 단일 폰트 크기 및 볼드체 제목: 글자 크기를 키우는 H1, H2, H3 등의 큰 헤딩 서식을 쓰지 마시고, 제목은 볼드체(**제목**)로만 작성하세요.`;
+    const formattingDirectives = `\n\n[출력 서식 규칙]:\n1. 제목, 목록, 본문은 장식 기호 없이 순수 텍스트로 작성하세요.\n2. 제목은 큰 헤딩 대신 볼드체(**제목**)로 작성하고 본문 글자 크기는 일정하게 유지하세요.`;
     const sysInstruction = customInstruction
       ? `Persona Name: ${preferences.aiPersona.name}\nRole: ${preferences.aiPersona.role}\n\n${customInstruction}${formattingDirectives}`
       : `You are a helpful AI assistant in AI Podium workspace.${formattingDirectives}`;
@@ -8809,14 +8808,14 @@ ${projectEvents
         let errorText = '';
         if (effectiveProvider === 'local-pc') {
           if (isCors) {
-            errorText = `⚠️ **로컬 Ollama 연결 차단 (브라우저 CORS 제한)**\n\n브라우저 보안 정책으로 인해 로컬 Ollama(\`${localEndpointAddress || 'http://localhost:11434'}\`) 호출이 차단되었습니다.\n\n### 🛠️ 즉시 해결 방법 (CORS 허용 실행):\n**Windows (PowerShell):**\n\`\`\`powershell\n$env:OLLAMA_ORIGINS="*" ; ollama serve\n\`\`\`\n\n**macOS / Linux:**\n\`\`\`bash\nOLLAMA_ORIGINS="*" ollama serve\n\`\`\`\n\n💡 *Tip: 상단 톱니바퀴 [설정] -> [AI 엔진 설정]에서 **[CORS 자가진단]**을 실행하여 정상 연결 여부를 확인할 수 있습니다.*`;
+            errorText = `**로컬 Ollama 연결 차단 (브라우저 CORS 제한)**\n\n브라우저 보안 정책으로 인해 로컬 Ollama(\`${localEndpointAddress || 'http://localhost:11434'}\`) 호출이 차단되었습니다.\n\n### 즉시 해결 방법 (CORS 허용 실행):\n**Windows (PowerShell):**\n\`\`\`powershell\n$env:OLLAMA_ORIGINS="*" ; ollama serve\n\`\`\`\n\n**macOS / Linux:**\n\`\`\`bash\nOLLAMA_ORIGINS="*" ollama serve\n\`\`\`\n\n*[설정]의 [AI 엔진 설정]에서 **[CORS 자가진단]**을 실행해 연결을 확인할 수 있습니다.*`;
           } else if (isAbort) {
-            errorText = `⚠️ **로컬 Ollama 응답 시간 초과 (60초)**\n\n모델 추론 시간이 60초를 초과했습니다. 더 가벼운 양자화 모델을 사용하거나 로컬 리소스를 확인하세요.`;
+            errorText = `**로컬 Ollama 응답 시간 초과 (60초)**\n\n모델 추론 시간이 60초를 초과했습니다. 더 가벼운 양자화 모델을 사용하거나 로컬 리소스를 확인하세요.`;
           } else {
-            errorText = `⚠️ **로컬 Ollama 호출 실패**: ${e.message}\n\n*터미널에서 'OLLAMA_ORIGINS="*" ollama serve' 실행 여부 및 로컬 모델 설치 상태를 확인하세요.*`;
+            errorText = `**로컬 Ollama 호출 실패**: ${e.message}\n\n*터미널에서 'OLLAMA_ORIGINS="*" ollama serve' 실행 여부 및 로컬 모델 설치 상태를 확인하세요.*`;
           }
         } else {
-          errorText = `⚠️ Network Error: ${e.message}\n\n*백엔드 서버 또는 AI API 연결에 실패했습니다.*`;
+          errorText = `Network Error: ${e.message}\n\n*백엔드 서버 또는 AI API 연결에 실패했습니다.*`;
         }
         pushChunk(errorText);
         finishStream();
@@ -9502,9 +9501,9 @@ ${projectEvents
               </div>
             </div>
 
-          {/* Left Pane Body: Chat Area with Confined Project Drawer (Phase 3.1) */}
+          {/* Left pane chat area */}
           <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
-            {/* Active Conversation Chat Area via ChatPanel (Phase 3.1) */}
+            {/* Active conversation */}
             <React.Suspense fallback={<div className="flex-1 min-h-0 bg-[var(--bg-surface)]" aria-busy="true" />}>
               <ChatPanel
               projectDrawer={
@@ -9905,7 +9904,7 @@ ${projectEvents
                         title={tabFileName}
                       >
                         {isActive && (
-                          <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
+                          <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
                         )}
                         <span className="truncate flex-1 text-[0.6875rem]">{tabFileName}</span>
 
@@ -10382,7 +10381,7 @@ ${projectEvents
           </div>
         )}
 
-        {/* ==================== RIGHT PANE: WorkspaceDrawer (Phase 3.2) ==================== */}
+        {/* Right pane workspace drawer */}
         <React.Suspense
           fallback={
             <div
@@ -10456,9 +10455,9 @@ ${projectEvents
           className="h-13 shrink-0 bg-[var(--bg-main)] season-shell border-t border-white/[0.07] flex items-center justify-around z-40 select-none pb-[env(safe-area-inset-bottom)]"
         >
           {([
-            { id: 'chat', label: '💬 대화' },
-            { id: 'editor', label: '📝 문서' },
-            { id: 'explorer', label: '📁 파일' },
+            { id: 'chat', label: '대화' },
+            { id: 'editor', label: '문서' },
+            { id: 'explorer', label: '파일' },
           ] as const).map((tab) => (
             <button
               key={tab.id}
@@ -10471,7 +10470,7 @@ ${projectEvents
               }`}
             >
               {mobileTab === tab.id && (
-                <span className="cyber-active-rail absolute top-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
+                <span className="nav-active-rail absolute top-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
               )}
               {tab.label}
             </button>

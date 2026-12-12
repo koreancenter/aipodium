@@ -72,7 +72,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
             <span>{isKr ? '면책 고지' : 'Disclaimer'}</span>
             {activeTab === 'disclaimer' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
 
@@ -88,7 +88,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             <span>{isKr ? '개인정보 처리방침' : 'Privacy Policy'}</span>
             {activeTab === 'privacy' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
 
@@ -104,7 +104,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span>{isKr ? '이용약관' : 'Terms of Use'}</span>
             {activeTab === 'terms' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
         </div>

@@ -95,7 +95,7 @@ export const LinkAttachmentInput: React.FC<LinkAttachmentInputProps> = ({
       };
 
       onAddAttachment(completedAttachment);
-      onShowToast(`✓ 링크 콘텐츠가 참조 컨텍스트로 첨부되었습니다 (${result.title})`, 'success');
+      onShowToast(`링크 콘텐츠가 참조 컨텍스트로 첨부되었습니다 (${result.title})`, 'success');
     } catch (err: any) {
       onShowToast(err.message || '링크 콘텐츠 추출 실패', 'error');
       // If error occurs, remove the placeholder attachment

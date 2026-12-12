@@ -503,7 +503,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    onToast('✓ 메모 이미지가 다운로드되었습니다.', 'success');
+    onToast('메모 이미지가 다운로드되었습니다.', 'success');
   };
 
   // Insert tightly cropped drawing directly into current editor document and close overlay
@@ -516,7 +516,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
 
     if (onInsertImageToEditor) {
       onInsertImageToEditor(dataUrl);
-      onToast('✓ 자유 형식 메모 다이어그램이 문서에 삽입되었습니다.', 'success');
+      onToast('자유 형식 메모 다이어그램이 문서에 삽입되었습니다.', 'success');
       onClose();
     }
   };

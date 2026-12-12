@@ -180,7 +180,7 @@ export async function convertPdfToMarkdown(
   // Guard against 0-byte or empty PDF files
   if (!uint8Data || uint8Data.byteLength === 0) {
     return {
-      markdown: `# 📕 ${cleanTitle}\n\n*(PDF 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
+      markdown: `# ${cleanTitle}\n\n*(PDF 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
       pageCount: 0,
       warnings: ['PDF 파일이 비어 있습니다 (0 바이트).'],
       parserEngine: 'fast',
@@ -332,7 +332,7 @@ export async function convertPdfToMarkdown(
   }
 
   // Assemble full Fast Text Markdown
-  let fastMd = `# 📕 ${cleanTitle}\n\n`;
+  let fastMd = `# ${cleanTitle}\n\n`;
   fastMd += `> **문서 출처**: \`${fileName}\` | 총 ${numPages} 페이지 | 순수 브라우저 고속 엔진 변환\n\n---\n\n`;
 
   const pageTexts: string[] = [];
@@ -384,7 +384,7 @@ export async function convertPdfToMarkdown(
         throw new Error('Gemini로부터 생성된 마크다운 내용이 비어 있습니다.');
       }
 
-      const formattedHeader = `# 📕 ${cleanTitle}\n\n> **문서 출처**: \`${fileName}\` | 총 ${numPages} 페이지 | ⚡ Google Gemini Flash 정밀 마크다운 변환\n\n---\n\n`;
+      const formattedHeader = `# ${cleanTitle}\n\n> **문서 출처**: \`${fileName}\` | 총 ${numPages} 페이지 | Google Gemini Flash 정밀 마크다운 변환\n\n---\n\n`;
 
       options.onProgress?.(100, '변환 완료');
 
@@ -509,7 +509,7 @@ export async function convertPdfToMarkdown(
   }
   generatedMarkdown = generatedMarkdown.trim();
 
-  const formattedHeader = `# 📕 ${cleanTitle}\n\n> **문서 출처**: \`${fileName}\` | 총 ${numPages} 페이지 | 🦙 Local AI (Ollama: \`${targetModel}\`${usedProxy ? ' / 프록시 우회' : ''}) 정밀 마크다운 변환\n\n---\n\n`;
+  const formattedHeader = `# ${cleanTitle}\n\n> **문서 출처**: \`${fileName}\` | 총 ${numPages} 페이지 | Local AI (Ollama: \`${targetModel}\`${usedProxy ? ' / 프록시 우회' : ''}) 정밀 마크다운 변환\n\n---\n\n`;
 
   options.onProgress?.(100, '변환 완료');
 
@@ -540,7 +540,7 @@ export async function convertDocxToMarkdown(
   const cleanTitle = fileName.replace(/\.[^/.]+$/, '');
   if (!arrayBuffer || arrayBuffer.byteLength === 0) {
     return {
-      markdown: `# 📄 ${cleanTitle}\n\n*(문서 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
+      markdown: `# ${cleanTitle}\n\n*(문서 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
       wordCount: 0,
       warnings: ['문서 파일이 비어 있습니다 (0 바이트).'],
     };
@@ -601,7 +601,7 @@ export async function convertDocxToMarkdown(
   let md = turndownService.turndown(html);
 
   if (!md.startsWith('# ')) {
-    md = `# 📄 ${cleanTitle}\n\n` + md;
+    md = `# ${cleanTitle}\n\n` + md;
   }
 
   const wordCount = md.trim().split(/\s+/).filter(Boolean).length;
@@ -626,7 +626,7 @@ export async function convertXlsxToMarkdown(
   const cleanTitle = fileName.replace(/\.[^/.]+$/, '');
   if (!arrayBuffer || arrayBuffer.byteLength === 0) {
     return {
-      markdown: `# 📊 ${cleanTitle}\n\n*(스프레드시트 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
+      markdown: `# ${cleanTitle}\n\n*(스프레드시트 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
       sheetCount: 0,
       rowCount: 0,
       warnings: ['스프레드시트 파일이 비어 있습니다 (0 바이트).'],
@@ -638,7 +638,7 @@ export async function convertXlsxToMarkdown(
   const sheetNames = workbook.SheetNames;
 
   let totalRows = 0;
-  let md = `# 📊 ${cleanTitle}\n\n`;
+  let md = `# ${cleanTitle}\n\n`;
   md += `> **스프레드시트 출처**: \`${fileName}\` | 시트 ${sheetNames.length}개 | SheetJS 변환\n\n---\n\n`;
 
   sheetNames.forEach((sheetName, index) => {
@@ -705,7 +705,7 @@ export async function convertPptxToMarkdown(
   const cleanTitle = fileName.replace(/\.[^/.]+$/, '');
   if (!arrayBuffer || arrayBuffer.byteLength === 0) {
     return {
-      markdown: `# 📽️ ${cleanTitle}\n\n*(프레젠테이션 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
+      markdown: `# ${cleanTitle}\n\n*(프레젠테이션 파일의 크기가 0 바이트이거나 비어 있어 내용을 추출할 수 없습니다.)*\n`,
       slideCount: 0,
       warnings: ['프레젠테이션 파일이 비어 있습니다 (0 바이트).'],
     };
@@ -726,7 +726,7 @@ export async function convertPptxToMarkdown(
   });
 
   const slideCount = slidePaths.length;
-  let md = `# 📽️ ${cleanTitle}\n\n`;
+  let md = `# ${cleanTitle}\n\n`;
   md += `> **프레젠테이션 출처**: \`${fileName}\` | 슬라이드 ${slideCount}장 | 클라이언트 PPTX 엔진 변환\n\n---\n\n`;
 
   for (let i = 0; i < slidePaths.length; i++) {
@@ -861,7 +861,7 @@ export async function convertPptxToMarkdown(
       }
 
       if (speakerNote) {
-        md += `> 💡 **발표자 메모 (Speaker Notes)**:\n> ${speakerNote}\n\n`;
+        md += `> **발표자 메모 (Speaker Notes)**:\n> ${speakerNote}\n\n`;
       }
     }
 

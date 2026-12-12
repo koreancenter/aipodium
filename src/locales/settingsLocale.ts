@@ -74,13 +74,13 @@ const SETTINGS_TRANSLATIONS = {
     cors: {
       checking: '로컬 Ollama 엔드포인트에 접속 및 CORS 헤더를 확인하고 있습니다...',
       success: (count: number) => `연결 성공! ${count}개 로컬 모델이 감지되었으며 브라우저 CORS가 정상 허용되어 있습니다.`,
-      successToast: (count: number) => `✓ 로컬 Ollama 정상 연결 확인! (${count}개 모델 감지)`,
+      successToast: (count: number) => `로컬 Ollama 정상 연결 확인! (${count}개 모델 감지)`,
       httpError: (status: number) => `서버는 응답했으나 HTTP ${status} 오류가 발생했습니다. CORS 정책 및 설정을 확인하세요.`,
-      httpToast: (status: number) => `⚠️ HTTP ${status}: CORS 접근이 제한되었습니다.`,
+      httpToast: (status: number) => `HTTP ${status}: CORS 접근이 제한되었습니다.`,
       timeout: '응답 시간 초과 (3.5초). Ollama 프로세스가 실행 중이지 않거나 주소가 다릅니다.',
-      timeoutToast: '⚠️ Ollama 프로세스가 응답하지 않습니다.',
+      timeoutToast: 'Ollama 프로세스가 응답하지 않습니다.',
       blocked: '브라우저 CORS 보안 정책에 의해 직접 연결이 차단되었습니다. OLLAMA_ORIGINS="*" 허용이 필요합니다.',
-      blockedToast: '⚠️ 브라우저 CORS 차단 감지: OLLAMA_ORIGINS="*" 허용이 필요합니다.'
+      blockedToast: '브라우저 CORS 차단 감지: OLLAMA_ORIGINS="*" 허용이 필요합니다.'
     },
     body: {
       engineMode: "엔진 모드",
@@ -209,10 +209,10 @@ const SETTINGS_TRANSLATIONS = {
       groq: { guide: 'Groq 콘솔에서 Llama 3.3 초고속 추론용 무료 API 키를 발급받을 수 있습니다.' }
     },
     toasts: {
-      precise: '🎯 정밀/코딩 모드 적용 (온도 0.20, 토큰 4,096)',
-      creative: '✨ 창의적 모드 적용 (온도 1.20, 토큰 8,192)',
-      balanced: '⚖️ 균형 기본 모드 적용 (온도 0.70, 토큰 4,096)',
-      saved: '✓ 환경 설정 및 AI 엔진 설정이 저장되었습니다.'
+      precise: '정밀/코딩 모드 적용 (온도 0.20, 토큰 4,096)',
+      creative: '창의적 모드 적용 (온도 1.20, 토큰 8,192)',
+      balanced: '균형 기본 모드 적용 (온도 0.70, 토큰 4,096)',
+      saved: '환경 설정 및 AI 엔진 설정이 저장되었습니다.'
     }
   },
   en: {
@@ -288,13 +288,13 @@ const SETTINGS_TRANSLATIONS = {
     cors: {
       checking: 'Checking the local Ollama endpoint and CORS headers...',
       success: (count: number) => `Connected. ${count} local models found and browser CORS is allowed.`,
-      successToast: (count: number) => `✓ Local Ollama connected (${count} models found)`,
+      successToast: (count: number) => `Local Ollama connected (${count} models found)`,
       httpError: (status: number) => `The server responded with HTTP ${status}. Check your CORS policy and settings.`,
-      httpToast: (status: number) => `⚠️ HTTP ${status}: CORS access is restricted.`,
+      httpToast: (status: number) => `HTTP ${status}: CORS access is restricted.`,
       timeout: 'Timed out (3.5s). Ollama may not be running, or the address is wrong.',
-      timeoutToast: '⚠️ The Ollama process is not responding.',
+      timeoutToast: 'The Ollama process is not responding.',
       blocked: 'The browser CORS policy blocked the connection. Allow OLLAMA_ORIGINS="*".',
-      blockedToast: '⚠️ Browser CORS block detected: allow OLLAMA_ORIGINS="*".'
+      blockedToast: 'Browser CORS block detected: allow OLLAMA_ORIGINS="*".'
     },
     body: {
       engineMode: "Engine mode",
@@ -423,10 +423,10 @@ const SETTINGS_TRANSLATIONS = {
       groq: { guide: 'Get a free API key for ultra-fast Llama 3.3 inference from the Groq console.' }
     },
     toasts: {
-      precise: '🎯 Precise/coding mode applied (temperature 0.20, 4,096 tokens)',
-      creative: '✨ Creative mode applied (temperature 1.20, 8,192 tokens)',
-      balanced: '⚖️ Balanced default mode applied (temperature 0.70, 4,096 tokens)',
-      saved: '✓ Settings and AI engine settings were saved.'
+      precise: 'Precise/coding mode applied (temperature 0.20, 4,096 tokens)',
+      creative: 'Creative mode applied (temperature 1.20, 8,192 tokens)',
+      balanced: 'Balanced default mode applied (temperature 0.70, 4,096 tokens)',
+      saved: 'Settings and AI engine settings were saved.'
     }
   }
 };

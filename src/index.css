@@ -284,9 +284,7 @@ body {
   background: var(--bg-editor, #151922);
 }
 
-.glow-teal-subtle,
-.glow-accent-subtle,
-.glow-active-tab {
+.accent-tint-subtle {
   box-shadow: none !important;
 }
 
@@ -294,11 +292,11 @@ body {
    Obsidian Specular Edge & Active Indicator Utilities
    ========================================================================== */
 @layer components {
-  .cyber-rim-top {
+  .surface-top-edge {
     position: relative;
   }
 
-  .cyber-rim-top::before {
+  .surface-top-edge::before {
     content: "";
     position: absolute;
     top: 0;
@@ -315,7 +313,7 @@ body {
     );
   }
 
-  .cyber-active-rail {
+  .nav-active-rail {
     background: var(--accent-primary, #38BDF8);
     box-shadow: none;
   }

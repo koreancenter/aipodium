@@ -265,7 +265,7 @@ export function analyzeSSOTDriftLocally(content: string): SSOTAuditSummary {
         suggestedFix: `문서 하단에 누락된 섹션 뼈대를 자동 삽입하세요.`,
         reconciliationPatch: {
           original: lines[lines.length - 1] || '',
-          replacement: `${lines[lines.length - 1] || ''}\n\n## 📌 추가 검토 필요 사항\n- [ ] ${missingSections.join('\n- [ ] ')}`
+          replacement: `${lines[lines.length - 1] || ''}\n\n## 추가 검토 필요 사항\n- [ ] ${missingSections.join('\n- [ ] ')}`
         }
       });
     }

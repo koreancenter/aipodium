@@ -47,7 +47,7 @@ export interface InlineModelSelectorProps {
   apiKeys?: Record<string, string>;
 }
 
-export type LuxuryModelPickerPopoverProps = InlineModelSelectorProps;
+export type ModelPickerPopoverProps = InlineModelSelectorProps;
 
 const DEFAULT_PINNED_MODELS = ['gemini-2.5-flash'];
 
@@ -1001,8 +1001,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                 onClick={openSettingsPanel}
                 className="text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
               >
-                API 키 관리 ↗
-              </button>
+                API 키 관리 </button>
               <span className="text-[10px] text-[var(--text-tertiary)] font-mono tabular-nums">
                 ↑↓ · ↵ 선택
               </span>
@@ -1014,5 +1013,5 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   );
 };
 
-export const LuxuryModelPickerPopover = InlineModelSelector;
+export const ModelPickerPopover = InlineModelSelector;
 export default InlineModelSelector;

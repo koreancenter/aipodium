@@ -716,7 +716,7 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
         }
       });
       const reply = (result?.fullText || streamed || '').trim();
-      if (!reply || reply.startsWith('⚠️ WebLLM') || reply.startsWith('⚠️ 현재 브라우저가 WebGPU')) {
+      if (!reply || reply.startsWith('WebLLM') || reply.startsWith('현재 브라우저가 WebGPU')) {
         throw new Error(reply || et.errNoReply);
       }
       return reply;

@@ -25,7 +25,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Fast · 일상/요약',
       group: 'cloud',
       vendor: 'gemini',
-      tier: '⚡ Ultra Fast • 무료 티어',
+      tier: 'Fast',
       contextWindow: '100만 토큰',
       isDefault: true,
     },
@@ -35,7 +35,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Reasoning · 심층/설계',
       group: 'cloud',
       vendor: 'gemini',
-      tier: '💎 Premium Depth',
+      tier: 'Pro',
       contextWindow: '200만 토큰',
     },
     {
@@ -44,7 +44,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Light · 초고속',
       group: 'cloud',
       vendor: 'gemini',
-      tier: '⚡ Lightweight',
+      tier: 'Light',
       contextWindow: '100만 토큰',
     },
   ],
@@ -55,7 +55,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Omni · 고성능',
       group: 'cloud',
       vendor: 'openai',
-      tier: '🌟 Flagship Omni',
+      tier: 'Flagship',
       contextWindow: '12.8만 토큰',
     },
     {
@@ -64,7 +64,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Fast · 경량화',
       group: 'cloud',
       vendor: 'openai',
-      tier: '⚡ Efficient Fast',
+      tier: 'Fast',
       contextWindow: '12.8만 토큰',
     },
     {
@@ -73,7 +73,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Reasoning · 심층 추론',
       group: 'cloud',
       vendor: 'openai',
-      tier: '🧠 Advanced Reasoning',
+      tier: 'Reasoning',
       contextWindow: '20만 토큰',
     },
   ],
@@ -84,7 +84,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Advanced · 코드/설계',
       group: 'cloud',
       vendor: 'anthropic',
-      tier: '🎯 Elite Coding',
+      tier: 'Coding',
       contextWindow: '20만 토큰',
     },
     {
@@ -93,7 +93,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Fast · 초고속 응답',
       group: 'cloud',
       vendor: 'anthropic',
-      tier: '⚡ Instant Response',
+      tier: 'Fast',
       contextWindow: '20만 토큰',
     },
   ],
@@ -104,7 +104,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'General · 범용/코딩',
       group: 'cloud',
       vendor: 'deepseek',
-      tier: '🌐 Ultra Cost-Effective',
+      tier: 'Budget',
       contextWindow: '6.4만 토큰',
     },
     {
@@ -113,7 +113,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Reasoning · 심층 추론',
       group: 'cloud',
       vendor: 'deepseek',
-      tier: '🧠 Open Reasoning',
+      tier: 'Reasoning',
       contextWindow: '6.4만 토큰',
     },
   ],
@@ -121,10 +121,10 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
     {
       id: 'llama-3.3-70b-versatile',
       name: 'Llama 3.3 70B (Groq)',
-      desc: 'Ultra Fast · 초고속 LPU',
+      desc: 'Fast · 초고속 LPU',
       group: 'cloud',
       vendor: 'groq',
-      tier: '⚡ LPU Inference',
+      tier: 'Fast',
       contextWindow: '12.8만 토큰',
     },
     {
@@ -133,7 +133,7 @@ export const DEFAULT_CLOUD_MODELS_BY_VENDOR: Record<string, ModelItem[]> = {
       desc: 'Instant · 즉각 응답',
       group: 'cloud',
       vendor: 'groq',
-      tier: '⚡ Instant LPU',
+      tier: 'Fast',
       contextWindow: '12.8만 토큰',
     },
   ],
@@ -155,7 +155,7 @@ export const DEFAULT_FALLBACK_MODELS: ModelItem[] = [
     desc: '브라우저 WebGPU',
     group: 'local',
     vendor: 'webllm',
-    tier: '🌐 Browser In-Memory • 무료',
+    tier: 'Browser',
     contextWindow: '3.2만 토큰',
   },
 ];
@@ -183,7 +183,7 @@ export const VENDOR_ACTIVE_MODELS: Record<string, Array<{ id: string; name: stri
     { id: 'deepseek-reasoner', name: 'DeepSeek R1', desc: 'Reasoning · 심층 추론' },
   ],
   groq: [
-    { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (Groq)', desc: 'Ultra Fast · 초고속 LPU' },
+    { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (Groq)', desc: 'Fast · 초고속 LPU' },
     { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B (Groq)', desc: 'Instant · 즉각 응답' },
   ],
 };
@@ -311,7 +311,7 @@ export async function fetchOllamaTags(endpoint = 'http://localhost:11434'): Prom
           desc: [tag, sizeGb, '로컬 설치'].filter(Boolean).join(' • '),
           group: 'local',
           vendor: 'ollama',
-          tier: '🏠 Local GPU • 0 Credits',
+          tier: 'Local',
         };
       });
     }
@@ -529,7 +529,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     contextTokens: 128000,
     inputCostPer1M: 0.59,
     outputCostPer1M: 0.79,
-    badge: 'Ultra Fast · 초고속 LPU',
+    badge: 'Fast · 초고속 LPU',
     badgeColor: 'badge-success',
     description: 'Groq LPU 기반 초당 300+ 토큰의 초고속 Llama 3.3 추론'
   },

@@ -72,7 +72,7 @@ export function useProjectEvents(showToast: (msg: string, type?: 'success' | 'wa
     setProjectEvents((prev) => [newEvt, ...prev]);
     setNewEventTitle('');
     setNewEventNotes('');
-    showToast(`📅 '${newEvt.title}' 일정이 추가되었습니다.`);
+    showToast(`'${newEvt.title}' 일정이 추가되었습니다.`);
   }, [newEventTitle, newEventDate, newEventType, newEventPriority, newEventNotes, showToast]);
 
   const handleDeleteEvent = useCallback((eventId: string) => {
@@ -89,7 +89,7 @@ export function useProjectEvents(showToast: (msg: string, type?: 'success' | 'wa
   const handleExtractEventsWithAi = useCallback((activeProjectTitle?: string | unknown) => {
     const projectTitle = typeof activeProjectTitle === 'string' && activeProjectTitle.trim() ? activeProjectTitle : '프로젝트';
     setIsExtractingEvents(true);
-    showToast('🤖 AI가 프로젝트 대화 및 노트를 분석하여 마일스톤과 일정을 추출 중입니다...');
+    showToast('AI가 프로젝트 대화 및 노트를 분석하여 마일스톤과 일정을 추출 중입니다...');
 
     setTimeout(() => {
       const today = new Date();
@@ -131,7 +131,7 @@ export function useProjectEvents(showToast: (msg: string, type?: 'success' | 'wa
 
       setProjectEvents((prev) => [...extracted, ...prev]);
       setIsExtractingEvents(false);
-      showToast(`✨ AI가 ${extracted.length}개의 주요 프로젝트 일정을 성공적으로 추출했습니다!`);
+      showToast(`AI가 ${extracted.length}개의 주요 프로젝트 일정을 성공적으로 추출했습니다!`);
     }, 1000);
   }, [showToast]);
 
@@ -155,7 +155,7 @@ export function useProjectEvents(showToast: (msg: string, type?: 'success' | 'wa
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    showToast('📅 iCal (.ics) 캘린더 파일이 다운로드되었습니다 (Google Calendar 연동 가능).');
+    showToast('iCal (.ics) 캘린더 파일이 다운로드되었습니다 (Google Calendar 연동 가능).');
   }, [projectEvents, showToast]);
 
   return {

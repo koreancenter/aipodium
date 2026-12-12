@@ -397,7 +397,7 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
                 }}
               >
                 {(isSelectedFile || isFocused) && (
-                  <span className="absolute left-0 top-1 bottom-1 w-[2px] cyber-active-rail rounded-r" />
+                  <span className="absolute left-0 top-1 bottom-1 w-[2px] nav-active-rail rounded-r" />
                 )}
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <GripVertical className="w-2.5 h-2.5 text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 cursor-grab transition shrink-0" />

@@ -698,7 +698,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
           // Replace matching page section in existing markdown
           updatedMd = updatedMd.replace(pageHeaderRegex, result.markdown + '\n\n');
         } else if (!updatedMd.trim()) {
-          const docHeader = `# 📕 ${fileName.replace(/\.[^/.]+$/, '')}\n\n> **문서 출처**: \`${fileName}\` | [페이지 ${currentPage}/${numPages}] 정밀 레이아웃 파싱 (${result.engineUsed.toUpperCase()})\n\n---\n\n`;
+          const docHeader = `# ${fileName.replace(/\.[^/.]+$/, '')}\n\n> **문서 출처**: \`${fileName}\` | [페이지 ${currentPage}/${numPages}] 정밀 레이아웃 파싱 (${result.engineUsed.toUpperCase()})\n\n---\n\n`;
           updatedMd = docHeader + result.markdown;
         } else {
           // Append page section to document
@@ -1728,7 +1728,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   <ArrowDownUp className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Edit / Preview Toggle [ ✏️/👁️ ] */}
+                {/* Edit / Preview Toggle [ /] */}
                 <div className="flex items-center bg-[var(--bg-editor)] border border-[var(--border-structural)] rounded-xs p-0.5">
                   <button
                     type="button"
@@ -1759,7 +1759,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   </button>
                 </div>
 
-                {/* Copy Markdown [ 📋 ] */}
+                {/* Copy Markdown [ ] */}
                 <button
                   type="button"
                   onClick={handleCopyMarkdown}

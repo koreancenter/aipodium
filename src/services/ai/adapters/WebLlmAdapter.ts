@@ -53,7 +53,7 @@ export class WebLlmAdapter implements AiProviderAdapter {
     }
 
     if (!this.runtime.isAvailable()) {
-      const errorMsg = '⚠️ 현재 브라우저가 WebGPU 가속을 지원하지 않습니다. Chrome/Edge 최신 버전을 권장합니다.';
+      const errorMsg = '현재 브라우저가 WebGPU 가속을 지원하지 않습니다. Chrome/Edge 최신 버전을 권장합니다.';
       options.onChunk(errorMsg);
       return { fullText: errorMsg };
     }
@@ -71,7 +71,7 @@ export class WebLlmAdapter implements AiProviderAdapter {
           }
         });
       } catch (err: any) {
-        const errorMsg = `⚠️ WebLLM 모델 초기화 실패: ${err?.message || '가중치 다운로드 오류'}`;
+        const errorMsg = `WebLLM 모델 초기화 실패: ${err?.message || '가중치 다운로드 오류'}`;
         options.onChunk(errorMsg);
         return { fullText: errorMsg };
       }
@@ -109,7 +109,7 @@ export class WebLlmAdapter implements AiProviderAdapter {
       );
       return { fullText };
     } catch (err: any) {
-      const errorMsg = `⚠️ WebLLM 추론 실패: ${err?.message || '실행 오류'}`;
+      const errorMsg = `WebLLM 추론 실패: ${err?.message || '실행 오류'}`;
       options.onChunk(errorMsg);
       return { fullText: errorMsg };
     }

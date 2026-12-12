@@ -248,10 +248,10 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
                     }`}
                   >
                     {isSelected && (
-                      <span className="cyber-active-rail hidden md:block left-0 top-1.5 bottom-1.5 w-[2px] rounded-full" />
+                      <span className="nav-active-rail hidden md:block left-0 top-1.5 bottom-1.5 w-[2px] rounded-full" />
                     )}
                     {isSelected && (
-                      <span className="cyber-active-rail md:hidden bottom-0 left-2 right-2 h-[2px] rounded-full" />
+                      <span className="nav-active-rail md:hidden bottom-0 left-2 right-2 h-[2px] rounded-full" />
                     )}
                     <div className="flex items-center gap-2 min-w-0">
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`} />

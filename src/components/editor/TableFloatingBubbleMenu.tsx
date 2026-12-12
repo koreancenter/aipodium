@@ -420,10 +420,10 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
           {/* Quick Preset Chips */}
           <div className="flex flex-wrap gap-1">
             {[
-              { label: '📊 데이터 요약', prompt: '이 표의 주요 데이터와 패턴을 분석하여 하단에 핵심 요약 행과 통계를 추가해줘.' },
-              { label: '➕ 합계 및 평균 추가', prompt: '수치 데이터가 있는 각 열에 대해 표 맨 아래에 합계 및 평균 행을 계산하여 추가해줘.' },
-              { label: '🔤 한국어 번역', prompt: '표 안의 모든 영문 텍스트를 자연스러운 비즈니스 한국어로 번역해줘.' },
-              { label: '⚡ 정제 및 정렬', prompt: '데이터의 빈칸을 정리하고, 헤더와 서식을 깔끔하게 정제해줘.' }
+              { label: '데이터 요약', prompt: '이 표의 주요 데이터와 패턴을 분석하여 하단에 핵심 요약 행과 통계를 추가해줘.' },
+              { label: '합계 및 평균 추가', prompt: '수치 데이터가 있는 각 열에 대해 표 맨 아래에 합계 및 평균 행을 계산하여 추가해줘.' },
+              { label: '한국어 번역', prompt: '표 안의 모든 영문 텍스트를 자연스러운 비즈니스 한국어로 번역해줘.' },
+              { label: '정제 및 정렬', prompt: '데이터의 빈칸을 정리하고, 헤더와 서식을 깔끔하게 정제해줘.' }
             ].map((chip) => (
               <button
                 key={chip.label}

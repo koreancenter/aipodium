@@ -542,7 +542,7 @@ ${
           >
             {tab.label}
             {filterType === tab.id && (
-              <span className="cyber-active-rail bottom-0 left-1.5 right-1.5 h-[2px] rounded-full" />
+              <span className="nav-active-rail bottom-0 left-1.5 right-1.5 h-[2px] rounded-full" />
             )}
           </button>
         ))}

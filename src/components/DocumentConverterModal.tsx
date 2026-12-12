@@ -274,17 +274,17 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             <span className="text-[var(--text-tertiary)]">{t.statsLabel}</span>
             {stats.pageCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--accent-primary)] border border-[var(--border-structural)]">
-                📄 {t.pages(stats.pageCount)}
+                {t.pages(stats.pageCount)}
               </span>
             )}
             {stats.sheetCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--secondary-accent)] border border-[var(--border-structural)]">
-                📊 {t.sheets(stats.sheetCount)}
+                {t.sheets(stats.sheetCount)}
               </span>
             )}
             {stats.slideCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-amber-300 border border-[var(--border-structural)]">
-                📽️ {t.slides(stats.slideCount)}
+                {t.slides(stats.slideCount)}
               </span>
             )}
             <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--text-muted)] border border-[var(--border-structural)]">
@@ -330,7 +330,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
               >
                 {uniqueFolders.map((f) => (
                   <option key={f} value={f}>
-                    📁 {f === 'root' ? t.rootFolder : f}
+                    {f === 'root' ? t.rootFolder : f}
                   </option>
                 ))}
               </select>
@@ -521,7 +521,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                 <Eye className="w-3.5 h-3.5" />
                 <span>{t.tabPreview}</span>
                 {activeTab === 'preview' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
 
@@ -537,7 +537,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                 <Code className="w-3.5 h-3.5" />
                 <span>{t.tabSource}</span>
                 {activeTab === 'source' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
             </div>

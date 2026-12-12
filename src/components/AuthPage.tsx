@@ -528,11 +528,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
           </div>
         </header>
 
-        {/* [Structural Change 1] Responsive Grid with Balanced Vertical Spacing */}
+        {/* Responsive layout */}
         <main className="my-auto py-5 sm:py-8 lg:py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
-          {/* [Structural Change 2] Left Hero Section (7 cols): Confident luxury typography */}
+          {/* Introduction panel */}
           <div className="w-full lg:col-span-7 flex flex-col justify-between h-full space-y-4 sm:space-y-6 lg:space-y-0">
-            {/* Grand Hero Title & Subtitle */}
+            {/* Workspace introduction */}
             <div className="space-y-2.5 sm:space-y-4 lg:space-y-5 text-center lg:text-left flex flex-col items-center lg:items-start">
               <span className="text-[11px] sm:text-xs font-medium tracking-tight text-[var(--accent-primary)] uppercase select-none">
                 {lang === 'KR' ? '프라이버시 우선 AI 워크스페이스' : 'Privacy-First AI Workspace'}

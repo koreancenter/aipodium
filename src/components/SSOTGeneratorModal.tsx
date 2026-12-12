@@ -130,7 +130,7 @@ export function resolveSSOTSourceContext(params: {
     sourceContent,
     chatContext,
     isValid,
-    errorMessage: isValid ? undefined : '⚠️ 분석할 에디터 내용이나 대화 내역이 없습니다.'
+    errorMessage: isValid ? undefined : '분석할 에디터 내용이나 대화 내역이 없습니다.'
   };
 }
 
@@ -773,7 +773,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                   {/* Parsing complete chip */}
                   {!isParsingTemplate && templateFileName && (
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-main)] bg-[var(--bg-editor)] border border-[var(--border-structural)] px-2 py-0.5 rounded max-w-[360px] select-none">
-                      <span className="truncate">📄 {templateFileName} · 서식 템플릿 준비 완료</span>
+                      <span className="truncate">{templateFileName} · 서식 템플릿 준비 완료</span>
                       <button
                         type="button"
                         onClick={handleRemoveTemplate}

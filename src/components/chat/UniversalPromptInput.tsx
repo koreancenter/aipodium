@@ -253,7 +253,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
       const cursorPos = textarea ? textarea.selectionStart : chatInput.length;
       const start = mentionStartIndex !== -1 ? mentionStartIndex : cursorPos;
 
-      const tag = item.type === 'folder' ? `@[📁 ${item.name}] ` : `@[📄 ${item.name}] `;
+      const tag = item.type === 'folder' ? `@[folder ${item.name}] ` : `@[file ${item.name}] `;
       const beforeAt = chatInput.slice(0, start);
       const afterCursor = chatInput.slice(cursorPos);
       const newText = beforeAt + tag + afterCursor;
@@ -593,7 +593,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                     if (chatInput.trim()) {
                       onGenerateGhostText?.();
                     } else {
-                      onToast(`⚠️ ${t.koreanPromptRequired}`, 'warn');
+                      onToast(`${t.koreanPromptRequired}`, 'warn');
                     }
                     return;
                   }
@@ -754,7 +754,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
               type="button"
               onClick={() => {
                 onSetGhostUserInput?.(ghostTargetEnglish);
-                onToast(`✨ ${t.ghostWriterComplete}`);
+                onToast(`${t.ghostWriterComplete}`);
               }}
               className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-[var(--accent-primary)] text-[0.625rem] font-mono flex items-center gap-1 transition cursor-pointer border border-white/[0.07] hover:border-white/[0.14]"
               title={t.completeAnswer}

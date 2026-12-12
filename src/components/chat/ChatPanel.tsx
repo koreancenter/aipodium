@@ -1,6 +1,4 @@
 /**
- * ChatPanel Component (Phase 3.1 Layout Deconstruction)
- * Encapsulates:
  * - Real-time streaming AI message list view
  * - Auto-scroll management with user scroll-up lock/release
  * - Bottom-Flush UniversalPromptInput

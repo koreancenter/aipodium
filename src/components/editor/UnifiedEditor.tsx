@@ -1,7 +1,6 @@
 /**
- * UnifiedEditor Component
  * Consolidates Tiptap WYSIWYG, Markdown source editor, Table helpers, and Freeform drawing overlay
- * into a single controlled component adhering to Phase 2 modularization.
+ * into a single controlled component.
  */
 
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
