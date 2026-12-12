@@ -18,6 +18,7 @@ const setupJsdom = () => {
   (globalThis as any).document = dom.window.document;
   (globalThis as any).HTMLElement = dom.window.HTMLElement;
   (globalThis as any).Node = dom.window.Node;
+  (globalThis as any).NodeFilter = dom.window.NodeFilter;
   (globalThis as any).requestAnimationFrame = (cb: () => void) => setTimeout(cb, 0);
   (globalThis as any).cancelAnimationFrame = (id: any) => clearTimeout(id);
   return dom;
@@ -165,5 +166,50 @@ test('Vibe Canvas Step 1 Part 3 — Editorial Callout Box & Page Break', async (
     assert.ok((editor.storage as any).markdown.getMarkdown().includes('> [!TIP]\n> 붙여넣은 **팁**입니다.'));
 
     editor.destroy();
+  });
+
+  await t.test('callout prefix removal preserves nested formatting and removes a following break', () => {
+    const dom = setupJsdom();
+    const editor = new Editor({
+      extensions: [StarterKit, TiptapCalloutNode, Markdown.configure({ html: true })],
+      content: '<p></p>',
+    });
+    const storage = editor.storage as typeof editor.storage & {
+      callout: { markdown: { parse: { updateDOM: (element: HTMLElement) => void } } };
+    };
+    const container = dom.window.document.createElement('div');
+    const blockquote = dom.window.document.createElement('blockquote');
+    const paragraph = dom.window.document.createElement('p');
+    const prefix = dom.window.document.createElement('span');
+    const inner = dom.window.document.createElement('strong');
+    prefix.append(' [!T');
+    inner.textContent = 'IP] ';
+    prefix.append(inner);
+    const body = dom.window.document.createElement('em');
+    body.textContent = 'formatted content';
+    paragraph.append(prefix, dom.window.document.createElement('br'), body);
+    blockquote.append(paragraph);
+    container.append(blockquote);
+
+    storage.callout.markdown.parse.updateDOM(container);
+    assert.equal(container.querySelector('[data-callout]')?.getAttribute('data-callout'), 'tip');
+    assert.equal(container.textContent, 'formatted content');
+    assert.equal(container.querySelector('em')?.textContent, 'formatted content');
+    assert.equal(container.querySelector('br'), null);
+
+    const sameLine = dom.window.document.createElement('blockquote');
+    const sameLineParagraph = dom.window.document.createElement('p');
+    sameLineParagraph.append('[!NOTE] ', dom.window.document.createElement('strong'));
+    sameLineParagraph.lastElementChild!.textContent = 'same-line content';
+    sameLine.append(sameLineParagraph);
+    const ordinary = dom.window.document.createElement('blockquote');
+    ordinary.append(dom.window.document.createElement('p'));
+    ordinary.firstElementChild!.textContent = 'ordinary quote';
+    container.append(sameLine, ordinary);
+    storage.callout.markdown.parse.updateDOM(container);
+    assert.equal(container.querySelector('[data-callout="info"] strong')?.textContent, 'same-line content');
+    assert.equal(container.querySelector('blockquote')?.textContent, 'ordinary quote');
+    editor.destroy();
+    dom.window.close();
   });
 });

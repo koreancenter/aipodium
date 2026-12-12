@@ -23,7 +23,7 @@ const setupJsdom = () => {
 };
 
 test('Lighthouse Font Loading, CSP Pretendard CDN, & SVG Sanitizer Hardening', async (t) => {
-  await t.test('index.html loads Google Fonts and Pretendard non-blockingly with no duplicate synchronous stylesheet tags', () => {
+  await t.test('font stylesheets load non-blockingly without inline event handlers', () => {
     const html = readWorkspaceFile('index.html');
     const outsideNoscript = html.replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
 
@@ -32,7 +32,8 @@ test('Lighthouse Font Loading, CSP Pretendard CDN, & SVG Sanitizer Hardening', a
 
     for (const tag of stylesheetTags) {
       assert.match(tag, /media=["']print["']/i, `Expected non-blocking media="print" on: ${tag}`);
-      assert.match(tag, /onload=["']this\.media='all'["']/i, `Expected onload media swap on: ${tag}`);
+      assert.match(tag, /data-async-font/i);
+      assert.doesNotMatch(tag, /\bon\w+\s*=/i);
     }
 
     assert.ok(
@@ -43,6 +44,35 @@ test('Lighthouse Font Loading, CSP Pretendard CDN, & SVG Sanitizer Hardening', a
       stylesheetTags.some((tag) => tag.includes('cdn.jsdelivr.net/gh/orioncactus/pretendard')),
       'Pretendard CDN stylesheet should be loaded non-blockingly'
     );
+  });
+
+  await t.test('external pre-hydration script applies the theme and activates loaded fonts', () => {
+    const html = readWorkspaceFile('index.html');
+    const dom = new JSDOM(html, { url: 'https://aipodium.net/', runScripts: 'outside-only' });
+    const document: Document = dom.window.document;
+    const script = document.querySelector('script[src="/theme-init.js"]');
+    assert.ok(script);
+    assert.ok(script.compareDocumentPosition(document.querySelector('link[data-async-font]')!) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+    const executableInlineScripts = Array.from(document.querySelectorAll<HTMLScriptElement>('script:not([src])'))
+      .filter((element) => element.type !== 'application/ld+json');
+    assert.equal(executableInlineScripts.length, 0);
+
+    dom.window.localStorage.setItem('aipodium_preferences', JSON.stringify({ seasonTheme: 'spring' }));
+    const originalWebSocket = dom.window.WebSocket;
+    dom.window.eval(readWorkspaceFile('public/theme-init.js'));
+    assert.equal(document.documentElement.dataset.season, 'spring');
+    assert.equal(document.documentElement.style.getPropertyValue('--bg-main'), '#100E13');
+    assert.equal(document.querySelector('meta[name="theme-color"]')?.getAttribute('content'), '#100E13');
+    assert.equal(dom.window.WebSocket, originalWebSocket);
+
+    const fontLinks = Array.from(document.querySelectorAll<HTMLLinkElement>('link[data-async-font]'));
+    assert.equal(fontLinks.length, 2);
+    for (const link of fontLinks) {
+      assert.equal(link.media, 'print');
+      link.dispatchEvent(new dom.window.Event('load'));
+      assert.equal(link.media, 'all');
+    }
+    dom.window.close();
   });
 
   await t.test('public/_headers and server.ts allow https://cdn.jsdelivr.net in both style-src and font-src CSP directives', () => {

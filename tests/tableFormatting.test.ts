@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { JSDOM } from 'jsdom';
 import {
   getTableAtCursor,
   toggleTableCellFormat
@@ -75,4 +77,38 @@ test('Table cell formatting: safely ignores separator line', () => {
 
   const res = toggleTableCellFormat(table, 'bold', doc, sepPos, sepPos);
   assert.equal(res.nextDocText, doc, 'Document must be unchanged on separator row');
+});
+
+test('spreadsheet filter builds and toggles a safe empty-result row', () => {
+  const source = fs.readFileSync('src/App.tsx', 'utf8');
+  const sheetStart = source.indexOf('const htmlSheet = `<!DOCTYPE html>');
+  const scriptStart = source.indexOf('<script>', sheetStart) + '<script>'.length;
+  const scriptEnd = source.indexOf('</script>', scriptStart);
+  assert.ok(sheetStart >= 0 && scriptStart >= sheetStart && scriptEnd > scriptStart);
+
+  const dom = new JSDOM(`<!doctype html><body>
+    <input id="sheet-filter-input"><button id="sheet-filter-clear"></button>
+    <span id="sheet-filter-count"></span>
+    <table id="ai-spreadsheet-table"><tbody>
+      <tr><td>01</td><td>Example</td><td></td><td></td><td></td><td>1</td><td>50%</td><td>100</td></tr>
+    </tbody></table>
+  </body>`, { runScripts: 'outside-only' });
+  dom.window.eval(source.slice(scriptStart, scriptEnd));
+  dom.window.document.dispatchEvent(new dom.window.Event('DOMContentLoaded'));
+  const document: Document = dom.window.document;
+  const input = document.querySelector<HTMLInputElement>('#sheet-filter-input')!;
+  const row = document.querySelector<HTMLTableRowElement>('#sheet-no-match-row')!;
+  assert.equal(row.style.display, 'none');
+
+  input.value = 'no match';
+  input.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(row.style.display, '');
+  assert.equal(row.cells.length, 1);
+  assert.equal(row.cells[0].colSpan, 8);
+  assert.equal(row.cells[0].textContent, '일치하는 데이터 행이 없습니다.');
+
+  input.value = 'Example';
+  input.dispatchEvent(new dom.window.Event('input'));
+  assert.equal(row.style.display, 'none');
+  dom.window.close();
 });

@@ -7522,7 +7522,14 @@ ${sourceTextsCombined}
           noMatchRow = document.createElement('tr');
           noMatchRow.id = 'sheet-no-match-row';
           noMatchRow.style.display = 'none';
-          noMatchRow.innerHTML = '<td colspan="8" style="text-align: center; padding: 2rem 1rem; color: #94a3b8; font-style: italic;">🔍 일치하는 데이터 행이 없습니다.</td>';
+          const noMatchCell = document.createElement('td');
+          noMatchCell.colSpan = 8;
+          noMatchCell.style.textAlign = 'center';
+          noMatchCell.style.padding = '2rem 1rem';
+          noMatchCell.style.color = 'var(--text-tertiary, inherit)';
+          noMatchCell.style.fontStyle = 'italic';
+          noMatchCell.textContent = '일치하는 데이터 행이 없습니다.';
+          noMatchRow.appendChild(noMatchCell);
           tbody.appendChild(noMatchRow);
         }
 

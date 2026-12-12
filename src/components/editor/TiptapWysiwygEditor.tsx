@@ -747,6 +747,41 @@ export type CalloutVariant = 'info' | 'warning' | 'tip';
 
 const CALLOUT_VARIANT_ORDER: CalloutVariant[] = ['info', 'tip', 'warning'];
 
+function stripCalloutPrefix(element: Element, prefixLength: number): void {
+  const walker = element.ownerDocument.createTreeWalker(
+    element,
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT
+  );
+  let remaining = prefixLength;
+  let removedNewline = false;
+  let node: globalThis.Node | null;
+
+  while ((node = walker.nextNode())) {
+    if (node.nodeType === globalThis.Node.TEXT_NODE) {
+      const text = node as Text;
+      if (remaining > 0) {
+        const count = Math.min(remaining, text.length);
+        text.deleteData(0, count);
+        remaining -= count;
+      }
+      if (remaining === 0) {
+        const whitespace = text.data.match(removedNewline ? /^[ \t]*/ : /^[ \t]*\n?/);
+        const leading = whitespace?.[0] || '';
+        if (leading.includes('\n')) removedNewline = true;
+        text.deleteData(0, leading.length);
+        if (text.length > 0) break;
+      }
+    } else if (remaining === 0) {
+      const child = node as Element;
+      if (child.tagName === 'BR') {
+        child.remove();
+        break;
+      }
+      if (!child.hasChildNodes() && !['SPAN', 'STRONG', 'EM', 'B', 'I'].includes(child.tagName)) break;
+    }
+  }
+}
+
 const CalloutNodeView: React.FC<any> = ({ node, updateAttributes }) => {
   const rawVariant = node?.attrs?.variant;
   const variant: CalloutVariant =
@@ -925,28 +960,14 @@ export const TiptapCalloutNode = Node.create({
               const firstEl = bq.firstElementChild;
               if (!firstEl || firstEl.tagName !== 'P') continue;
               const rawText = firstEl.textContent || '';
-              const alertMatch = rawText.match(/^\s*\[!(NOTE|TIP|WARNING)\]\s*/i);
+              const alertMatch = rawText.match(/^\s*\[!(NOTE|TIP|WARNING)\]/i);
               if (!alertMatch) continue;
 
               const alertKey = alertMatch[1].toUpperCase();
               const variant: CalloutVariant =
                 alertKey === 'TIP' ? 'tip' : alertKey === 'WARNING' ? 'warning' : 'info';
 
-              // Strip leading [!NOTE] / [!TIP] / [!WARNING] token (and immediate <br>)
-              if (firstEl.firstChild && firstEl.firstChild.nodeType === 3) {
-                firstEl.firstChild.textContent = (firstEl.firstChild.textContent || '').replace(
-                  /^\s*\[!(?:NOTE|TIP|WARNING)\][ \t]*\n?/i,
-                  ''
-                );
-                if (!firstEl.firstChild.textContent && firstEl.firstChild.nextSibling?.nodeName === 'BR') {
-                  firstEl.removeChild(firstEl.firstChild.nextSibling);
-                }
-              } else {
-                firstEl.innerHTML = firstEl.innerHTML.replace(
-                  /^\s*\[!(?:NOTE|TIP|WARNING)\]\s*(?:<br\s*\/?>)?\s*/i,
-                  ''
-                );
-              }
+              stripCalloutPrefix(firstEl, alertMatch[0].length);
               if (!(firstEl.textContent || '').trim() && !firstEl.querySelector('*')) {
                 firstEl.remove();
               }

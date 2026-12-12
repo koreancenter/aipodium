@@ -4,6 +4,7 @@ import compression from "compression";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
+import { validateOllamaEndpoint } from "./ollamaEndpoint";
 
 // Sliding window rate limiter for API endpoints
 interface RateLimitRecord {
@@ -26,7 +27,7 @@ function checkRateLimit(ip: string): boolean {
 }
 
 function getClientIp(req: express.Request): string {
-  return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+  return req.ip || req.socket.remoteAddress || 'unknown';
 }
 
 function apiRateLimit(
@@ -155,8 +156,10 @@ function generateLocalAssistantResponse(message: string, editorContent: string, 
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT ?? 3000);
   const isProduction = process.env.NODE_ENV === "production";
+
+  app.set('trust proxy', 1);
 
   // Vite injects inline development tooling; deployed production CSP remains strict.
   app.use((req, res, next) => {
@@ -274,7 +277,7 @@ async function startServer() {
   });
 
   // API route to query active models for a registered provider
-  app.post("/api/models", async (req, res) => {
+  app.post("/api/models", apiRateLimit(), async (req, res) => {
     try {
       const { vendor = 'gemini', apiKey: clientApiKey } = req.body;
       const trimmedKey = typeof clientApiKey === 'string' ? clientApiKey.trim() : '';
@@ -785,12 +788,19 @@ ${docText}
   });
 
   // API route for Ollama Proxy Generate (Bypasses Browser Mixed Content & CORS)
-  app.post("/api/ollama/proxy-generate", async (req, res) => {
+  app.post("/api/ollama/proxy-generate", apiRateLimit(), async (req, res) => {
+    const { endpoint = 'http://localhost:11434', model, prompt, system, images } = req.body;
+    let targetUrl: URL;
     try {
-      const { endpoint = 'http://localhost:11434', model, prompt, system, images } = req.body;
-      const cleanEndpoint = String(endpoint).trim().replace(/\/+$/, '');
-      const targetUrl = `${cleanEndpoint}/api/generate`;
+      targetUrl = validateOllamaEndpoint(String(endpoint));
+    } catch {
+      return res.status(403).json({ error: 'Ollama endpoint is not allowed' });
+    }
+    targetUrl.pathname = `${targetUrl.pathname.replace(/\/+$/, '')}/api/generate`;
+    targetUrl.search = '';
+    targetUrl.hash = '';
 
+    try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 90000);
 
@@ -798,6 +808,7 @@ ${docText}
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
+        redirect: 'manual',
         body: JSON.stringify({
           model: String(model || 'llama3.2-vision').replace(/^ollama\//, ''),
           prompt: prompt || '',
@@ -806,9 +817,7 @@ ${docText}
           stream: false,
           options: { temperature: 0.2 }
         })
-      });
-
-      clearTimeout(timeout);
+      }).finally(() => clearTimeout(timeout));
 
       if (!forwardRes.ok) {
         const errorText = await forwardRes.text().catch(() => '');
@@ -827,20 +836,26 @@ ${docText}
   });
 
   // API route for Ollama Proxy Tags (Fetch Installed Models)
-  app.get("/api/tags", async (req, res) => {
+  app.get("/api/tags", apiRateLimit(), async (req, res) => {
+    let targetUrl: URL;
     try {
-      const endpoint = String(req.query.endpoint || 'http://localhost:11434').trim().replace(/\/+$/, '');
-      const targetUrl = `${endpoint}/api/tags`;
+      targetUrl = validateOllamaEndpoint(String(req.query.endpoint || 'http://localhost:11434'));
+    } catch {
+      return res.status(403).json({ error: 'Ollama endpoint is not allowed' });
+    }
+    targetUrl.pathname = `${targetUrl.pathname.replace(/\/+$/, '')}/api/tags`;
+    targetUrl.search = '';
+    targetUrl.hash = '';
 
+    try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 4000);
 
       const forwardRes = await fetch(targetUrl, {
         method: 'GET',
-        signal: controller.signal
-      });
-
-      clearTimeout(timeout);
+        signal: controller.signal,
+        redirect: 'manual'
+      }).finally(() => clearTimeout(timeout));
 
       if (!forwardRes.ok) {
         return res.status(forwardRes.status).json({ models: [] });
@@ -925,8 +940,9 @@ Sitemap: ${origin}/sitemap.xml
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    const address = server.address();
+    console.log(`Server running on http://localhost:${typeof address === 'object' && address ? address.port : PORT}`);
   });
 }
 
