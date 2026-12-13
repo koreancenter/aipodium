@@ -29,6 +29,7 @@ import { PolicyType } from './PolicyModal';
 import { AcademicDisclaimerModal } from './AcademicDisclaimerModal';
 import { PrivacyPolicyModal } from './PrivacyPolicyModal';
 import { TermsOfServiceModal } from './TermsOfServiceModal';
+import { AboutModal } from './modals/AboutModal';
 import { BaseModal } from './ui/BaseModal';
 import {
   hashMasterPin,
@@ -151,6 +152,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
   const [academicDisclaimerOpen, setAcademicDisclaimerOpen] = useState(false);
   const [privacyPolicyOpen, setPrivacyPolicyOpen] = useState(false);
   const [termsOfServiceOpen, setTermsOfServiceOpen] = useState(false);
+  const [openSourceLicensesOpen, setOpenSourceLicensesOpen] = useState(false);
 
   const openPolicy = (tab: PolicyType) => {
     if (tab === 'disclaimer') {
@@ -1421,6 +1423,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
             >
               {t.academicDisclaimer}
             </button>
+            <span className="text-[var(--text-tertiary)]">·</span>
+            <button
+              type="button"
+              onClick={() => setOpenSourceLicensesOpen(true)}
+              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+            >
+              오픈소스 라이선스
+            </button>
           </nav>
         </footer>
       </div>
@@ -1499,6 +1509,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
         isOpen={academicDisclaimerOpen}
         onClose={() => setAcademicDisclaimerOpen(false)}
         lang={lang}
+      />
+
+      {/* Open Source Licenses Modal */}
+      <AboutModal
+        isOpen={openSourceLicensesOpen}
+        onClose={() => setOpenSourceLicensesOpen(false)}
+        initialTab="licenses"
       />
     </div>
   );
