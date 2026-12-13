@@ -399,7 +399,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             id="chat-messages"
             ref={chatContainerRef}
             onScroll={handleChatScroll}
-            className="flex-1 min-w-0 h-full overflow-y-auto p-3 select-text custom-scrollbar"
+            className="flex-1 min-w-0 h-full overflow-y-auto px-4 py-3 flex flex-col select-text custom-scrollbar"
           >
           <AnimatePresence mode="wait">
             <motion.div
@@ -408,13 +408,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="space-y-3 select-text max-w-3xl mx-auto w-full"
+              className="flex-1 min-h-full w-full flex flex-col select-text"
             >
               {messages.length === 0 ? (
                 webllmProgress?.isLoading ? (
                   <div
                     id="webllm-chat-download-progress"
-                    className="flex flex-col items-center justify-center min-h-[360px] h-full text-center px-6 py-12 select-none max-w-md mx-auto w-full animate-in fade-in duration-200"
+                    className="w-full max-w-md mx-auto my-auto flex flex-col items-center justify-center text-center px-0 py-8 select-none animate-in fade-in duration-200"
                   >
                     <div className="w-12 h-12 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-4 text-[var(--accent-primary)]">
                       <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
@@ -447,16 +447,16 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col justify-center min-h-[360px] h-full px-6 py-12 select-none max-w-sm mx-auto w-full">
-                    <p className="text-[13px] font-semibold text-[var(--text-main)]">{t.startConversation}</p>
-                    <p className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">{t.supportedTasks}</p>
-                    <ul className="mt-5 border-t border-white/[0.06]">
+                  <div className="w-full max-w-md mx-auto my-auto flex flex-col justify-center px-0 py-8 select-none">
+                    <p className="w-full text-[13px] font-semibold text-[var(--text-main)] break-keep">{t.startConversation}</p>
+                    <p className="w-full text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed break-keep">{t.supportedTasks}</p>
+                    <ul className="w-full mt-5 border-t border-white/[0.06]">
                       {t.starterActions.map((action: string) => (
-                        <li key={action} className="border-b border-white/[0.06]">
+                        <li key={action} className="w-full border-b border-white/[0.06]">
                           <button
                             type="button"
                             onClick={() => onSendMessage(action)}
-                            className="w-full text-left py-2 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04] transition cursor-pointer"
+                            className="w-full text-left py-2 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04] transition cursor-pointer break-keep"
                           >
                             {action}
                           </button>
@@ -466,7 +466,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                   </div>
                 )
               ) : (
-                <>
+                <div className="w-full max-w-2xl mx-auto space-y-3">
                   {webllmProgress?.isLoading && (
                     <div className="p-3 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg select-none mb-3">
                       <div className="flex items-center justify-between text-xs mb-1.5">
@@ -599,12 +599,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   )
                 )}
-              </>
-            )}
+                  {/* Minimalist AI Thinking State (Zero decorative icons, subtle shimmer) */}
+                  {isAiLoading && !messages.some((m) => m.isStreaming) && (
+                    <div className="py-1 select-none">
+                      <AIThinkingIndicator isThinking={true} language={language} />
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Minimalist AI Thinking State (Zero decorative icons, subtle shimmer) */}
-              {isAiLoading && !messages.some((m) => m.isStreaming) && (
-                <div className="py-1 px-1 select-none">
+              {/* Thinking indicator when starting a conversation from empty state */}
+              {messages.length === 0 && isAiLoading && (
+                <div className="w-full max-w-2xl mx-auto py-1 select-none">
                   <AIThinkingIndicator isThinking={true} language={language} />
                 </div>
               )}

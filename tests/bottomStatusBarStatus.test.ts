@@ -67,7 +67,12 @@ test('Bottom Status Bar: Real-Time Engine & Storage Status Architecture', async 
       'LocalAiResourceMonitor must return null when provider is cloud'
     );
 
-    // In App.tsx footer status bar: decluttered to 4 essential items
+    // In App.tsx footer status bar: mounts LocalAiResourceMonitor for local-pc / webllm and renders essential items
+    assert.ok(
+      appContent.includes('<LocalAiResourceMonitor') &&
+        appContent.includes("activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc'"),
+      'App.tsx footer must mount LocalAiResourceMonitor for local-pc and webllm providers'
+    );
     assert.ok(
       appContent.includes('문제 {ssotIssueCount}') &&
         appContent.includes('{selectedModel}') &&

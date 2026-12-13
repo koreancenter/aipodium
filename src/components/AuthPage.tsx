@@ -600,9 +600,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
+                  <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
                     {t.card1Title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed mt-0.5 tracking-tight">
                     {t.card1Desc}
                   </p>
@@ -614,9 +614,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                   <Cpu className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
+                  <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
                     {t.card2Title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed mt-0.5 tracking-tight">
                     {t.card2Desc}
                   </p>
@@ -628,9 +628,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                   <Layers className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
+                  <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
                     {t.card3Title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed mt-0.5 tracking-tight">
                     {t.card3Desc}
                   </p>

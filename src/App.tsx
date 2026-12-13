@@ -9066,9 +9066,15 @@ ${projectEvents
   // Active AI Engine Provider (cloud | local-pc | webllm)
   const activeAiEngineProvider: 'webllm' | 'cloud' | 'local-pc' = useMemo(() => {
     if (selectedModel === WEB_LLM_MODEL_ID) return 'webllm';
-    if (provider === 'local-pc' || provider === 'local-server') return 'local-pc';
+    if (
+      provider === 'local-pc' ||
+      provider === 'local-server' ||
+      isLocalOllamaModelId(selectedModel, availableChatModels)
+    ) {
+      return 'local-pc';
+    }
     return 'cloud';
-  }, [selectedModel, provider]);
+  }, [selectedModel, provider, availableChatModels]);
 
   // Active Storage Medium Label
   // Guest Mode: '게스트 임시 저장소'
@@ -10553,6 +10559,25 @@ ${projectEvents
         </div>
 
         <div className="flex items-center gap-3 shrink-0 text-[var(--text-secondary)] text-[11px] font-mono tabular-nums">
+          {/* Local AI Resource Monitor (VRAM & CPU indicator) - rendered only for webllm or local-pc */}
+          {(activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc') && (
+            <>
+              <LocalAiResourceMonitor
+                endpoint={localEndpointAddress}
+                isGenerating={isAiLoading}
+                activeModel={selectedModel}
+                provider={activeAiEngineProvider}
+                activeProvider={activeAiEngineProvider}
+                variant="statusbar"
+                onOpenSettings={() => {
+                  setPreferencesInitialTab('ai-engine');
+                  setIsPreferencesModalOpen(true);
+                }}
+              />
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+            </>
+          )}
+
           {currentActiveFile && (
             <>
               <button

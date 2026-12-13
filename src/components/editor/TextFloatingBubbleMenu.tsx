@@ -36,6 +36,15 @@ export type TextFormatAction =
 
 export type SelectionContentKind = 'non-korean' | 'tabular' | 'korean-prose';
 
+type InlineAiAction =
+  | 'translate'
+  | 'refine'
+  | 'summarize'
+  | 'table'
+  | 'shorten'
+  | 'expand'
+  | 'custom';
+
 export interface InlineRewriteReviewInfo {
   originalText: string;
   rewrittenText: string;
@@ -128,8 +137,10 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
   const bt = getEditorTranslations(language).bubble;
   const [isDirectPromptOpen, setIsDirectPromptOpen] = useState(false);
   const [directPrompt, setDirectPrompt] = useState('');
+  const [activeAction, setActiveAction] = useState<InlineAiAction | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const directInputRef = useRef<HTMLInputElement>(null);
+  const isBusy = isAiLoading || activeAction !== null;
 
   const contentKind = useMemo(
     () => detectSelectionContextType(selectedText),
@@ -255,9 +266,10 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     onToast?.(msg, 'warn');
   };
 
-  const executeAiPrompt = async (promptText: string) => {
+  const executeAiPrompt = async (promptText: string, action: InlineAiAction = 'custom') => {
     const cleanPrompt = promptText.trim();
-    if (!cleanPrompt || isAiLoading) return false;
+    if (!cleanPrompt || isBusy) return false;
+    setActiveAction(action);
     try {
       const ok = await onAiEditText(cleanPrompt);
       if (ok === false) {
@@ -270,13 +282,15 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     } catch (err) {
       notifyError(err);
       return false;
+    } finally {
+      setActiveAction(null);
     }
   };
 
   const handleDirectPromptSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!directPrompt.trim() || isAiLoading) return;
-    await executeAiPrompt(directPrompt);
+    if (!directPrompt.trim() || isBusy) return;
+    await executeAiPrompt(directPrompt, 'custom');
   };
 
   const actionBtnClass =
@@ -289,13 +303,13 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     const polishButton = (
       <button
         type="button"
-        disabled={isAiLoading}
-        onClick={() => executeAiPrompt(bt.quickRefinePrompt)}
+        disabled={isBusy}
+        onClick={() => executeAiPrompt(bt.quickRefinePrompt, 'refine')}
         className={actionBtnClass}
         title={bt.quickRefineTitle}
         aria-label={bt.quickRefine}
       >
-        {isAiLoading ? (
+        {activeAction === 'refine' ? (
           <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
         ) : (
           <Bot className="w-[13px] h-[13px] text-[var(--accent-primary)] shrink-0" />
@@ -309,13 +323,17 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
         <>
           <button
             type="button"
-            disabled={isAiLoading}
-            onClick={() => executeAiPrompt(bt.quickTranslateToKoPrompt)}
+            disabled={isBusy}
+            onClick={() => executeAiPrompt(bt.quickTranslateToKoPrompt, 'translate')}
             className={actionBtnClass}
             title="한국어로 번역"
             aria-label={bt.quickTranslate}
           >
-            <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            {activeAction === 'translate' ? (
+              <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+            ) : (
+              <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            )}
             <span>{bt.quickTranslate}</span>
           </button>
 
@@ -323,13 +341,17 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
 
           <button
             type="button"
-            disabled={isAiLoading}
-            onClick={() => executeAiPrompt(bt.quickSummarizePrompt)}
+            disabled={isBusy}
+            onClick={() => executeAiPrompt(bt.quickSummarizePrompt, 'summarize')}
             className={actionBtnClass}
             title={bt.quickSummarizeTitle}
             aria-label={bt.quickSummarize}
           >
-            <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            {activeAction === 'summarize' ? (
+              <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+            ) : (
+              <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            )}
             <span>{bt.quickSummarize}</span>
           </button>
         </>
@@ -341,17 +363,22 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
         <>
           <button
             type="button"
-            disabled={isAiLoading}
+            disabled={isBusy}
             onClick={() =>
               executeAiPrompt(
-                '선택한 내용과 수치 항목을 깔끔한 마크다운 표 형식으로 구조화하여 변환해줘.'
+                '선택한 내용과 수치 항목을 깔끔한 마크다운 표 형식으로 구조화하여 변환해줘.',
+                'table'
               )
             }
             className={actionBtnClass}
             title="선택한 항목이나 수치를 마크다운 표로 변환"
             aria-label="표 변환"
           >
-            <Table2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            {activeAction === 'table' ? (
+              <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+            ) : (
+              <Table2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            )}
             <span>표 변환</span>
           </button>
 
@@ -359,13 +386,17 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
 
           <button
             type="button"
-            disabled={isAiLoading}
-            onClick={() => executeAiPrompt(bt.quickSummarizePrompt)}
+            disabled={isBusy}
+            onClick={() => executeAiPrompt(bt.quickSummarizePrompt, 'summarize')}
             className={actionBtnClass}
             title={bt.quickSummarizeTitle}
             aria-label={bt.quickSummarize}
           >
-            <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            {activeAction === 'summarize' ? (
+              <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+            ) : (
+              <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+            )}
             <span>{bt.quickSummarize}</span>
           </button>
         </>
@@ -378,41 +409,59 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
 
         <button
           type="button"
-          disabled={isAiLoading}
+          disabled={isBusy}
           onClick={() =>
-            executeAiPrompt('선택한 문장의 핵심 의미만 남기고 더 간결하고 명확하게 줄여줘.')
+            executeAiPrompt(
+              '선택한 문장의 핵심 의미만 남기고 더 간결하고 명확하게 줄여줘.',
+              'shorten'
+            )
           }
           className={actionBtnClass}
           title="핵심만 남기고 간결하게 축약"
           aria-label="축약"
         >
-          <Minimize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          {activeAction === 'shorten' ? (
+            <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+          ) : (
+            <Minimize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          )}
           <span>축약</span>
         </button>
 
         <button
           type="button"
-          disabled={isAiLoading}
+          disabled={isBusy}
           onClick={() =>
-            executeAiPrompt('선택한 문장의 맥락과 표현을 더 풍부하고 설득력 있게 보완해줘.')
+            executeAiPrompt(
+              '선택한 문장의 맥락과 표현을 더 풍부하고 설득력 있게 보완해줘.',
+              'expand'
+            )
           }
           className={actionBtnClass}
           title="맥락과 표현을 풍부하게 확장"
           aria-label="확장"
         >
-          <Maximize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          {activeAction === 'expand' ? (
+            <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+          ) : (
+            <Maximize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          )}
           <span>확장</span>
         </button>
 
         <button
           type="button"
-          disabled={isAiLoading}
-          onClick={() => executeAiPrompt(bt.quickTranslateToEnPrompt)}
+          disabled={isBusy}
+          onClick={() => executeAiPrompt(bt.quickTranslateToEnPrompt, 'translate')}
           className={actionBtnClass}
           title={bt.quickTranslateTitle}
           aria-label={bt.quickTranslate}
         >
-          <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          {activeAction === 'translate' ? (
+            <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
+          ) : (
+            <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
+          )}
           <span>{bt.quickTranslate}</span>
         </button>
       </>
@@ -547,13 +596,13 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             </div>
 
             {/* Borderless Context-Aware Editorial Verbs */}
-            <div className="flex items-center gap-0.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               {renderContextAiActions()}
 
               {/* Compact Icon-Only Direct AI Instruction Toggle */}
               <button
                 type="button"
-                disabled={isAiLoading}
+                disabled={isBusy}
                 onClick={() => setIsDirectPromptOpen((prev) => !prev)}
                 className={`w-7 h-7 flex items-center justify-center border border-transparent rounded-lg transition-colors cursor-pointer disabled:opacity-45 shrink-0 ${
                   isDirectPromptOpen
@@ -593,7 +642,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
                 id="text-bubble-direct-prompt-input"
                 type="text"
                 value={directPrompt}
-                disabled={isAiLoading}
+                disabled={isBusy}
                 onChange={(e) => setDirectPrompt(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
@@ -610,12 +659,12 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
               />
               <button
                 type="submit"
-                disabled={isAiLoading || !directPrompt.trim()}
+                disabled={isBusy || !directPrompt.trim()}
                 className="w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07] disabled:opacity-40 text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg transition-colors cursor-pointer shrink-0"
                 title="실행"
                 aria-label="지시 실행"
               >
-                {isAiLoading ? (
+                {activeAction === 'custom' ? (
                   <Loader2 className="w-[13px] h-[13px] animate-spin text-[var(--accent-primary)]" />
                 ) : (
                   <CornerDownLeft className="w-[13px] h-[13px] text-[var(--accent-primary)]" />

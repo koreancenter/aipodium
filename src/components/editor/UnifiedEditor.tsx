@@ -3,7 +3,7 @@
  * into a single controlled component.
  */
 
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo, Suspense } from 'react';
 import {
   Undo2,
   Redo2,
@@ -40,18 +40,21 @@ import {
   Shapes,
   ImagePlus
 } from 'lucide-react';
-import { OptimizedEditor } from './OptimizedEditor';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
-import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
-import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDiagramBlock';
+import type { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
 import { DOCUMENT_SKY_COLOR } from '../../config/documentColors';
+
+const OptimizedEditor = React.lazy(() =>
+  import('./OptimizedEditor').then((module) => ({ default: module.OptimizedEditor }))
+);
 
 export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
 
@@ -1946,35 +1949,43 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       )}
 
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <OptimizedEditor
-          value={value}
-          onChange={(val) => {
-            if (!readOnly) {
-              onChange(val);
-            }
-          }}
-          onFocus={() => {
-            onFocus?.();
-            handleCursorActivity();
-          }}
-          onSelectionChange={handleSelectionUpdate}
-          onActiveFormatsChange={setActiveFormats}
-          editorRef={activeEditorRef}
-          tiptapRef={handleTiptapRef}
-          placeholder={placeholder}
-          editorTab={mappedEditorTab}
-          renderMarkdownToHtml={renderMarkdownToHtml}
-          fontSize={vibeFontSize}
-          fontFamily={activeFontPreset.stack}
-          lineHeight={vibeLineHeight}
-          canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
-          onToast={onToast}
-          activeProvider={activeProvider}
-          localEndpoint={localEndpoint}
-          selectedModel={selectedModel}
-          cloudApiKey={cloudApiKey}
-          apiKeys={apiKeys}
-        />
+        <Suspense
+          fallback={
+            <div className="flex-1 min-h-0 flex items-center justify-center text-xs text-[var(--text-tertiary)]">
+              편집기 불러오는 중...
+            </div>
+          }
+        >
+          <OptimizedEditor
+            value={value}
+            onChange={(val) => {
+              if (!readOnly) {
+                onChange(val);
+              }
+            }}
+            onFocus={() => {
+              onFocus?.();
+              handleCursorActivity();
+            }}
+            onSelectionChange={handleSelectionUpdate}
+            onActiveFormatsChange={setActiveFormats}
+            editorRef={activeEditorRef}
+            tiptapRef={handleTiptapRef}
+            placeholder={placeholder}
+            editorTab={mappedEditorTab}
+            renderMarkdownToHtml={renderMarkdownToHtml}
+            fontSize={vibeFontSize}
+            fontFamily={activeFontPreset.stack}
+            lineHeight={vibeLineHeight}
+            canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
+            onToast={onToast}
+            activeProvider={activeProvider}
+            localEndpoint={localEndpoint}
+            selectedModel={selectedModel}
+            cloudApiKey={cloudApiKey}
+            apiKeys={apiKeys}
+          />
+        </Suspense>
       </div>
 
       {/* Whisper-quiet Live Character & Word Counter Footer (Vibe Canvas mode only) */}

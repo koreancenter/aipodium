@@ -379,7 +379,8 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
   };
 
   return (
-    <div className={`m-2 border border-white/[0.1] focus-within:border-[var(--accent-primary)]/60 rounded-md bg-[var(--bg-editor)] season-shell flex flex-col relative shrink-0 overflow-visible ${className}`}>
+    <div className={`w-full px-4 pt-2 pb-3 shrink-0 ${className}`}>
+      <div className="w-full max-w-2xl mx-auto border border-white/[0.1] focus-within:border-[var(--accent-primary)]/60 rounded-md bg-[var(--bg-editor)] season-shell flex flex-col relative overflow-visible">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -816,6 +817,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             )}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
