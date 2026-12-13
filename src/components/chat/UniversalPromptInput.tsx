@@ -15,7 +15,7 @@ import {
   AtSign,
   Send,
   RotateCw,
-  Sparkles,
+  Bot,
   Ghost,
   X,
   Info,
@@ -379,7 +379,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
   };
 
   return (
-    <div className={`bg-[var(--bg-surface)] season-shell border-t border-white/[0.08] focus-within:border-[rgba(var(--accent-rgb),0.45)] flex flex-col relative shrink-0 overflow-visible ${className}`}>
+    <div className={`m-2 border border-white/[0.1] focus-within:border-[var(--accent-primary)]/60 rounded-md bg-[var(--bg-editor)] season-shell flex flex-col relative shrink-0 overflow-visible ${className}`}>
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -494,7 +494,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.12 }}
-            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100%-24px)] max-h-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] rounded-xl z-[var(--z-dropdown)] flex flex-col overflow-hidden"
+            className="absolute bottom-full left-3 mb-2 w-80 max-w-[calc(100%-24px)] max-h-72 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg z-[var(--z-dropdown)] flex flex-col overflow-hidden"
           >
             {/* Header / Filter Chips */}
             <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.07] bg-[var(--bg-surface)]/60">
@@ -510,7 +510,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                     onClick={() => setMentionFilterType(filterType)}
                     className={`px-1.5 py-0.5 text-[0.625rem] rounded transition cursor-pointer ${
                       mentionFilterType === filterType
-                        ? 'bg-[#F1F5F9] text-[#0F172A] font-medium'
+                        ? 'bg-white/[0.1] text-[var(--text-main)] font-medium'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
                     }`}
                   >
@@ -613,7 +613,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                 <div className="absolute inset-0 p-0 text-[0.625rem] font-mono leading-relaxed select-none pointer-events-none whitespace-pre-wrap break-words overflow-y-auto">
                   {isGhostLoading ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 py-2 select-none text-[var(--text-secondary)] gap-2">
-                      <Sparkles className="w-4 h-4 text-[var(--accent-primary)] animate-spin" />
+                      <Bot className="w-4 h-4 text-[var(--accent-primary)] animate-spin" />
                       <span className="text-[0.625rem] text-[var(--secondary-accent)] font-medium animate-pulse">{t.ghostGenerating}</span>
                     </div>
                   ) : ghostTargetEnglish ? (
@@ -627,14 +627,14 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                   ) : chatInput.trim() ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 py-2 select-none text-[var(--text-secondary)] gap-1.5 pointer-events-auto">
                       <div className="flex items-center gap-1.5 text-[var(--secondary-accent)] text-[0.625rem] font-medium">
-                        <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                        <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                         <span>{t.waitingForKorean}</span>
                       </div>
                       <button
                         type="button"
                         onClick={onGenerateGhostText}
                         disabled={isGhostLoading}
-                        className="mt-0.5 px-2.5 py-0.5 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.625rem] font-medium flex items-center gap-1 transition cursor-pointer"
+                        className="mt-0.5 px-2.5 py-0.5 rounded text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] text-[0.625rem] font-medium flex items-center gap-1 transition cursor-pointer"
                       >
                         <Ghost className="w-2.5 h-2.5" />
                         <span>{t.generateGhostNow}</span>
@@ -756,10 +756,10 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                 onSetGhostUserInput?.(ghostTargetEnglish);
                 onToast(`${t.ghostWriterComplete}`);
               }}
-              className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-[var(--accent-primary)] text-[0.625rem] font-mono flex items-center gap-1 transition cursor-pointer border border-white/[0.07] hover:border-white/[0.14]"
+              className="px-1.5 py-0.5 rounded hover:bg-white/[0.06] text-[var(--accent-primary)] text-[0.625rem] font-mono flex items-center gap-1 transition cursor-pointer"
               title={t.completeAnswer}
             >
-              <Sparkles className="w-2.5 h-2.5 text-[var(--accent-primary)]" />
+              <Bot className="w-2.5 h-2.5 text-[var(--accent-primary)]" />
               <span>{t.tabComplete}</span>
             </button>
           )}
@@ -796,10 +796,10 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                 onSendMessage();
               }
             }}
-            className={`h-6 px-2.5 rounded-md transition flex items-center justify-center ${
+            className={`h-6 px-2.5 rounded transition flex items-center justify-center ${
               isAiLoading || chatAttachments.some((a) => a.isParsing) || (!chatInput.trim() && chatAttachments.length === 0)
                 ? 'bg-white/[0.04] text-[var(--text-muted)] border border-white/[0.07] cursor-not-allowed'
-                : 'bg-[#F1F5F9] hover:bg-white active:bg-slate-200 text-[#0F172A] cursor-pointer shadow-xs'
+                : 'bg-[var(--btn-primary-bg)] hover:bg-white active:bg-slate-200 text-[var(--btn-primary-fg)] cursor-pointer'
             }`}
             title={
               chatAttachments.some((a) => a.isParsing)

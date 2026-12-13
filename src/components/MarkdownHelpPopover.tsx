@@ -5,7 +5,7 @@ import { getDocModalsTranslations, type DocModalsTranslations } from '../locales
 import {
   HelpCircle,
   X,
-  Sparkles,
+  Bot,
   Heading,
   Bold,
   Italic,
@@ -339,7 +339,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
                   onClick={() => setActiveTab(idx)}
                   className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[0.6875rem] font-medium whitespace-nowrap transition cursor-pointer ${
                     isActive
-                      ? 'bg-[#F1F5F9] text-[#0F172A] shadow-xs'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
                   }`}
                 >
@@ -389,7 +389,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
                             <button
                               type="button"
                               onClick={() => handleInsert(item.exampleSnippet)}
-                              className="p-1 px-1.5 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.625rem] font-medium transition flex items-center gap-1 cursor-pointer"
+                              className="p-1 px-1.5 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-[0.625rem] font-medium transition flex items-center gap-1 cursor-pointer"
                               title={t.insertTitle}
                             >
                               <Plus className="w-3 h-3" />

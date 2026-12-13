@@ -233,14 +233,14 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
 
 const MENU_POPOVER_CLASS = windowWidth < 768
   ? 'p-1 text-xs text-[var(--text-secondary)]'
-  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
+  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
 const SUBMENU_POPOVER_CLASS = windowWidth < 768
   ? 'pl-3 border-l border-[var(--border-color)] text-xs text-[var(--text-secondary)]'
-  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
+  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-xs text-[var(--text-secondary)]';
 const MENU_ITEM_CLASS =
-  'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
+  'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
 const MENU_ITEM_ACTIVE_CLASS =
-  'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs bg-white/[0.07] text-[var(--text-main)] font-medium text-left transition-colors cursor-pointer';
+  'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs bg-white/[0.07] text-[var(--text-main)] font-medium text-left transition-colors cursor-pointer';
 const MENU_HEADER_CLASS =
   'px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none';
 const MENU_DIVIDER_CLASS =
@@ -256,7 +256,7 @@ const MENU_DIVIDER_CLASS =
             setActiveMenu(null);
             setIsMobileMenuOpen(true);
           }}
-          className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
+          className="h-7 w-7 shrink-0 flex items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
           aria-label={t.openMenu}
           aria-expanded={isMobileMenuOpen}
           aria-haspopup="dialog"
@@ -269,7 +269,7 @@ const MENU_DIVIDER_CLASS =
         <button
           type="button"
           onClick={handleSaveDocument}
-          className="h-8 w-8 shrink-0 flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
+          className="h-7 w-7 shrink-0 flex items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]"
           aria-label={t.saveDocument}
           title={t.saveDocument}
         >
@@ -293,7 +293,7 @@ const MENU_DIVIDER_CLASS =
       {windowWidth < 768 && (
         <div className="flex items-center justify-between px-2 py-1 text-[var(--text-main)]">
           <span className="font-medium">{t.openMenu}</span>
-          <button type="button" onClick={closeMenu} aria-label={t.closeMenu} className="p-2 rounded-md hover:bg-[var(--bg-surface-hover)]">
+          <button type="button" onClick={closeMenu} aria-label={t.closeMenu} className="p-2 rounded hover:bg-white/[0.06]">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -305,7 +305,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('file')}
           onMouseEnter={() => handleMenuHover('file')}
           aria-expanded={activeMenu === 'file'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'file'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -386,7 +386,7 @@ const MENU_DIVIDER_CLASS =
               onMouseEnter={() => { if (windowWidth >= 768) setActiveSubmenu('export'); }}
               onMouseLeave={() => { if (windowWidth >= 768) setActiveSubmenu(null); }}
             >
-              <button type="button" onClick={() => setActiveSubmenu(windowWidth < 768 && activeSubmenu === 'export' ? null : 'export')} aria-expanded={activeSubmenu === 'export'} className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors">
+              <button type="button" onClick={() => setActiveSubmenu(windowWidth < 768 && activeSubmenu === 'export' ? null : 'export')} aria-expanded={activeSubmenu === 'export'} className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors">
                 <span>{t.exportOther}</span>
                 <ChevronRight className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
               </button>
@@ -525,7 +525,7 @@ const MENU_DIVIDER_CLASS =
                   closeMenu();
                   handleDeleteFile(currentActiveFile);
                 }}
-                className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-md text-xs hover:bg-rose-950/40 hover:text-rose-300 text-left text-rose-400 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs hover:bg-rose-950/40 hover:text-rose-300 text-left text-rose-400 transition-colors cursor-pointer"
               >
                 <span>{t.currentFileDelete}</span>
               </button>
@@ -541,7 +541,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('edit')}
           onMouseEnter={() => handleMenuHover('edit')}
           aria-expanded={activeMenu === 'edit'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'edit'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -617,7 +617,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('view')}
           onMouseEnter={() => handleMenuHover('view')}
           aria-expanded={activeMenu === 'view'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'view'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -723,7 +723,7 @@ const MENU_DIVIDER_CLASS =
               <button
                 type="button"
                 onClick={handleEditorZoomOut}
-                className="p-1 hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-md transition-colors cursor-pointer"
+                className="h-7 w-7 inline-flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded transition-colors cursor-pointer"
                 title={t.decreaseFont}
               >
                 <ZoomOut className="w-3.5 h-3.5" />
@@ -734,7 +734,7 @@ const MENU_DIVIDER_CLASS =
               <button
                 type="button"
                 onClick={handleEditorZoomIn}
-                className="p-1 hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-md transition-colors cursor-pointer"
+                className="h-7 w-7 inline-flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded transition-colors cursor-pointer"
                 title={t.increaseFont}
               >
                 <ZoomIn className="w-3.5 h-3.5" />
@@ -837,7 +837,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('tools')}
           onMouseEnter={() => handleMenuHover('tools')}
           aria-expanded={activeMenu === 'tools'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'tools'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -904,7 +904,7 @@ const MENU_DIVIDER_CLASS =
                     'info'
                   );
                 }}
-                className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors"
+                className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <span>{t.ghostWriter}</span>
@@ -976,7 +976,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('settings')}
           onMouseEnter={() => handleMenuHover('settings')}
           aria-expanded={activeMenu === 'settings'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'settings'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
@@ -1047,7 +1047,7 @@ const MENU_DIVIDER_CLASS =
                 closeMenu();
                 lockNow();
               }}
-              className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded-md text-xs hover:bg-amber-950/40 hover:text-amber-300 text-left text-amber-400 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-xs hover:bg-amber-950/40 hover:text-amber-300 text-left text-amber-400 transition-colors cursor-pointer"
             >
               <span>{t.lockWorkspace}</span>
             </button>
@@ -1062,7 +1062,7 @@ const MENU_DIVIDER_CLASS =
           onClick={() => handleMenuClick('help')}
           onMouseEnter={() => handleMenuHover('help')}
           aria-expanded={activeMenu === 'help'}
-          className={`max-md:w-full max-md:text-left px-2.5 py-1 rounded-md transition-colors duration-150 ${
+          className={`max-md:w-full max-md:text-left h-7 px-2.5 inline-flex items-center rounded transition-colors duration-150 ${
             activeMenu === 'help'
               ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'

@@ -8,7 +8,7 @@ import {
   ArrowRight,
   Columns,
   AlignJustify,
-  Sparkles,
+  Bot,
   X,
   FileText
 } from 'lucide-react';
@@ -125,7 +125,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
                 onClick={() => setViewMode('unified')}
                 className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition font-medium cursor-pointer ${
                   viewMode === 'unified'
-                    ? 'bg-[#F1F5F9] text-[#0F172A] shadow-xs'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] shadow-xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
                 title="통합 인라인 보기"
@@ -138,7 +138,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
                 onClick={() => setViewMode('split')}
                 className={`px-2.5 py-1 rounded-md flex items-center gap-1.5 transition font-medium cursor-pointer ${
                   viewMode === 'split'
-                    ? 'bg-[#F1F5F9] text-[#0F172A] shadow-xs'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] shadow-xs'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
                 title="좌우 분할 보기"
@@ -228,7 +228,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
               <div className="flex flex-col h-full overflow-auto bg-[var(--bg-surface)]/40">
                 <div className="sticky top-0 z-10 px-3 py-1.5 bg-[var(--bg-surface)] border-b border-[var(--border-structural)] text-[0.6875rem] font-bold text-[var(--secondary-accent)] tracking-wider flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Sparkles className="w-3 h-3" />
+                    <Bot className="w-3 h-3" />
                     <span>개정 제안본</span>
                   </span>
                   <span className="font-mono text-[var(--secondary-accent)]">{totalLinesProposed}줄</span>
@@ -284,7 +284,7 @@ export const GhostDiffModal: React.FC<GhostDiffModalProps> = ({
                 onApplyRevisions(proposedContent);
                 onClose();
               }}
-              className="px-4 py-1.5 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-4 py-1.5 rounded-md bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>문서에 스마트 반영</span>

@@ -3,7 +3,7 @@ import {
   Bold,
   Italic,
   Code,
-  Sparkles,
+  Bot,
   X,
   Loader2,
   Languages,
@@ -298,7 +298,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
         {isAiLoading ? (
           <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin shrink-0" />
         ) : (
-          <Sparkles className="w-[13px] h-[13px] text-[var(--accent-primary)] shrink-0" />
+          <Bot className="w-[13px] h-[13px] text-[var(--accent-primary)] shrink-0" />
         )}
         <span>{bt.quickRefine}</span>
       </button>
@@ -446,7 +446,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             {isAiLoading ? (
               <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin" />
             ) : (
-              <Sparkles className="w-[13px] h-[13px] text-[var(--accent-primary)]" />
+              <Bot className="w-[13px] h-[13px] text-[var(--accent-primary)]" />
             )}
             <span className="text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap">
               {isAiLoading ? '생성 중' : '검토'}

@@ -66,7 +66,7 @@ test('3. UnifiedEditor and OptimizedEditor support Undo/Redo, active format trac
   assert.ok(optimizedContent.includes('onActiveFormatsChange={onActiveFormatsChange}'));
 
   const unifiedContent = readWorkspaceFile('src/components/editor/UnifiedEditor.tsx');
-  assert.match(unifiedContent, /import\s*\{[^}]*Undo2[^}]*Redo2[^}]*Minus[^}]*Sparkles[^}]*\}\s*from\s*'lucide-react'/);
+  assert.match(unifiedContent, /import\s*\{[^}]*Undo2[^}]*Redo2[^}]*Minus[^}]*Bot[^}]*\}\s*from\s*'lucide-react'/);
   assert.ok(unifiedContent.includes("handleApplyFormat('undo')"));
   assert.ok(unifiedContent.includes("handleApplyFormat('redo')"));
   assert.ok(unifiedContent.includes("handleApplyFormat('rule')"));

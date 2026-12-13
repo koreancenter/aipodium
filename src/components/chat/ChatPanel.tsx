@@ -418,13 +418,22 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center min-h-[360px] h-full text-center px-4 py-16 select-none">
-                    <p className="text-sm font-medium text-[var(--text-main)]">
-                      {t.startConversation}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-xs leading-relaxed">
-                      {t.supportedTasks}
-                    </p>
+                  <div className="flex flex-col justify-center min-h-[360px] h-full px-6 py-12 select-none max-w-sm mx-auto w-full">
+                    <p className="text-sm font-medium text-[var(--text-main)]">{t.startConversation}</p>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">{t.supportedTasks}</p>
+                    <ul className="mt-5 border-t border-white/[0.06]">
+                      {t.starterActions.map((action: string) => (
+                        <li key={action} className="border-b border-white/[0.06]">
+                          <button
+                            type="button"
+                            onClick={() => onSendMessage(action)}
+                            className="w-full text-left py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04] transition cursor-pointer"
+                          >
+                            {action}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )
               ) : (
@@ -583,7 +592,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               setIsScrolledUp(false);
               scrollToChatBottom(true);
             }}
-            className="absolute bottom-4 right-6 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
+            className="absolute bottom-4 right-6 z-20 flex items-center gap-1.5 px-3 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
           >
             <ArrowDown className="w-3 h-3 text-[var(--accent-primary)] group-hover:translate-y-0.5 transition-transform" />
             <span>{t.scrollDown}</span>

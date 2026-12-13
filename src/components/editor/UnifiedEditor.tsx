@@ -20,7 +20,7 @@ import {
   Quote,
   Table as TableIcon,
   Minus,
-  Sparkles,
+  Bot,
   MoveHorizontal,
   PenLine,
   BookOpen,
@@ -1171,7 +1171,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
       <div
         id="unified-editor-top-toolbar"
-        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
+        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
       >
         {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
         <div className="flex items-center shrink-0 flex-nowrap">
@@ -1612,7 +1612,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 title="AI 초안 작성 (/)"
                 aria-label="AI Draft"
               >
-                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
             </>
           )}
@@ -1741,7 +1741,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-family-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-44 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_PRESETS.map((preset) => {
@@ -1785,7 +1785,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-size-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_SIZES.map((sz) => {
@@ -1821,7 +1821,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-line-height-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
@@ -1861,7 +1861,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-color-highlight-popover"
           style={{ top: `${colorPopoverPos.top}px`, left: `${colorPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl space-y-2.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-56 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-2.5 space-y-2.5 select-none"
           role="dialog"
           aria-label="글자 색상 및 배경 강조"
         >

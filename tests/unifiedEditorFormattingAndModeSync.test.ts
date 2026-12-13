@@ -72,7 +72,7 @@ test('4. UnifiedEditor top toolbar has segmented mode switcher, width toggle, cu
 
   // Verify toolbar container
   assert.match(content, /id="unified-editor-top-toolbar"/);
-  assert.ok(content.includes('h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07]'));
+  assert.ok(content.includes('h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)]'));
   assert.ok(content.includes('strokeWidth={1.75}'));
 
   // Verify compact icon-only segmented mode switcher & spellCheck disabled

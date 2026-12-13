@@ -20,7 +20,7 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
-  Sparkles,
+  Bot,
   Pencil,
   Trash2,
   ShieldCheck,
@@ -400,7 +400,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition cursor-pointer"
                 title={t.createSsot}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Bot className="w-3.5 h-3.5" />
               </button>
 
               {/* [SSOT Drift Auditor] */}
@@ -617,7 +617,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                           className="p-1 rounded hover:bg-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition cursor-pointer"
                           title={t.createSsot}
                         >
-                          <Sparkles className="w-3 h-3" />
+                          <Bot className="w-3 h-3" />
                         </button>
                         <button
                           type="button"

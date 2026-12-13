@@ -5,7 +5,7 @@ import {
   Pencil,
   Trash2,
   Copy,
-  Sparkles,
+  Bot,
   Folder,
   FileText,
 } from 'lucide-react';
@@ -228,7 +228,7 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
             onClick={() => handleAction(() => onOpenSSOTGenerator(name))}
             className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] cursor-pointer transition-colors w-full text-left"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>통합 문서 생성</span>
           </button>
         )}

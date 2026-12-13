@@ -39,7 +39,7 @@ test('Vibe Canvas Step 1 Part 2 — Paragraph Alignment, Text Color & Highlight'
 
     assert.ok(src.includes('id="vibe-color-highlight-trigger"'));
     assert.ok(src.includes('id="vibe-color-highlight-popover"'));
-    assert.ok(src.includes('bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl'));
+    assert.ok(src.includes('bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-2.5'));
 
     // 6 curated text colors
     assert.ok(src.includes("value: 'inherit'"));

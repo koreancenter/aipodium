@@ -14,7 +14,7 @@ import {
   Minus,
   Link,
   ImageIcon,
-  Sparkles,
+  Bot,
   Highlighter,
   Eye
 } from 'lucide-react';
@@ -140,13 +140,13 @@ const SLASH_COMMANDS: SlashCommandBase[] = [
   },
   {
     id: 'note',
-    icon: <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />,
+    icon: <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />,
     category: 'blocks',
     cursorOffset: 12
   },
   {
     id: 'tip',
-    icon: <Sparkles className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />,
+    icon: <Bot className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />,
     category: 'blocks',
     cursorOffset: 11
   },
@@ -2210,7 +2210,7 @@ ${targetText}
     >
       <div className="shrink-0 px-2 py-1 mb-1 border-b border-white/[0.07] flex items-center justify-between text-[0.625rem] text-[var(--text-muted)] font-medium tracking-wider">
         <span className="flex items-center gap-1 text-[var(--accent-primary)]">
-          <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+          <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
           {et.menuTitle}
         </span>
         <span className="font-mono text-[0.5625rem] text-[var(--text-tertiary)]">{et.menuHint}</span>

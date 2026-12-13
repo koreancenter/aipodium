@@ -7,7 +7,7 @@ import {
   FileText,
   Plus,
   RotateCw,
-  Sparkles,
+  Bot,
   Trash2,
   X
 } from 'lucide-react';
@@ -105,7 +105,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
               {isExtractingEvents ? (
                 <RotateCw className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Sparkles className="w-3.5 h-3.5 text-[#0F172A]" />
+                <Bot className="w-3.5 h-3.5 text-[var(--btn-primary-fg)]" />
               )}
               <span>{t.extract}</span>
             </button>
@@ -186,7 +186,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
             <button
               type="button"
               onClick={onAddEvent}
-              className="px-3.5 py-1.5 bg-[#F1F5F9] hover:bg-white text-[#0F172A] rounded-lg text-xs font-semibold transition flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] rounded-lg text-xs font-semibold transition flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{t.add}</span>
@@ -204,7 +204,7 @@ export const EventManagerModal: React.FC<EventManagerModalProps> = ({
                 onClick={() => onFilterChange(filterKey)}
                 className={`px-2.5 py-1 rounded-lg text-[0.6875rem] font-medium transition cursor-pointer ${
                   eventFilter === filterKey
-                    ? 'bg-[#F1F5F9] text-[#0F172A] font-semibold'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
                 }`}
               >

@@ -11,7 +11,7 @@ import {
   Code,
   Folder,
   ArrowRight,
-  Sparkles,
+  Bot,
   AlertCircle,
   FileCheck,
   Layers,
@@ -240,7 +240,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-md bg-[var(--accent-primary)]/15 border border-white/[0.08] text-[var(--accent-primary)]">
-              <Sparkles className="w-4 h-4" />
+              <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -382,7 +382,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+                  <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
                   <span>{t.engineCloud}</span>
                 </button>
 
@@ -457,7 +457,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                       type="button"
                       onClick={() => handleReconvertPdf('ollama', customOllamaModel)}
                       disabled={isReconverting || !customOllamaModel.trim()}
-                      className="px-2 py-1 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold transition cursor-pointer"
+                      className="px-2 py-1 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-semibold transition cursor-pointer"
                     >
                       {t.apply}
                     </button>
@@ -611,7 +611,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             <button
               type="button"
               onClick={() => handleSaveAndOpen(false)}
-              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#F1F5F9] hover:bg-white text-[#0F172A] transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] transition cursor-pointer flex items-center gap-1.5 shadow-xs"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{t.saveAndOpen}</span>

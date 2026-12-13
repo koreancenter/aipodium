@@ -1,26 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   FileCheck2,
-  Sparkles,
-  ArrowRight,
   Check,
   X,
-  RefreshCw,
   Copy,
   Download,
   ChevronRight
 } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip
-} from 'recharts';
 import { useLanguage } from '../context/LanguageContext';
 import { getDocModalsTranslations } from '../locales/docModalsLocale';
 import {
@@ -58,7 +44,7 @@ export const SSOTDriftAuditor: React.FC<SSOTDriftAuditorProps> = ({
   );
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
   const [copiedReport, setCopiedReport] = useState<boolean>(false);
-  const [isInfographicExpanded, setIsInfographicExpanded] = useState<boolean>(true);
+  const [isSummaryOpen, setIsSummaryOpen] = useState<boolean>(false);
 
   // Synchronize local audit whenever content changes
   useEffect(() => {
@@ -312,31 +298,8 @@ ${
     return content ? content.split('\n').length : 0;
   }, [content]);
 
-  // Conformance Pie Chart Data
-  const pieData = useMemo(() => {
-    const critical = activeIssues.filter((i) => i.severity === 'critical').length;
-    const warning = activeIssues.filter((i) => i.severity === 'warning').length;
-    const info = activeIssues.filter((i) => i.severity === 'info').length;
-
-    if (activeIssues.length === 0 || auditResult.score === 100) {
-      return [{ name: '적합', value: 100, color: '#10b981' }];
-    }
-
-    const healthyShare = Math.max(1, auditResult.score);
-    const criticalShare = critical * 25;
-    const warningShare = warning * 12;
-    const infoShare = info * 5;
-
-    return [
-      { name: '적합', value: healthyShare, color: '#10b981' },
-      { name: '치명적', value: criticalShare, color: '#f43f5e' },
-      { name: '주의', value: warningShare, color: '#fbbf24' },
-      { name: '권고', value: infoShare, color: '#38bdf8' }
-    ].filter((item) => item.value > 0);
-  }, [activeIssues, auditResult.score]);
-
-  // Category Conformance Rate Data for BarChart
-  const categoryChartData = useMemo(() => {
+  // Category conformance rates for lightweight progress bars
+  const categoryRows = useMemo(() => {
     const categories = [
       { key: 'timeline', label: t.categoryTimeline },
       { key: 'metric', label: t.categoryMetric },
@@ -349,165 +312,95 @@ ${
       const crit = inType.filter((i) => i.severity === 'critical').length;
       const warn = inType.filter((i) => i.severity === 'warning').length;
       const inf = inType.filter((i) => i.severity === 'info').length;
-      const categoryScore = Math.max(0, 100 - crit * 40 - warn * 20 - inf * 8);
-
       return {
-        name: label,
-        score: categoryScore,
-        issueCount: inType.length
+        key,
+        label,
+        score: Math.max(0, 100 - crit * 40 - warn * 20 - inf * 8)
       };
     });
   }, [activeIssues, t]);
 
-  const renderCustomBarTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] p-2 rounded shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] text-xs font-mono">
-          <div className="text-[var(--text-main)] font-semibold">{data.name}</div>
-          <div className="text-[var(--accent-primary)] mt-0.5">
-            {t.conformanceRate}: {data.score}%
-          </div>
-          {data.issueCount > 0 ? (
-            <div className="text-amber-400 text-[10px] mt-0.5">
-              미해결: {data.issueCount}건
-            </div>
-          ) : (
-            <div className="text-[var(--secondary-accent)] text-[10px] mt-0.5">
-              정상 무결
-            </div>
-          )}
-        </div>
-      );
-    }
-    return null;
-  };
+  const severityLabel = (severity: SSOTDriftIssue['severity']) =>
+    severity === 'critical' ? t.severityCritical : severity === 'warning' ? t.severityWarning : t.severityInfo;
+
+  const severityDot = (severity: SSOTDriftIssue['severity']) =>
+    severity === 'critical' ? 'bg-rose-400' : severity === 'warning' ? 'bg-amber-400' : 'bg-[var(--accent-primary)]';
+
+  const iconButton =
+    'p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer';
+  const textButton =
+    'px-2 py-0.5 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer whitespace-nowrap disabled:opacity-50';
 
   return (
-    <div className="relative flex flex-col h-full bg-[var(--bg-surface)] border-l border-white/[0.08] w-88 md:w-96 shrink-0 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-30 select-none text-[var(--text-muted)]">
+    <div
+      role="complementary"
+      aria-label={t.title}
+      className="relative flex flex-col h-full bg-[var(--bg-sidebar)] border-l border-[var(--border-hairline)] w-full max-w-[400px] md:w-[360px] shrink-0 z-30 select-none text-[var(--text-muted)]"
+    >
       {/* Header */}
-      <div className="px-5 py-4 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between shrink-0">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-medium text-[var(--text-main)] flex items-center gap-1.5">
-              {t.title}
-              {auditResult.isAiEnhanced && (
-                <span className="text-[10px] bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 px-1.5 py-0.5 rounded font-sans">
-                  {t.aiBadge}
-                </span>
-              )}
-            </h3>
-          </div>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t.subtitle}</p>
-        </div>
-
-        <div className="flex items-center gap-1.5">
+      <div className="h-9 px-3 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0 gap-2">
+        <h3 className="text-xs font-medium text-[var(--text-main)] flex items-center gap-1.5 min-w-0">
+          <span className="truncate">{t.title}</span>
+          {auditResult.isAiEnhanced && (
+            <span className="text-[10px] bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 px-1 rounded shrink-0">
+              {t.aiBadge}
+            </span>
+          )}
+        </h3>
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={handleCopyReport}
-            className="px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition flex items-center gap-1 text-xs border border-white/[0.07] hover:border-white/[0.14] cursor-pointer"
-            title={t.copyReportTitle}
+            className={iconButton}
+            title={copiedReport ? t.copied : t.copyReportTitle}
+            aria-label={t.copyReportTitle}
           >
-            <Copy className="w-3.5 h-3.5" />
-            <span>{copiedReport ? t.copied : t.report}</span>
+            {copiedReport ? <Check className="w-3.5 h-3.5 text-[var(--secondary-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-2 py-1 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition flex items-center gap-1 text-xs border border-white/[0.07] hover:border-white/[0.14] cursor-pointer"
+            className={iconButton}
             title={t.exportReportTitle}
+            aria-label={t.exportReportTitle}
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{t.exportReport}</span>
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
-            title={t.close}
-          >
-            <X className="w-4 h-4" />
+          <button type="button" onClick={onClose} className={iconButton} title={t.close} aria-label={t.close}>
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Health Score Overview Card */}
-      <div className="p-4 bg-[var(--bg-editor)] border-b border-[var(--border-structural)] shrink-0">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-[var(--text-main)] font-mono">{auditResult.score}</span>
-            <span className="text-xs text-[var(--text-muted)] font-mono">{t.scoreSuffix}</span>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] border border-[var(--border-structural)] text-xs text-[var(--text-main)]">
-            <span className={`w-1.5 h-1.5 rounded-full ${statusConfig.dot}`} />
-            <span>{statusConfig.label}</span>
-          </div>
+      {/* Summary bar */}
+      <div className="px-3 py-1.5 border-b border-[var(--border-hairline)] shrink-0 flex items-center justify-between gap-2 bg-[var(--bg-editor)]">
+        <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-mono text-[var(--text-main)]">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusConfig.dot}`} aria-hidden="true" />
+          <span className="truncate" title={statusConfig.label}>
+            {t.summaryLine(
+              auditResult.score,
+              auditResult.criticalCount,
+              auditResult.warningCount,
+              auditResult.infoCount
+            )}
+          </span>
         </div>
-
-        {/* Progress bar */}
-        <div className="w-full h-1 bg-white/[0.06] rounded-full overflow-hidden mb-3">
-          <div
-            className={`h-full transition-all duration-500 ${
-              auditResult.score >= 85
-                ? 'bg-[var(--secondary-accent)]'
-                : auditResult.score >= 60
-                ? 'bg-amber-400'
-                : 'bg-rose-500'
-            }`}
-            style={{ width: `${auditResult.score}%` }}
-          />
-        </div>
-
-        {/* Quick Counters */}
-        <div className="grid grid-cols-3 gap-2 text-xs font-mono">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] px-2.5 py-1.5 rounded-md flex items-center justify-between">
-            <span className="text-[var(--text-muted)] text-[11px]">{t.severityCritical}</span>
-            <span className="font-semibold text-[var(--text-main)] text-xs">{auditResult.criticalCount}</span>
-          </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] px-2.5 py-1.5 rounded-md flex items-center justify-between">
-            <span className="text-[var(--text-muted)] text-[11px]">{t.severityWarning}</span>
-            <span className="font-semibold text-[var(--text-main)] text-xs">{auditResult.warningCount}</span>
-          </div>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] px-2.5 py-1.5 rounded-md flex items-center justify-between">
-            <span className="text-[var(--text-muted)] text-[11px]">{t.severityInfo}</span>
-            <span className="font-semibold text-[var(--text-main)] text-xs">{auditResult.infoCount}</span>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2 mt-3">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={handleDeepAiScan}
             disabled={isAiScanning}
-            className="flex-1 bg-[#F1F5F9] hover:bg-white text-[#0F172A] font-semibold py-1.5 px-2.5 rounded-md text-xs transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
+            className={textButton}
             title={t.aiScanTitle}
           >
-            {isAiScanning && (
-              <RefreshCw className="w-3 h-3 animate-spin mr-1" />
-            )}
-            <span>{isAiScanning ? t.aiScanning : t.aiScanTitle}</span>
+            {isAiScanning ? t.aiScanning : t.aiScanShort}
           </button>
-
-          <button
-            type="button"
-            onClick={handleLocalRescan}
-            className="bg-white/[0.05] hover:bg-white/[0.1] text-[var(--text-main)] py-1.5 px-3 rounded-md text-xs transition flex items-center justify-center border border-[var(--border-structural)] hover:border-[var(--border-luminous)] cursor-pointer"
-            title={t.rescan}
-          >
-            <span>{t.rescan}</span>
+          <button type="button" onClick={handleLocalRescan} className={textButton} title={t.rescan}>
+            {t.rescanShort}
           </button>
-
-          {auditResult.issues.some((i) => !dismissedIds.has(i.id) && i.reconciliationPatch) && (
-            <button
-              type="button"
-              onClick={handleApplyAllFixes}
-              className="bg-[var(--secondary-accent)]/15 hover:bg-[var(--secondary-accent)]/25 text-[var(--secondary-accent)] border border-[var(--secondary-accent)]/30 py-1.5 px-2.5 rounded-md text-xs transition flex items-center justify-center gap-1 font-medium cursor-pointer shadow-xs"
-              title={t.applyAllTitle}
-            >
-              <Check className="w-3 h-3" />
-              <span>{t.applyAll}</span>
+          {reconcilableCount > 0 && (
+            <button type="button" onClick={handleApplyAllFixes} className={textButton} title={t.applyAllTitle}>
+              {t.applyAllShort}
             </button>
           )}
         </div>
@@ -515,7 +408,7 @@ ${
 
       {/* Filter Tabs */}
       <div
-        className="px-3 py-2 bg-[var(--bg-surface)] border-b border-[var(--border-structural)] flex items-center gap-1 overflow-x-auto shrink-0 scrollbar-none text-xs"
+        className="px-2 h-9 bg-[var(--bg-sidebar)] border-b border-[var(--border-hairline)] flex items-center gap-0.5 overflow-x-auto shrink-0 scrollbar-none text-xs"
         onWheel={(e) => {
           if (e.deltaY !== 0) {
             e.currentTarget.scrollLeft += e.deltaY;
@@ -534,260 +427,118 @@ ${
             key={tab.id}
             type="button"
             onClick={() => setFilterType(tab.id)}
-            className={`relative px-2 py-1 rounded-md transition shrink-0 cursor-pointer text-xs whitespace-nowrap ${
+            className={`px-2 h-full border-b-2 transition shrink-0 cursor-pointer text-[11px] whitespace-nowrap ${
               filterType === tab.id
-                ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
+                ? 'border-[var(--accent-primary)] text-[var(--text-main)] font-medium'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             {tab.label}
-            {filterType === tab.id && (
-              <span className="nav-active-rail bottom-0 left-1.5 right-1.5 h-[2px] rounded-full" />
-            )}
           </button>
         ))}
       </div>
 
-      {/* Issues List & Infographic Card */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0 select-text bg-[var(--bg-surface)]">
-        {/* Infographic Summary Card */}
-        <div className="p-3.5 rounded-lg border border-[var(--border-structural)] bg-[var(--bg-editor)] space-y-3">
-          {/* Card Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-[var(--border-structural)]">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--text-main)]">
-                {t.infographicTitle}
-              </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] bg-white/[0.04] px-1.5 py-0.5 rounded border border-[var(--border-structural)]">
-                {t.conformanceRate} {auditResult.score}%
-              </span>
+      {/* Issue list */}
+      <div className="flex-1 overflow-y-auto min-h-0 select-text bg-[var(--bg-surface)]">
+        <div className="border-b border-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => setIsSummaryOpen((open) => !open)}
+            aria-expanded={isSummaryOpen}
+            className="w-full px-3 py-1.5 flex items-center gap-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+          >
+            <ChevronRight className={`w-3 h-3 transition-transform ${isSummaryOpen ? 'rotate-90' : ''}`} />
+            <span>{t.showSummary}</span>
+            <span className="ml-auto font-mono text-[10px] text-[var(--text-tertiary)]">
+              {t.totalLinesScanned(totalDocLines)}
+            </span>
+          </button>
+          {isSummaryOpen && (
+            <div className="px-3 pb-2 space-y-1.5">
+              {categoryRows.map((row) => (
+                <div key={row.key} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-20 shrink-0 truncate">{row.label}</span>
+                  <div className="flex-1 h-1 bg-white/[0.06] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${
+                        row.score >= 85 ? 'bg-[var(--secondary-accent)]' : row.score >= 60 ? 'bg-amber-400' : 'bg-rose-400'
+                      }`}
+                      style={{ width: `${row.score}%` }}
+                    />
+                  </div>
+                  <span className="w-8 text-right font-mono text-[var(--text-tertiary)]">{row.score}%</span>
+                </div>
+              ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setIsInfographicExpanded(!isInfographicExpanded)}
-              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-              title={t.toggleInfographic}
-            >
-              {isInfographicExpanded ? '접기' : '펼치기'}
-            </button>
-          </div>
-
-          {isInfographicExpanded && (
-            <>
-              {/* Infographic Visual Body: Donut + 4 Key Stat Badges */}
-              <div className="flex items-center gap-3">
-                {/* Donut Chart with Score in Center */}
-                <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
-                  <PieChart width={96} height={96}>
-                    <Pie
-                      data={pieData}
-                      dataKey="value"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={28}
-                      outerRadius={42}
-                      stroke="none"
-                      startAngle={90}
-                      endAngle={-270}
-                    >
-                      {pieData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-sm font-bold text-[var(--text-main)] font-mono leading-none">
-                      {auditResult.score}
-                    </span>
-                    <span className="text-[9px] text-[var(--text-muted)] font-mono mt-0.5">
-                      {t.conformanceRate}
-                    </span>
-                  </div>
-                </div>
-
-                {/* 4 Key Stat Badges Grid */}
-                <div className="grid grid-cols-2 gap-1.5 flex-1 text-[11px] font-mono">
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] p-2 rounded-md">
-                    <div className="text-[var(--text-tertiary)] text-[10px]">검사 라인</div>
-                    <div className="font-semibold text-[var(--text-main)] mt-0.5">
-                      {t.totalLinesScanned(totalDocLines)}
-                    </div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] p-2 rounded-md">
-                    <div className="text-[var(--text-tertiary)] text-[10px]">진단 판정</div>
-                    <div className="font-semibold text-[var(--text-main)] mt-0.5 truncate">
-                      {statusConfig.label}
-                    </div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] p-2 rounded-md">
-                    <div className="text-[var(--text-tertiary)] text-[10px]">감지 불일치</div>
-                    <div className="font-semibold text-[var(--text-main)] mt-0.5">
-                      {activeIssues.length}건
-                    </div>
-                  </div>
-                  <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] p-2 rounded-md">
-                    <div className="text-[var(--text-tertiary)] text-[10px]">자동 화해</div>
-                    <div className="font-semibold text-[var(--accent-primary)] mt-0.5">
-                      {t.reconcilableCount(reconcilableCount)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Category Conformance Bar Chart */}
-              <div className="pt-2 border-t border-[var(--border-structural)]">
-                <div className="text-[11px] text-[var(--text-muted)] font-mono mb-1.5 flex items-center justify-between">
-                  <span>영역별 적합 지표</span>
-                  <span className="text-[10px] text-[var(--text-tertiary)]">최대 100%</span>
-                </div>
-                <div className="w-full h-24">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={categoryChartData}
-                      margin={{ top: 4, right: 6, left: 6, bottom: 0 }}
-                    >
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fill: 'var(--text-muted)', fontSize: 10 }}
-                        axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
-                        tickLine={false}
-                      />
-                      <YAxis domain={[0, 100]} hide={true} />
-                      <RechartsTooltip
-                        content={renderCustomBarTooltip}
-                        cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                      />
-                      <Bar dataKey="score" radius={[3, 3, 0, 0]}>
-                        {categoryChartData.map((entry, index) => (
-                          <Cell
-                            key={`bar-${index}`}
-                            fill={
-                              entry.score >= 85
-                                ? 'var(--accent-primary)'
-                                : entry.score >= 60
-                                ? '#fbbf24'
-                                : '#f43f5e'
-                            }
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Dynamic Insight Banner */}
-              <div className="p-2 rounded bg-[var(--bg-surface)] border border-[var(--border-structural)] text-[11px] leading-relaxed">
-                <span className={activeIssues.length === 0 ? 'text-[var(--secondary-accent)]' : 'text-[var(--text-muted)]'}>
-                  {activeIssues.length === 0
-                    ? t.perfectHealthInsight
-                    : t.issuesFoundInsight(activeIssues.length)}
-                </span>
-              </div>
-            </>
           )}
         </div>
 
         {visibleIssues.length === 0 ? (
-          <div className="py-6 flex flex-col items-center justify-center text-center p-4 text-[var(--text-muted)]">
-            <div className="w-10 h-10 rounded-lg bg-white/[0.04] border border-[var(--border-structural)] flex items-center justify-center mb-3">
-              <FileCheck2 className="w-5 h-5 text-[var(--secondary-accent)]" />
-            </div>
-            <h4 className="text-xs font-medium text-[var(--text-main)] mb-1">
-              {t.emptyTitle}
-            </h4>
-            <p className="text-xs text-[var(--text-muted)] max-w-xs leading-relaxed">
-              {t.emptyDesc}
-            </p>
+          <div className="py-8 px-4 flex flex-col items-center text-center">
+            <FileCheck2 className="w-5 h-5 text-[var(--secondary-accent)] mb-2" />
+            <h4 className="text-xs font-medium text-[var(--text-main)] mb-1">{t.emptyTitle}</h4>
+            <p className="text-[11px] text-[var(--text-muted)] max-w-xs leading-relaxed">{t.emptyDesc}</p>
           </div>
         ) : (
           visibleIssues.map((issue) => (
             <div
               key={issue.id}
-              className="p-3 rounded-lg border border-[var(--border-structural)] bg-[var(--bg-editor)] hover:border-[var(--border-luminous)] transition space-y-2.5"
+              className="px-3 py-2 border-b border-white/[0.06] hover:bg-[var(--bg-surface-hover)] transition"
             >
-              {/* Issue Header */}
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h4 className="text-xs font-medium text-[var(--text-main)] truncate">{issue.title}</h4>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.04] text-[var(--text-muted)] shrink-0 font-medium border border-[var(--border-structural)]">
-                    {issue.severity === 'critical' ? t.severityCritical : issue.severity === 'warning' ? t.severityWarning : t.severityInfo}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  {issue.location.line > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onJumpToLine?.(issue.location.line)}
-                      className="text-[10px] font-mono bg-white/[0.05] hover:bg-white/[0.1] text-[var(--text-main)] px-1.5 py-0.5 rounded transition flex items-center gap-0.5 cursor-pointer border border-[var(--border-structural)] hover:border-[var(--border-luminous)]"
-                      title={t.jumpToLine}
-                    >
-                      <span>{t.lineLabel(issue.location.line)}</span>
-                      <ChevronRight className="w-2.5 h-2.5 text-[var(--accent-primary)]" />
-                    </button>
-                  )}
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${severityDot(issue.severity)}`}
+                  role="img"
+                  aria-label={severityLabel(issue.severity)}
+                  title={severityLabel(issue.severity)}
+                />
+                <h4 className="text-xs font-medium text-[var(--text-main)] truncate flex-1 min-w-0" title={issue.title}>
+                  {issue.title}
+                </h4>
+                {issue.location.line > 0 && (
                   <button
                     type="button"
-                    onClick={() => handleDismiss(issue.id)}
-                    className="text-[var(--text-tertiary)] hover:text-[var(--text-main)] p-0.5 rounded transition cursor-pointer"
-                    title={t.dismiss}
+                    onClick={() => onJumpToLine?.(issue.location.line)}
+                    className="text-[10px] font-mono text-[var(--accent-primary)] hover:underline shrink-0 cursor-pointer"
+                    title={t.jumpToLine}
                   >
-                    <X className="w-3 h-3" />
+                    {t.lineLabel(issue.location.line)}
                   </button>
-                </div>
-              </div>
-
-              {/* Description */}
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                {issue.description}
-              </p>
-
-              {/* Location Snippet */}
-              {issue.location.text && (
-                <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md p-2 font-mono text-[11px] text-[var(--text-muted)] truncate">
-                  <span className="text-[var(--text-tertiary)] mr-1 select-none">{t.excerpt}</span>
-                  <span className="text-amber-200/90">{issue.location.text}</span>
-                </div>
-              )}
-
-              {/* Suggested Fix and Reconciliation Patch */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-structural)] rounded-md p-2.5 space-y-2">
-                <div className="text-xs text-[var(--text-main)] font-medium flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
-                  <span>{t.suggestedFixHeading}</span>
-                </div>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  {issue.suggestedFix}
-                </p>
-
-                {issue.reconciliationPatch && (
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-structural)]">
-                    <span className="text-[11px] text-[var(--secondary-accent)] font-mono flex items-center gap-1 truncate">
-                      <Check className="w-3 h-3 shrink-0" />
-                      {t.patchReady}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleApplyFix(issue)}
-                      className="bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold px-2.5 py-1 rounded-md transition flex items-center gap-1 shrink-0 shadow-xs cursor-pointer"
-                      title={t.applyFixTitle}
-                    >
-                      <span>{t.applyFix}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
                 )}
+                {issue.reconciliationPatch && (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyFix(issue)}
+                    className={`${textButton} shrink-0`}
+                    title={t.applyFixTitle}
+                  >
+                    {t.applyFix}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDismiss(issue.id)}
+                  className={`${textButton} shrink-0`}
+                  title={t.dismiss}
+                >
+                  {t.dismiss}
+                </button>
               </div>
+              <p className="mt-1 pl-3.5 text-[11px] text-[var(--text-muted)] leading-snug">{issue.description}</p>
+              {issue.location.text && (
+                <p className="mt-0.5 pl-3.5 font-mono text-[10px] text-[var(--text-tertiary)] truncate" title={issue.location.text}>
+                  {issue.location.text}
+                </p>
+              )}
+              <p className="mt-0.5 pl-3.5 text-[11px] text-[var(--text-secondary)] leading-snug">{issue.suggestedFix}</p>
             </div>
           ))
         )}
       </div>
 
       {/* Footer info */}
-      <div className="p-2.5 bg-[var(--bg-surface)] border-t border-[var(--border-structural)] flex items-center justify-between text-[11px] text-[var(--text-tertiary)] shrink-0 font-mono">
-        <span>{t.lastChecked(auditResult.analyzedAt)}</span>
-        <span>{t.engineName}</span>
+      <div className="h-7 px-3 bg-[var(--bg-surface)] border-t border-[var(--border-hairline)] flex items-center justify-between text-[10px] text-[var(--text-tertiary)] shrink-0 font-mono">
+        <span className="truncate">{t.lastChecked(auditResult.analyzedAt)}</span>
       </div>
     </div>
   );

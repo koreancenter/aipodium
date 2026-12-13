@@ -13,7 +13,7 @@ import { TaskItem } from '@tiptap/extension-task-item';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { Markdown } from 'tiptap-markdown';
 import {
-  Sparkles,
+  Bot,
   Heading1,
   Heading2,
   Heading3,
@@ -96,7 +96,7 @@ const TIPTAP_SLASH_COMMANDS: TiptapSlashCommandItem[] = [
     label: 'AI 초안 작성',
     hint: 'AI',
     keywords: ['ai', 'draft', '초안', '작성', '생성', '글쓰기', 'sparkles'],
-    icon: Sparkles,
+    icon: Bot,
     isAi: true,
   },
   {

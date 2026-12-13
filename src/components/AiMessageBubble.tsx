@@ -4,7 +4,6 @@ import {
   Copy,
   GitCompare,
   ArrowRight,
-  Sparkles,
   Key,
   Terminal,
   FileText,
@@ -366,7 +365,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
                       className={`h-6 px-2 rounded-md text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                         isInlineApplied
                           ? 'bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
-                          : 'bg-[#F1F5F9] hover:bg-white text-[#0F172A]'
+                          : 'bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)]'
                       }`}
                     >
                       <Check className="w-3 h-3" />
@@ -443,7 +442,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
         {msg.showOnboardingChips && onActionChipClick && (
           <div className="mt-2.5 pt-2 border-t border-[var(--border-structural)] flex flex-col gap-2 select-none">
             <div className="text-[0.6875rem] font-semibold text-[var(--text-main)] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               <span>빠른 온보딩 인터랙션 가이드</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -491,7 +490,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
                 }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer active:scale-[0.98] ${
                   btn.actionType === 'insert-editor'
-                    ? 'bg-[#F1F5F9] hover:bg-white text-[#0F172A]'
+                    ? 'bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)]'
                     : 'bg-[var(--bg-editor)] hover:bg-[var(--bg-elevated)] border border-[var(--border-structural)] hover:border-[var(--border-luminous)] text-[var(--text-main)]'
                 }`}
               >

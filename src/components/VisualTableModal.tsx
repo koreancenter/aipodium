@@ -8,7 +8,7 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Sparkles,
+  Bot,
   CheckSquare,
   Merge
 } from 'lucide-react';
@@ -444,7 +444,7 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
         {/* Footer */}
         <div className="px-4 py-3 bg-[var(--bg-surface)] border-t border-[var(--border-structural)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             <span>반영 시 열 너비와 파이프가 자동으로 깔끔하게 정렬됩니다.</span>
           </div>
 

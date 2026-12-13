@@ -79,7 +79,7 @@ export function BaseModal({ children, titleId, onClose, className = '', overlayI
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-xl text-[var(--text-main)] outline-none ${className}`}
+        className={`relative bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-main)] outline-none ${className}`}
       >
         {children}
       </div>

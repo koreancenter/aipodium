@@ -170,7 +170,6 @@ import {
   ChevronUp,
   Plus,
   RotateCw,
-  Sparkles,
   Check,
   FileCode,
   Info,
@@ -232,7 +231,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
-  MessageSquare
+  MessageSquare,
+  Bot,
 } from 'lucide-react';
 
 
@@ -9061,6 +9061,11 @@ ${projectEvents
     return '브라우저 저장소';
   }, [isGuest, githubConfig?.token, githubConfig?.repo, activeWorkspace]);
 
+  const ssotIssueCount = useMemo(
+    () => (currentActiveFile ? analyzeSSOTDriftLocally(editorContent || '').issues.length : 0),
+    [currentActiveFile, editorContent]
+  );
+
   // Real-Time Dynamic AI Engine Readiness Status
   const aiEngineStatus = useMemo(() => {
     if (activeAiEngineProvider === 'cloud') {
@@ -9072,12 +9077,12 @@ ${projectEvents
       if (hasKey) {
         return {
           label: 'Cloud AI 준비됨',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          dotClass: 'bg-emerald-400',
         };
       }
       return {
         label: 'API 키 필요',
-        dotClass: 'bg-amber-400 shadow-[0_0_5px_rgba(251,191,36,0.4)]',
+        dotClass: 'bg-amber-400',
       };
     }
 
@@ -9085,12 +9090,12 @@ ${projectEvents
       if (isVerified) {
         return {
           label: 'Ollama 연결됨',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          dotClass: 'bg-emerald-400',
         };
       }
       return {
         label: 'Ollama 오프라인',
-        dotClass: 'bg-rose-400 shadow-[0_0_5px_rgba(244,63,94,0.4)]',
+        dotClass: 'bg-rose-400',
       };
     }
 
@@ -9098,12 +9103,12 @@ ${projectEvents
       if (webllmProgress.isReady) {
         return {
           label: 'WebGPU 활성',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          dotClass: 'bg-emerald-400',
         };
       }
       return {
         label: '모델 준비 중...',
-        dotClass: 'bg-amber-400 animate-pulse shadow-[0_0_5px_rgba(251,191,36,0.4)]',
+        dotClass: 'bg-amber-400 animate-pulse',
       };
     }
 
@@ -9182,7 +9187,7 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-[var(--z-floating-menu)] shrink-0`}
+        className={`h-11 md:h-9 ${isMobile ? 'relative' : ''} bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] px-3 flex items-center justify-between z-[var(--z-floating-menu)] shrink-0`}
       >
         <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
@@ -9442,7 +9447,7 @@ ${projectEvents
               className="max-w-full h-full flex flex-col min-h-0 overflow-hidden"
             >
             {/* Header: Anchored strictly at top-left at all times */}
-            <div className="bg-[var(--bg-surface)] season-shell border-b border-white/[0.07] px-2 h-8 flex items-center justify-between shrink-0 select-none">
+            <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-2 h-9 flex items-center justify-between shrink-0 select-none">
               <div className={`flex items-center gap-1.5 text-xs font-medium text-[var(--text-main)] min-w-0 transition-all duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isProjectListOpen ? 'w-48 sm:w-56 -ml-0.5 pr-1' : ''}`}>
                 <button
                   type="button"
@@ -9883,7 +9888,7 @@ ${projectEvents
           }}
         >
           {/* Multi-Tab Document Bar */}
-              <div className="bg-[var(--bg-main)] season-shell border-b border-white/[0.07] flex items-center justify-between px-1.5 pt-1 select-none min-h-[34px] z-20 w-full min-w-0 relative">
+              <div className="bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] flex items-stretch justify-between px-1.5 select-none h-9 shrink-0 z-20 w-full min-w-0 relative">
                 <div className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-1 min-w-0 pr-2">
                   {openTabs.map((tabFileName) => {
                     const isActive = tabFileName === currentActiveFile;
@@ -9896,7 +9901,7 @@ ${projectEvents
                             handleOpenFile(tabFileName);
                           }
                         }}
-                        className={`group relative flex items-center gap-1.5 px-3 py-1 text-xs font-mono transition cursor-pointer shrink-0 max-w-[200px] rounded-t-md ${
+                        className={`group relative flex items-center gap-1.5 px-3 text-xs font-mono transition cursor-pointer shrink-0 max-w-[200px] rounded-none ${
                           isActive
                             ? 'bg-[var(--bg-editor)] text-[var(--text-main)] font-medium'
                             : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.03]'
@@ -9951,7 +9956,7 @@ ${projectEvents
                         className="flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] px-2 py-0.5 rounded-md text-[0.625rem] text-[var(--text-main)] font-medium shrink-0 hover:bg-white/[0.08] transition cursor-pointer"
                         title="AI가 최근 내용을 수정했습니다. 클릭 시 확인 완료."
                       >
-                        <Sparkles className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
+                        <Bot className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
                         <span className="hidden sm:inline">최근 AI 변경</span>
                         <X className="w-3 h-3 text-[var(--text-muted)] hover:text-[var(--text-main)] shrink-0 ml-0.5" />
                       </button>
@@ -9967,13 +9972,13 @@ ${projectEvents
                       type="button"
                       disabled={pdfViewerState?.isExtracting}
                       onClick={() => pdfViewerRef.current?.extractToMarkdown()}
-                      className="h-7 px-3 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      className="h-7 px-3 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                       title="마크다운 추출 실행"
                     >
                       {pdfViewerState?.isExtracting ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F172A] shrink-0" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--btn-primary-fg)] shrink-0" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
+                        <Bot className="w-3.5 h-3.5 text-[var(--btn-primary-fg)] shrink-0" />
                       )}
                       <span className="text-xs font-medium whitespace-nowrap">
                         {pdfViewerState?.isExtracting ? '추출 중...' : '마크다운 추출'}
@@ -10012,7 +10017,7 @@ ${projectEvents
                                 onClick={() => pdfViewerRef.current?.setScope('current')}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium transition cursor-pointer ${
                                   pdfViewerState?.extractScope === 'current'
-                                    ? 'bg-[#F1F5F9] text-[#0F172A]'
+                                    ? 'bg-white/[0.1] text-[var(--text-main)]'
                                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                 }`}
                               >
@@ -10023,7 +10028,7 @@ ${projectEvents
                                 onClick={() => pdfViewerRef.current?.setScope('all')}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium transition cursor-pointer ${
                                   pdfViewerState?.extractScope === 'all'
-                                    ? 'bg-[#F1F5F9] text-[#0F172A]'
+                                    ? 'bg-white/[0.1] text-[var(--text-main)]'
                                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                 }`}
                               >
@@ -10124,9 +10129,9 @@ ${projectEvents
 
             {/* Recent AI Changes Notification Banner */}
             {hasUnreadAiChanges && recentAiChanges && (
-              <div className="bg-[var(--bg-elevated)]/90 backdrop-blur-md border-b border-white/[0.07] p-2 px-4 flex items-center justify-between text-xs text-[var(--text-muted)] shrink-0 z-20">
+              <div className="bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] p-2 px-4 flex items-center justify-between text-xs text-[var(--text-muted)] shrink-0 z-20">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                  <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
                   <div className="min-w-0 flex items-center gap-2 flex-wrap text-[0.6875rem]">
                     <span className="font-medium text-[var(--text-main)]">최근 AI 변경 알림</span>
                     <span className="text-[var(--accent-primary)] text-[0.625rem] font-mono">
@@ -10147,7 +10152,7 @@ ${projectEvents
                     setHasUnreadAiChanges(false);
                     if (editorRef.current) editorRef.current.focus();
                   }}
-                  className="bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.6875rem] font-medium px-2.5 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 ml-2 cursor-pointer"
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] text-[0.6875rem] font-medium px-2.5 h-6 rounded transition flex items-center gap-1 shrink-0 ml-2 cursor-pointer"
                 >
                   <span>확인</span>
                   <Check className="w-3 h-3" />
@@ -10240,10 +10245,10 @@ ${projectEvents
                     {isTocOpen && (
                       <div
                         id="table-of-contents-drawer"
-                        className="absolute top-0 right-0 bottom-0 w-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border-l border-white/[0.08] z-20 flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] transition-[transform,opacity] duration-200 select-none text-[var(--text-main)] font-sans"
+                        className="absolute top-0 right-0 bottom-0 w-72 bg-[var(--bg-sidebar)] border-l border-[var(--border-hairline)] z-20 flex flex-col select-none text-[var(--text-main)] font-sans"
                       >
                         {/* TOC Header */}
-                        <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between shrink-0">
+                        <div className="h-9 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
                           <div className="flex items-center gap-2">
                             <ListTree className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                             <span className="text-xs font-medium text-[var(--text-main)]">문서 목차</span>
@@ -10327,7 +10332,7 @@ ${projectEvents
                     {/* SSOT Drift & Consistency Auditor Floating Drawer Overlay */}
                     {isSsotAuditorOpen && (
                       <React.Suspense fallback={null}>
-                        <div className="absolute top-0 right-0 bottom-0 z-30 shadow-2xl flex transition-[transform,opacity] duration-200">
+                        <div className="absolute top-0 right-0 bottom-0 z-30 flex max-w-full">
                           <SSOTDriftAuditor
                             content={editorContent}
                             onUpdateContent={handleEditorChange}
@@ -10479,7 +10484,7 @@ ${projectEvents
       )}
 
       {/* Global Bottom Status Bar - Clean Workspace Path Display */}
-      <footer className="h-6 bg-[var(--bg-main)] season-shell border-t border-white/[0.07] px-3 flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] font-mono shrink-0 select-none z-30">
+      <footer className="h-6 bg-[var(--bg-activity)] season-shell border-t border-[var(--border-hairline)] px-3 flex items-center justify-between text-[11px] tabular-nums text-[var(--text-muted)] font-mono shrink-0 select-none z-30">
         <div className="flex items-center gap-3 min-w-0 overflow-hidden">
           <button
             type="button"
@@ -10520,6 +10525,20 @@ ${projectEvents
               <span className="text-[var(--text-secondary)]">
                 줄: {(editorContent || '').split('\n').length} | 글자: {(editorContent || '').length}
               </span>
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+            </>
+          )}
+          {currentActiveFile && (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsSsotAuditorOpen(true)}
+                className="px-1.5 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
+                title="문서 적합성 검사 열기"
+                aria-label={`문서 적합성 검사 열기, 불일치 ${ssotIssueCount}건`}
+              >
+                문제 {ssotIssueCount}
+              </button>
               <span className="text-[var(--text-tertiary)]/50">|</span>
             </>
           )}
@@ -10567,6 +10586,8 @@ ${projectEvents
             title="클릭하여 AI 엔진 및 엔드포인트 설정 열기"
           >
             <span className={`w-1.5 h-1.5 rounded-full ${aiEngineStatus.dotClass}`} />
+            <span className="truncate max-w-[160px]">{selectedModel}</span>
+            <span className="text-[var(--text-tertiary)]/50">|</span>
             <span>{aiEngineStatus.label}</span>
           </button>
 

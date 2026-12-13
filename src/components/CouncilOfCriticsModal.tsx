@@ -10,7 +10,7 @@ import {
   XCircle,
   Info,
   GitCompare,
-  Sparkles,
+  Bot,
   RefreshCw,
   Copy,
   Check,
@@ -142,7 +142,7 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
                 </h2>
                 {summary.isAiEnhanced && (
                   <span className="text-[10px] font-sans px-1.5 py-0.5 rounded bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+                    <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
                     인공지능 정밀 분석
                   </span>
                 )}
@@ -410,7 +410,7 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsDiffModalOpen(true)}
-                className="px-4 py-1.5 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="px-4 py-1.5 rounded-md bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <GitCompare className="w-3.5 h-3.5" />
                 <span>개정안 비교 검토 및 적용</span>
