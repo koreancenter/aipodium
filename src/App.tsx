@@ -61,6 +61,11 @@ import {
   migrateFromLocalStorageIfAvailable
 } from './services/indexedDbService';
 import { AuthPage } from './components/AuthPage';
+import {
+  PublicPages,
+  PublicRoute,
+  normalizePublicRoute,
+} from './components/public/PublicPages';
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
@@ -279,6 +284,28 @@ const storage = {
 };
 
 export default function App() {
+  // Lightweight History API routing for public SEO pages (/features, /guide, /privacy, /terms)
+  const [publicRoute, setPublicRoute] = useState<PublicRoute | null>(() =>
+    typeof window !== 'undefined' ? normalizePublicRoute(window.location.pathname) : null
+  );
+
+  const navigatePublic = useCallback((path: string) => {
+    const targetPath = path.startsWith('/') ? path : `/${path}`;
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setPublicRoute(normalizePublicRoute(targetPath));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setPublicRoute(normalizePublicRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Toast Notification State & Helper (initialized early for all dependent callbacks)
   const { toast, showToast, closeToast } = useToast();
   const {
@@ -9128,10 +9155,16 @@ ${projectEvents
   ]);
 
 
+  // Public Editorial & Legal Pages: Accessible directly via URL without login or vault unlock
+  if (publicRoute) {
+    return <PublicPages route={publicRoute} onNavigate={navigatePublic} />;
+  }
+
   // Authentication & Local Lock Guard: If locked or not logged in, route to AuthPage
   if (!currentUser || isLocked) {
     return (
       <AuthPage
+        onNavigatePublic={navigatePublic}
         onAuthenticated={async (user, vaultKey) => {
           setCurrentUser(user);
           setIsLocked(false);

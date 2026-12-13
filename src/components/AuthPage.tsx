@@ -17,7 +17,12 @@ import {
   AlertTriangle,
   RotateCcw,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ArrowRight,
+  FileCheck2,
+  PenTool,
+  Sparkles,
+  BookOpen
 } from 'lucide-react';
 import { authService, AuthUser } from '../services/authService';
 import { PolicyType } from './PolicyModal';
@@ -54,9 +59,10 @@ import { useTranslation } from '../context/LanguageContext';
 
 export interface AuthPageProps {
   onAuthenticated: (user: AuthUser, vaultKey?: string) => void;
+  onNavigatePublic?: (path: string) => void;
 }
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
+export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigatePublic }) => {
   const { t: dict, language, preference, setPreference } = useTranslation();
   const lang: AuthLang = language === 'ko' ? 'KR' : 'ENG';
 
@@ -456,8 +462,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
     }
   };
 
+  const handlePublicAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+    if (!onNavigatePublic) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigatePublic(path);
+  };
+
   return (
-    <div className="w-full min-h-[100dvh] bg-[var(--bg-main)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] flex flex-col justify-between relative overflow-x-hidden overflow-y-auto season-shell">
+    <div className="w-full h-[100dvh] bg-[var(--bg-main)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)] flex flex-col relative overflow-x-hidden overflow-y-auto select-text season-shell">
       {/* Subtle ambient lighting adhering strictly to Season-Aware Minimalism */}
       <div
         className="absolute inset-0 pointer-events-none"
@@ -468,16 +481,35 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
       <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[320px] h-[180px] bg-[var(--accent-primary)]/10 blur-[100px] pointer-events-none rounded-full" />
 
       {/* Main Container: Original pristine max-w-5xl layout */}
-      <div className="relative z-10 w-full max-w-5xl mx-auto min-h-[100dvh] flex flex-col justify-between px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
-        {/* Top Header: Brand Identity & Restored Top-Right Language Toggle */}
-        <header className="w-full flex items-center justify-between pb-3 sm:pb-5 border-b border-[var(--border-structural)]">
-          <div className="flex items-center gap-2">
-            <span className="text-base font-semibold tracking-tight text-[var(--text-main)]">
-              {t.brandName}
-            </span>
-            <span className="text-[11px] font-mono text-[var(--text-tertiary)] tracking-wider">
-              {t.betaTag}
-            </span>
+      <div className="relative z-10 w-full max-w-5xl mx-auto flex flex-col px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+        {/* Top Header: Brand Identity, Public Links & Language Toggle */}
+        <header className="w-full flex items-center justify-between gap-3 pb-3 sm:pb-5 border-b border-[var(--border-structural)]">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-base font-semibold tracking-tight text-[var(--text-main)]">
+                {t.brandName}
+              </span>
+              <span className="text-[11px] font-mono text-[var(--text-tertiary)] tracking-wider">
+                {t.betaTag}
+              </span>
+            </div>
+
+            <nav aria-label="제품 안내 탐색" className="hidden sm:flex items-center gap-4 text-xs">
+              <a
+                href="/features"
+                onClick={(e) => handlePublicAnchorClick(e, '/features')}
+                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+              >
+                {lang === 'KR' ? '주요 기능' : 'Features'}
+              </a>
+              <a
+                href="/guide"
+                onClick={(e) => handlePublicAnchorClick(e, '/guide')}
+                className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+              >
+                {lang === 'KR' ? '사용 가이드' : 'Guide'}
+              </a>
+            </nav>
           </div>
 
           {/* Clean Segmented Language Selector restored to Top Right */}
@@ -529,7 +561,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
         </header>
 
         {/* Responsive layout */}
-        <main className="my-auto py-5 sm:py-8 lg:py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch">
+        <main className="w-full flex flex-col">
+          {/* Top Section: Compact Hero + Vault Unlock / Guest Start Card */}
+          <section
+            aria-label={lang === 'KR' ? '워크스페이스 시작 및 잠금 해제' : 'Workspace Access and Vault Unlock'}
+            className="py-5 sm:py-8 lg:py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch"
+          >
           {/* Introduction panel */}
           <div className="w-full lg:col-span-7 flex flex-col justify-between h-full space-y-4 sm:space-y-6 lg:space-y-0">
             {/* Workspace introduction */}
@@ -1109,30 +1146,273 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
               )}
             </div>
           </div>
+          </section>
+
+          {/* Public SEO Landing Section: Product Overview, Core Capabilities, and FAQ */}
+          <div className="mt-8 sm:mt-12 pt-10 sm:pt-14 border-t border-[var(--border-structural)] space-y-12 sm:space-y-16">
+            {/* Product Overview */}
+            <section aria-labelledby="landing-overview-heading" className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div className="space-y-2 max-w-2xl">
+                  <p className="text-xs font-medium text-[var(--accent-primary)]">
+                    {lang === 'KR' ? '제품 개요' : 'Product Overview'}
+                  </p>
+                  <h2
+                    id="landing-overview-heading"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)] break-keep"
+                  >
+                    {lang === 'KR'
+                      ? '클라우드 종속 없이 완성하는 로컬 우선 AI 지식 워크스페이스'
+                      : 'A Local-First AI Knowledge Workspace Without Cloud Lock-In'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? 'AI Podium은 기밀 보고서, 학술 논문, 기획 문서를 외부 서버에 업로드하지 않고 브라우저 내부에서 안전하게 작성·검증·관리하도록 설계되었습니다. 개인 API 키와 로컬 오프라인 AI 모델을 자유롭게 조합해 하나의 일관된 기준 문서를 완성하세요.'
+                      : 'AI Podium lets you draft, audit, and organize confidential reports, academic manuscripts, and specifications directly inside your browser without uploading files to external servers.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <a
+                    href="/features"
+                    onClick={(e) => handlePublicAnchorClick(e, '/features')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors"
+                  >
+                    <span>{lang === 'KR' ? '전체 기능 보기' : 'Explore Features'}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                  </a>
+                  <a
+                    href="/guide"
+                    onClick={(e) => handlePublicAnchorClick(e, '/guide')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                    <span>{lang === 'KR' ? '사용 가이드' : 'User Guide'}</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            {/* Core Capabilities */}
+            <section aria-labelledby="landing-capabilities-heading" className="space-y-5">
+              <div className="space-y-1">
+                <h2
+                  id="landing-capabilities-heading"
+                  className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-main)]"
+                >
+                  {lang === 'KR' ? '핵심 기능' : 'Core Capabilities'}
+                </h2>
+                <p className="text-xs sm:text-sm text-[var(--text-muted)] break-keep">
+                  {lang === 'KR'
+                    ? '초안 작성부터 정합성 검증, 시각화, 로컬 암호화까지 하나의 흐름으로 연결됩니다.'
+                    : 'Drafting, consistency auditing, diagramming, and local vault encryption in one unified workspace.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? 'Vibe Canvas AI 워드프로세서' : 'Vibe Canvas AI Word Processor'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '리치 편집기와 마크다운 원문을 실시간 동기화하고, 슬래시 명령어와 인라인 버블 메뉴로 문단을 즉시 교정·확장합니다.'
+                      : 'Real-time sync between rich WYSIWYG editing and Markdown source with slash commands and inline AI rewrites.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <Cpu className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? '로컬 Ollama 및 WebLLM 오프라인 AI' : 'Local Ollama & WebLLM Offline AI'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '외부 클라우드 전송 없이 로컬 Ollama 서버와 브라우저 WebGPU 모델로 기밀 문서를 안전하게 분석하고 요약합니다.'
+                      : 'Run private inference locally through Ollama or in-browser WebGPU WebLLM without sending drafts to the cloud.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <FileCheck2 className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? 'SSOT 문서 적합성 검사' : 'SSOT Drift Auditor'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '기준 문서와 작업 원고 사이의 용어 불일치, 수치 충돌, 규칙 이탈을 자동 탐지해 문서 신뢰도를 유지합니다.'
+                      : 'Detect terminology mismatches, numeric conflicts, and policy drift against your single source of truth.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <PenTool className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? '인터랙티브 벡터 다이어그램 캔버스' : 'Interactive Vector Diagram Canvas'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '문서 위에 직접 아키텍처 도식과 자유 주석을 벡터 레이어로 그려 텍스트와 시각 자료를 함께 관리합니다.'
+                      : 'Sketch architecture diagrams and vector annotations directly alongside your manuscript.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? '제로 지식 볼트 암호화' : 'Zero-Knowledge Vault Encryption'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '마스터 PIN과 비상 복구 키로 로컬 저장소를 암호화하며, 운영자 서버에는 어떤 문서나 키도 보관하지 않습니다.'
+                      : 'Protect local IndexedDB data and API keys with Master PIN vault encryption and zero server storage.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
+                    {lang === 'KR' ? '다중 형식 내보내기 및 로컬 폴더 연동' : 'Multi-Format Export & Local Sync'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '완성된 문서를 마크다운, PDF, DOCX로 손실 없이 내보내고 로컬 디렉터리나 GitHub 저장소와 유연하게 연동합니다.'
+                      : 'Export clean Markdown, PDF, and DOCX files or sync seamlessly with local directories and GitHub.'}
+                  </p>
+                </article>
+              </div>
+            </section>
+
+            {/* Frequently Asked Questions */}
+            <section aria-labelledby="landing-faq-heading" className="space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <h2
+                  id="landing-faq-heading"
+                  className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-main)]"
+                >
+                  {lang === 'KR' ? '자주 묻는 질문' : 'Frequently Asked Questions'}
+                </h2>
+                <a
+                  href="/guide"
+                  onClick={(e) => handlePublicAnchorClick(e, '/guide')}
+                  className="text-xs text-[var(--accent-primary)] hover:underline shrink-0"
+                >
+                  {lang === 'KR' ? '가이드 전체 보기' : 'Full Guide'}
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] break-keep">
+                    {lang === 'KR'
+                      ? '회원가입 없이 바로 사용할 수 있나요?'
+                      : 'Can I start without creating an account?'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '네. 상단에서 약관에 동의한 뒤 즉시 워크스페이스를 열 수 있으며, 원할 때만 기기 내 마스터 PIN 잠금을 활성화할 수 있습니다.'
+                      : 'Yes. Agree to the local-first terms above to open the workspace immediately, or enable an optional Master PIN vault lock.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] break-keep">
+                    {lang === 'KR'
+                      ? '내 문서와 API 키는 어디에 저장되나요?'
+                      : 'Where are my documents and API keys stored?'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '모든 문서와 개인 API 키는 사용자 기기의 브라우저 저장소에만 보관되며 운영자 서버로 전송되거나 수집되지 않습니다.'
+                      : 'All documents and BYOK API keys stay strictly in your device browser storage and are never collected by our servers.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] break-keep">
+                    {lang === 'KR'
+                      ? 'Gemini와 로컬 Ollama를 함께 쓸 수 있나요?'
+                      : 'Can I use both Gemini and local Ollama?'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '네. 환경설정에서 Gemini 개인 API 키와 로컬 Ollama 엔드포인트를 모두 등록해 두고 문서 보안 수준에 따라 모델을 즉시 전환할 수 있습니다.'
+                      : 'Yes. Configure both your Gemini BYOK key and a local Ollama endpoint in preferences and switch models anytime.'}
+                  </p>
+                </article>
+
+                <article className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-5 space-y-1.5">
+                  <h3 className="text-sm font-semibold text-[var(--text-main)] break-keep">
+                    {lang === 'KR'
+                      ? '작성한 문서를 PDF나 DOCX로 내보낼 수 있나요?'
+                      : 'Can I export documents to PDF or DOCX?'}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    {lang === 'KR'
+                      ? '네. 마크다운 원문 저장은 물론 인쇄용 PDF와 워드 호환 DOCX 내보내기를 기본 지원합니다.'
+                      : 'Yes. Native export to Markdown, print-ready PDF, and Word-compatible DOCX is built in.'}
+                  </p>
+                </article>
+              </div>
+            </section>
+          </div>
         </main>
 
-        {/* Global Footer: Integrated Minimalist Footer */}
-        <footer className="w-full mt-4 sm:mt-8 pt-3 sm:pt-4 border-t border-[var(--border-structural)] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[var(--text-tertiary)] select-none">
+        {/* Global Footer: Integrated Minimalist Footer with Crawlable Public Links */}
+        <footer className="w-full mt-10 sm:mt-14 pt-4 sm:pt-5 pb-4 border-t border-[var(--border-structural)] flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-[var(--text-tertiary)] select-none">
           <div className="text-[11px] text-[var(--text-tertiary)] order-2 sm:order-1 text-center sm:text-left">
             <span>{t.copyright}</span>
           </div>
 
-          <div id="auth-footer-legal" className="text-[11px] text-[var(--text-tertiary)] flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-center order-1 sm:order-2">
-            <button
-              type="button"
-              onClick={() => openPolicy('privacy')}
-              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+          <nav
+            id="auth-footer-legal"
+            aria-label={lang === 'KR' ? '하단 안내 및 정책 링크' : 'Footer navigation and legal links'}
+            className="text-[11px] text-[var(--text-tertiary)] flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-center order-1 sm:order-2"
+          >
+            <a
+              href="/features"
+              onClick={(e) => handlePublicAnchorClick(e, '/features')}
+              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+            >
+              {lang === 'KR' ? '주요 기능' : 'Features'}
+            </a>
+            <span className="text-[var(--text-tertiary)]">·</span>
+            <a
+              href="/guide"
+              onClick={(e) => handlePublicAnchorClick(e, '/guide')}
+              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+            >
+              {lang === 'KR' ? '사용 가이드' : 'Guide'}
+            </a>
+            <span className="text-[var(--text-tertiary)]">·</span>
+            <a
+              href="/privacy"
+              onClick={(e) => handlePublicAnchorClick(e, '/privacy')}
+              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
             >
               {t.privacyPolicy}
-            </button>
+            </a>
             <span className="text-[var(--text-tertiary)]">·</span>
-            <button
-              type="button"
-              onClick={() => openPolicy('terms')}
-              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+            <a
+              href="/terms"
+              onClick={(e) => handlePublicAnchorClick(e, '/terms')}
+              className="text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
             >
               {t.termsOfUse}
-            </button>
+            </a>
             <span className="text-[var(--text-tertiary)]">·</span>
             <button
               type="button"
@@ -1141,7 +1421,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
             >
               {t.academicDisclaimer}
             </button>
-          </div>
+          </nav>
         </footer>
       </div>
 
