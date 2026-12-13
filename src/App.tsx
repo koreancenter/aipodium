@@ -9879,6 +9879,11 @@ ${projectEvents
               }}
               isProjectDrawerOpen={isProjectListOpen}
               onToggleProjectDrawer={() => setIsProjectListOpen((prev) => !prev)}
+              onModelSelectorOpenChange={(open) => {
+                if (open && isProjectListOpen) {
+                  setIsProjectListOpen(false);
+                }
+              }}
 
             />
             </React.Suspense>

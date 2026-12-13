@@ -48,6 +48,7 @@ export interface InlineModelSelectorProps {
   localEndpoint?: string;
   onSelectDefaultLocalTag?: (tag: string) => void;
   apiKeys?: Record<string, string>;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
 export type ModelPickerPopoverProps = InlineModelSelectorProps;
@@ -128,6 +129,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   onRefreshOllama,
   localEndpoint = 'http://localhost:11434',
   apiKeys: propsApiKeys,
+  onOpenChange,
 }) => {
   const { t: { settings: { modelPicker: t } } } = useTranslation();
   const auth = useAuth();
@@ -136,6 +138,14 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   const [selectedTab, setSelectedTab] = useState<'all' | 'cloud' | 'local'>('all');
   const [isRefetching, setIsRefetching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const setPopoverOpen = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange]
+  );
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -211,7 +221,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         buttonRef.current &&
         !buttonRef.current.contains(target)
       ) {
-        setIsOpen(false);
+        setPopoverOpen(false);
       }
     };
 
@@ -221,7 +231,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, setPopoverOpen]);
 
   // Dynamic boundary alignment: ensures popover never overflows chat panel bounds or overlaps resizers
   const [popoverShift, setPopoverShift] = useState<number>(0);
@@ -243,6 +253,10 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         buttonEl.closest<HTMLElement>('.relative.shrink-0') ||
         (document.getElementById('chat-resizer-handle')?.previousElementSibling as HTMLElement | null);
 
+      const projectDrawerEl = document.getElementById('project-list-panel');
+      const drawerRect = projectDrawerEl?.getBoundingClientRect();
+      const drawerRight = drawerRect && drawerRect.width > 0 ? drawerRect.right : 0;
+
       const containerRect = containerEl?.getBoundingClientRect();
       const margin = 16;
 
@@ -250,22 +264,24 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         const buttonLeftInContainer = buttonRect.left - containerRect.left;
         const maxRightInContainer = containerRect.width - margin;
         const popoverRightInContainer = buttonLeftInContainer + popoverWidth;
+        const safeLeftEdge = Math.max(containerRect.left, drawerRight) + margin;
+        const minDelta = safeLeftEdge - buttonRect.left;
 
         if (popoverRightInContainer > maxRightInContainer) {
           const delta = maxRightInContainer - popoverRightInContainer;
-          const minDelta = margin - buttonLeftInContainer;
           setPopoverShift(Math.max(delta, minDelta));
         } else {
-          const minDelta = margin - buttonLeftInContainer;
           setPopoverShift(Math.max(0, minDelta));
         }
       } else {
         const rightEdge = buttonRect.left + popoverWidth;
         const maxRight = window.innerWidth - margin;
+        const safeLeftEdge = drawerRight > 0 ? drawerRight + margin : margin;
+        const minDelta = safeLeftEdge - buttonRect.left;
         if (rightEdge > maxRight) {
-          setPopoverShift(maxRight - rightEdge);
+          setPopoverShift(Math.max(maxRight - rightEdge, minDelta));
         } else {
-          setPopoverShift(0);
+          setPopoverShift(Math.max(0, minDelta));
         }
       }
     };
@@ -276,13 +292,19 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
     const containerEl =
       document.getElementById('chat-panel-container') ||
       buttonRef.current?.closest<HTMLElement>('section');
+    const projectDrawerEl = document.getElementById('project-list-panel');
 
     let ro: ResizeObserver | null = null;
-    if (containerEl && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined' && (containerEl || projectDrawerEl)) {
       ro = new ResizeObserver(() => {
         alignPopover();
       });
-      ro.observe(containerEl);
+      if (containerEl) {
+        ro.observe(containerEl);
+      }
+      if (projectDrawerEl && projectDrawerEl !== containerEl) {
+        ro.observe(projectDrawerEl);
+      }
     }
 
     return () => {
@@ -445,13 +467,13 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   }, [allResolvedModels, isModelAvailable]);
 
   const openSettingsPanel = useCallback(() => {
-    setIsOpen(false);
+    setPopoverOpen(false);
     if (onOpenSettings) {
       onOpenSettings('ai-engine');
     } else if (onOpenRoleModal) {
       onOpenRoleModal();
     }
-  }, [onOpenSettings, onOpenRoleModal]);
+  }, [onOpenSettings, onOpenRoleModal, setPopoverOpen]);
 
   const handleRefetchTags = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -570,7 +592,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   const handlePaletteKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      setIsOpen(false);
+      setPopoverOpen(false);
       buttonRef.current?.focus();
       return;
     }
@@ -791,7 +813,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => setPopoverOpen(!isOpen)}
         className={`h-6 min-w-0 max-w-full md:max-w-[220px] px-2 rounded-md text-[0.6875rem] font-normal flex items-center gap-1.5 transition-colors cursor-pointer ${
           isOpen
             ? 'bg-white/[0.08] text-[var(--accent-primary)]'

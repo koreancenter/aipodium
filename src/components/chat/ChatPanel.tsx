@@ -142,6 +142,7 @@ export interface ChatPanelProps {
   onSelectDefaultLocalTag?: (tag: string) => void;
   onOpenRoleModal?: () => void;
   apiKeys?: Record<string, string>;
+  onModelSelectorOpenChange?: (isOpen: boolean) => void;
   isOnboardingMode?: boolean;
 
   // WebLLM State
@@ -231,6 +232,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onSelectDefaultLocalTag,
   onOpenRoleModal,
   apiKeys,
+  onModelSelectorOpenChange,
   isOnboardingMode = false,
   webllmProgress,
   onStartWebLlmDownload,
@@ -637,7 +639,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
         {/* Persistently Mounted Bottom UniversalPromptInput scoped inside ChatPanel's column */}
         <UniversalPromptInput
-          className="w-full shrink-0 border-t border-white/[0.07]"
+          className="relative z-30 w-full shrink-0 border-t border-white/[0.07]"
           chatInput={chatInput}
           onChatInputChange={onChatInputChange}
           chatAttachments={chatAttachments}
@@ -665,6 +667,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           onOpenRoleModal={onOpenRoleModal}
           onOpenSettings={onOpenSettings}
           apiKeys={apiKeys}
+          onModelSelectorOpenChange={onModelSelectorOpenChange}
           ghostWriterLevel={ghostWriterLevel}
           ghostTargetEnglish={ghostTargetEnglish}
           ghostTemplateText={ghostTemplateText}

@@ -63,6 +63,7 @@ export interface UniversalPromptInputProps {
   onOpenRoleModal?: () => void;
   onOpenSettings?: (tab?: string) => void;
   apiKeys?: Record<string, string>;
+  onModelSelectorOpenChange?: (isOpen: boolean) => void;
 
   // Ghost Writer State
   ghostWriterLevel?: GhostWriterLevel;
@@ -115,6 +116,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
   onOpenRoleModal,
   onOpenSettings,
   apiKeys,
+  onModelSelectorOpenChange,
   ghostWriterLevel = 'off',
   ghostTargetEnglish = '',
   ghostTemplateText = '',
@@ -739,6 +741,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             onRefreshOllama={onRefreshOllama}
             localEndpoint={localEndpointAddress}
             onSelectDefaultLocalTag={onSelectDefaultLocalTag}
+            onOpenChange={onModelSelectorOpenChange}
           />
 
           {/* External Link Modal Popover */}
