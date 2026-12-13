@@ -9225,10 +9225,10 @@ ${projectEvents
         <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
           <div className="hidden md:flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
-            <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight">
+            <span className="text-[13px] font-semibold text-[var(--text-main)] tracking-tight">
               AI Podium
             </span>
-            <span className={`${isMobile ? 'hidden' : ''} text-[10px] font-mono text-[var(--text-tertiary)]`}>
+            <span className={`${isMobile ? 'hidden' : ''} text-[11px] font-mono tabular-nums text-[var(--text-tertiary)]`}>
               v0.1.0
             </span>
           </div>
@@ -9479,71 +9479,54 @@ ${projectEvents
               style={{ width: `${panelWidths.chat}px`, minWidth: isMobile ? undefined : `${CHAT_PANEL_MIN_WIDTH}px` }}
               className="max-w-full h-full flex flex-col min-h-0 overflow-hidden"
             >
-            {/* Header: Anchored strictly at top-left at all times */}
-            <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-2 h-9 flex items-center justify-between shrink-0 select-none">
-              <div className={`flex items-center gap-1.5 text-xs font-medium text-[var(--text-main)] min-w-0 transition-all duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isProjectListOpen ? 'w-48 sm:w-56 -ml-0.5 pr-1' : ''}`}>
-                <button
-                  type="button"
-                  id="left-drawer-collapse-btn"
-                  onClick={() => toggleLeftPanel(false)}
-                  className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                  title="대화창 접기"
-                  aria-label="대화창 접기"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  id="project-drawer-header-toggle-btn"
-                  onClick={() => setIsProjectListOpen((prev) => !prev)}
-                  className={`p-1 rounded-md hover:bg-white/[0.05] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer ${
-                    isProjectListOpen ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                  }`}
-                  title={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
-                  aria-label={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
-                >
-                  <Folder className="w-3.5 h-3.5" />
-                </button>
-                {isProjectListOpen && (
+          {/* Left pane chat area */}
+          <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
+            {/* Active conversation */}
+            <React.Suspense fallback={<div className="flex-1 min-h-0 bg-[var(--bg-surface)]" aria-busy="true" />}>
+              <ChatPanel
+              onNewChat={() => handleCreateNewSession()}
+              headerLeft={
+                !isProjectListOpen ? (
                   <>
-                    <span className="font-semibold tracking-tight text-[0.6875rem] text-[var(--text-main)] truncate">프로젝트 목록</span>
                     <button
                       type="button"
-                      onClick={() => handleCreateNewSession()}
-                      className="ml-auto p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer shrink-0"
-                      title="새 프로젝트 생성"
-                      aria-label="새 프로젝트 생성"
+                      id="left-drawer-collapse-btn"
+                      onClick={() => toggleLeftPanel(false)}
+                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                      title="대화창 접기"
+                      aria-label="대화창 접기"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <PanelLeftClose className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      id="project-drawer-header-toggle-btn"
+                      onClick={() => setIsProjectListOpen((prev) => !prev)}
+                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                      title="프로젝트 목록 열기"
+                      aria-label="프로젝트 목록 열기"
+                    >
+                      <Folder className="w-3.5 h-3.5" />
                     </button>
                   </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1 shrink-0">
-                {/* Recent Changes Badge (Alerting AI Edits in Editor) */}
-                {hasUnreadAiChanges && recentAiChanges && (
+                ) : null
+              }
+              headerRight={
+                hasUnreadAiChanges && recentAiChanges ? (
                   <button
                     type="button"
                     onClick={() => {
                       if (editorRef.current) editorRef.current.focus();
                     }}
-                    className="bg-[var(--bg-elevated)] hover:bg-white/[0.08] text-[var(--text-main)] border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] px-2 py-0.5 rounded-md text-[0.625rem] font-medium flex items-center gap-1.5 transition shrink-0 cursor-pointer"
+                    className="bg-[var(--bg-elevated)] hover:bg-white/[0.08] text-[var(--text-main)] border border-white/[0.08] px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition shrink-0 cursor-pointer"
                     title="AI가 에디터 내용을 수정했습니다. 에디터로 이동하여 확인하세요."
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
                     <span className="hidden md:inline">최근 AI 변경</span>
                     <ArrowRight className="w-3 h-3 text-[var(--accent-primary)]" />
                   </button>
-                )}
-              </div>
-            </div>
-
-          {/* Left pane chat area */}
-          <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
-            {/* Active conversation */}
-            <React.Suspense fallback={<div className="flex-1 min-h-0 bg-[var(--bg-surface)]" aria-busy="true" />}>
-              <ChatPanel
+                ) : null
+              }
               projectDrawer={
                 <aside
                   id="project-list-panel"
@@ -9557,7 +9540,43 @@ ${projectEvents
                     transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
                   }}
                 >
-                  {/* Sidebar Header */}
+                  {/* Project Drawer 36px (h-9) Header aligned with Chat Panel, Editor Tabs & Workspace Explorer */}
+                  <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-2 h-9 flex items-center justify-between gap-1 shrink-0 select-none">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        id="left-drawer-collapse-btn"
+                        onClick={() => toggleLeftPanel(false)}
+                        className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                        title="대화창 접기"
+                        aria-label="대화창 접기"
+                      >
+                        <PanelLeftClose className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        id="project-drawer-header-toggle-btn"
+                        onClick={() => setIsProjectListOpen((prev) => !prev)}
+                        className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--accent-primary)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                        title="프로젝트 목록 닫기"
+                        aria-label="프로젝트 목록 닫기"
+                      >
+                        <Folder className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-[13px] font-medium text-[var(--text-main)] truncate">프로젝트 목록</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCreateNewSession()}
+                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer shrink-0"
+                      title="새 프로젝트 생성"
+                      aria-label="새 프로젝트 생성"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Sidebar Search Bar */}
                   <div className="p-2 border-b border-white/[0.07] space-y-1.5 bg-[var(--bg-surface)] season-shell shrink-0">
                     {/* Search Input Box in Project Sidebar */}
                     <div className="relative">
@@ -9567,7 +9586,7 @@ ${projectEvents
                         value={sessionSearchQuery}
                         onChange={(e) => setSessionSearchQuery(e.target.value)}
                         placeholder="프로젝트 검색..."
-                        className="w-full bg-[var(--bg-editor)] border border-white/[0.07] focus:border-[rgba(var(--accent-rgb),0.45)] rounded-md pl-7 pr-6 py-1 text-[0.6875rem] text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] outline-none transition"
+                        className="w-full bg-[var(--bg-editor)] border border-white/[0.07] focus:border-[rgba(var(--accent-rgb),0.45)] rounded-md pl-7 pr-6 py-1 text-[13px] text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] outline-none transition"
                       />
                       {sessionSearchQuery && (
                         <button
@@ -9583,7 +9602,7 @@ ${projectEvents
                   </div>
 
                   {/* Session List */}
-                  <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-xs custom-scrollbar">
+                  <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-[13px] custom-scrollbar">
                     {(() => {
                       const query = sessionSearchQuery.toLowerCase().trim();
                       const filteredSessions = sessions.filter((s) => {
@@ -9659,7 +9678,7 @@ ${projectEvents
                             )}
 
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-medium truncate flex-1 text-xs flex items-center gap-1.5 min-w-0">
+                              <span className="font-medium truncate flex-1 text-[13px] flex items-center gap-1.5 min-w-0">
                                 <span
                                   className="cursor-grab active:cursor-grabbing text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)] hover:text-[var(--text-main)] p-0.5 -ml-0.5 rounded transition shrink-0"
                                   title="드래그하여 프로젝트 순서 변경"
@@ -9697,14 +9716,14 @@ ${projectEvents
                                   </span>
                                 )}
                                 {matchedMsgCount > 0 && query && (
-                                  <span className="text-[0.5625rem] text-[var(--accent-primary)] shrink-0 font-mono">
+                                  <span className="text-[11px] text-[var(--accent-primary)] shrink-0 font-mono tabular-nums">
                                     {matchedMsgCount}
                                   </span>
                                 )}
                               </span>
 
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[0.625rem] font-mono text-[var(--text-tertiary)] group-hover:hidden">
+                                <span className="text-[11px] font-mono tabular-nums text-[var(--text-tertiary)] group-hover:hidden">
                                   {session.messages.length}
                                 </span>
                                 <div className="hidden group-hover:flex items-center gap-0.5 transition">
@@ -9748,7 +9767,7 @@ ${projectEvents
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between text-[0.5625rem] text-[var(--text-tertiary)] font-mono mt-0.5 pl-4">
+                            <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums mt-0.5 pl-4">
                               <span>
                                 {session.createdAt}
                               </span>
@@ -9934,7 +9953,7 @@ ${projectEvents
                             handleOpenFile(tabFileName);
                           }
                         }}
-                        className={`group relative flex items-center gap-1.5 px-3 text-xs font-mono transition cursor-pointer shrink-0 max-w-[200px] rounded-none ${
+                        className={`group relative flex items-center gap-1.5 px-3 text-[13px] font-sans transition cursor-pointer shrink-0 max-w-[200px] rounded-none ${
                           isActive
                             ? 'bg-[var(--bg-editor)] text-[var(--text-main)] font-medium'
                             : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.03]'
@@ -9944,7 +9963,7 @@ ${projectEvents
                         {isActive && (
                           <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
                         )}
-                        <span className="truncate flex-1 text-[0.6875rem]">{tabFileName}</span>
+                        <span className="truncate flex-1 text-[13px]">{tabFileName}</span>
 
                         {/* Unsaved indicator */}
                         {isTabDirty && (
@@ -10237,7 +10256,7 @@ ${projectEvents
                           onSelectionChange={handleEditorSelectionChange}
                           editorRef={editorRef}
                           tiptapRef={tiptapEditorRef}
-                          placeholder="# 마크다운 노트&#10;&#10;AI 답변의 [에디터로 내용 전송] 또는 직접 작성..."
+                          placeholder="내용을 입력하거나 '/'를 눌러 블록을 추가하세요..."
                           renderMarkdownToHtml={renderMarkdownToHtml}
                           fontSize={editorFontSize}
                           isDrawingOpen={isDrawingOverlayOpen}
@@ -10284,9 +10303,9 @@ ${projectEvents
                         <div className="h-9 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
                           <div className="flex items-center gap-2">
                             <ListTree className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                            <span className="text-xs font-medium text-[var(--text-main)]">문서 목차</span>
+                            <span className="text-[13px] font-medium text-[var(--text-main)]">문서 목차</span>
                             {tocItems.length > 0 && (
-                              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                              <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                                 {tocItems.length}개
                               </span>
                             )}
@@ -10533,34 +10552,7 @@ ${projectEvents
           </button>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 text-[var(--text-secondary)] text-[11px]">
-          {/* Local AI Resource Monitor (VRAM & CPU indicator) - rendered only for webllm or local-pc */}
-          {(activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc') && (
-            <>
-              <LocalAiResourceMonitor
-                endpoint={localEndpointAddress}
-                isGenerating={isAiLoading}
-                activeModel={selectedModel}
-                provider={activeAiEngineProvider}
-                activeProvider={activeAiEngineProvider}
-                variant="statusbar"
-                onOpenSettings={() => {
-                  setPreferencesInitialTab('ai-engine');
-                  setIsPreferencesModalOpen(true);
-                }}
-              />
-              <span className="text-[var(--text-tertiary)]/50">|</span>
-            </>
-          )}
-
-          {currentActiveFile && (
-            <>
-              <span className="text-[var(--text-secondary)]">
-                줄: {(editorContent || '').split('\n').length} | 글자: {(editorContent || '').length}
-              </span>
-              <span className="text-[var(--text-tertiary)]/50">|</span>
-            </>
-          )}
+        <div className="flex items-center gap-3 shrink-0 text-[var(--text-secondary)] text-[11px] font-mono tabular-nums">
           {currentActiveFile && (
             <>
               <button
@@ -10575,40 +10567,8 @@ ${projectEvents
               <span className="text-[var(--text-tertiary)]/50">|</span>
             </>
           )}
-          <span className="hidden sm:inline text-[var(--text-secondary)]">총 {Object.keys(files).length}개 파일</span>
-          <span className="text-[var(--text-tertiary)]/50 hidden sm:inline">|</span>
-          <span className="text-[var(--text-secondary)]">{storageTargetLabel}</span>
 
-          <span className="text-[var(--text-tertiary)]/50">|</span>
-          {githubConfig?.token && githubConfig?.repo && (
-            <>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                {githubSyncStatus === 'syncing' ? (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--accent-primary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
-                    <span>동기화 중...</span>
-                  </span>
-                ) : githubSyncStatus === 'synced' ? (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" />
-                    <span>GitHub 동기화 완료</span>
-                  </span>
-                ) : githubSyncStatus === 'conflict' ? (
-                  <span className="inline-flex items-center gap-1.5 text-amber-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span>충돌 사본 생성됨</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-tertiary)]" />
-                    <span>GitHub 연동됨</span>
-                  </span>
-                )}
-              </div>
-              <span className="text-[var(--text-tertiary)]/50">|</span>
-            </>
-          )}
-          {/* Dynamic AI Engine Readiness Status Indicator */}
+          {/* Active AI Model Indicator */}
           <button
             type="button"
             onClick={() => {
@@ -10620,10 +10580,34 @@ ${projectEvents
           >
             <span className={`w-1.5 h-1.5 rounded-full ${aiEngineStatus.dotClass}`} />
             <span className="truncate max-w-[160px]">{selectedModel}</span>
-            <span className="text-[var(--text-tertiary)]/50">|</span>
-            <span>{aiEngineStatus.label}</span>
           </button>
 
+          {/* API Key Status (shown only when missing) */}
+          {aiEngineStatus.label === 'API 키 필요' && (
+            <>
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreferencesInitialTab('ai-engine');
+                  setIsPreferencesModalOpen(true);
+                }}
+                className="text-amber-400 hover:text-amber-300 transition cursor-pointer focus:outline-none"
+                title="클릭하여 API 키 설정 열기"
+              >
+                {aiEngineStatus.label}
+              </button>
+            </>
+          )}
+
+          {currentActiveFile && (
+            <>
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+              <span className="text-[var(--text-secondary)]">
+                줄 {(editorContent || '').split('\n').length} · 글자 {(editorContent || '').length}
+              </span>
+            </>
+          )}
         </div>
       </footer>
 

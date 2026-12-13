@@ -27,7 +27,8 @@ import {
   Search,
   X,
   FileText,
-  FolderTree
+  FolderTree,
+  MoreHorizontal
 } from 'lucide-react';
 import type { ChatSession } from '../../types';
 import type { GoogleUserProfile } from '../../services/googleDriveService';
@@ -235,8 +236,30 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
   }, [externalOpenFolders]);
 
   const fileTreeRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [focusedTreeItemId, setFocusedTreeItemId] = useState<string | null>(null);
   const [editingTreeTarget, setEditingTreeTarget] = useState<RenameTarget | null>(null);
+
+  useEffect(() => {
+    if (!isMoreMenuOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMoreMenuOpen]);
 
   // Context Menu State
   const [contextMenu, setContextMenu] = useState<{
@@ -344,7 +367,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             type="button"
             id="workspace-drawer-toggle-btn"
             onClick={onToggleOpen}
-            className="absolute top-[5px] right-2 z-10 w-6 h-6 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer"
+            className="absolute top-1.5 right-2 z-10 w-6 h-6 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer"
             title={isOpen ? t.collapse : t.expand}
             aria-label={isOpen ? t.collapse : t.expand}
           >
@@ -359,90 +382,138 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
           <WorkspaceActivityRail onOpen={onToggleOpen} className="!pt-10" />
         ) : (
           <div style={{ width: `${width}px` }} className="max-w-full h-full flex flex-col min-h-0 overflow-hidden">
-            {/* Explorer Header Toolbar (Row 1 - perfectly aligned with Editor Multi-Tab Bar & Chat Header) */}
-            <div className={`flex items-center justify-between h-[34px] pl-2 ${isMobile ? 'pr-2' : 'pr-9'} bg-[var(--bg-surface)] border-b border-white/[0.07] shrink-0 text-[var(--text-secondary)] select-none`}>
-            <div className="flex items-center gap-1 shrink-0 ml-auto">
-
-              {/* [+ New Folder] */}
-              <button
-                type="button"
-                onClick={() => onCreateSession?.()}
-                className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
-                title={t.addFolder}
-              >
-                <FolderPlus className="w-3.5 h-3.5" />
-              </button>
-
-              {/* [+ New File] */}
-              <button
-                type="button"
-                onClick={() => onCreateFile()}
-                className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
-                title={t.addFile}
-              >
-                <FilePlus className="w-3.5 h-3.5" />
-              </button>
-
-              {/* [Manage Workspace Folder] */}
-              <button
-                type="button"
-                onClick={() => onOpenWorkspaceModal?.()}
-                className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
-                title={t.manageWorkspace}
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
-              </button>
-
-              {/* [SSOT Generator] */}
-              <button
-                type="button"
-                onClick={() => onOpenSSOTModal(activeSession?.title)}
-                className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition cursor-pointer"
-                title={t.createSsot}
-              >
-                <Bot className="w-3.5 h-3.5" />
-              </button>
-
-              {/* [SSOT Drift Auditor] */}
-              {onOpenDriftModal && (
+            {/* Explorer Header Toolbar (36px h-9 - aligned with Project Drawer, Chat Panel & Editor Tabs) */}
+            <div className={`flex items-center justify-between h-9 pl-3 ${isMobile ? 'pr-2' : 'pr-9'} bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] shrink-0 text-[var(--text-secondary)] select-none`}>
+              <span className="text-[13px] font-medium text-[var(--text-main)] truncate">
+                {t.shortTitle}
+              </span>
+              <div className="flex items-center gap-0.5 shrink-0">
+                {/* [+ New File] */}
                 <button
                   type="button"
-                  onClick={onOpenDriftModal}
-                  className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-amber-300 transition cursor-pointer"
-                  title={t.auditDocuments}
+                  onClick={() => onCreateFile()}
+                  className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
+                  title={t.addFile}
+                  aria-label={t.addFile}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <FilePlus className="w-3.5 h-3.5" />
                 </button>
-              )}
 
-              {/* [Google Drive Picker] */}
-              {onOpenGoogleDrive && (
+                {/* [+ New Folder] */}
                 <button
                   type="button"
-                  onClick={() => onOpenGoogleDrive('open')}
-                  className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer relative group"
-                  title={t.googleDrive}
+                  onClick={() => onCreateSession?.()}
+                  className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
+                  title={t.addFolder}
+                  aria-label={t.addFolder}
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  {googleUser && (
-                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" />
+                  <FolderPlus className="w-3.5 h-3.5" />
+                </button>
+
+                {/* [More Actions Overflow Menu] */}
+                <div ref={moreMenuRef} className="relative">
+                  <button
+                    type="button"
+                    id="workspace-drawer-more-btn"
+                    onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                    aria-expanded={isMoreMenuOpen}
+                    aria-haspopup="menu"
+                    className={`p-1 rounded transition cursor-pointer ${
+                      isMoreMenuOpen
+                        ? 'bg-white/[0.08] text-[var(--text-main)]'
+                        : 'hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                    }`}
+                    title={t.moreActions}
+                    aria-label={t.moreActions}
+                  >
+                    <MoreHorizontal className="w-3.5 h-3.5" />
+                  </button>
+
+                  {isMoreMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute right-0 top-full mt-1.5 min-w-[210px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-[13px] text-[var(--text-secondary)] shadow-lg shadow-black/40"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          onOpenWorkspaceModal?.();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer"
+                      >
+                        <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{t.manageWorkspace}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setIsMoreMenuOpen(false);
+                          onOpenSSOTModal(activeSession?.title);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer"
+                      >
+                        <Bot className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{t.createSsot}</span>
+                      </button>
+
+                      {onOpenDriftModal && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            onOpenDriftModal();
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{t.auditDocuments}</span>
+                        </button>
+                      )}
+
+                      {onOpenGoogleDrive && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            onOpenGoogleDrive('open');
+                          }}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <Globe className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{t.googleDrive}</span>
+                          </span>
+                          {googleUser && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)] shrink-0" />
+                          )}
+                        </button>
+                      )}
+
+                      {docFileInputRef && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setIsMoreMenuOpen(false);
+                            docFileInputRef.current?.click();
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer"
+                        >
+                          <FileUp className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{t.importOfficePdf}</span>
+                        </button>
+                      )}
+                    </div>
                   )}
-                </button>
-              )}
-
-              {/* [Import Document] */}
-              {docFileInputRef && (
-                <button
-                  type="button"
-                  onClick={() => docFileInputRef.current?.click()}
-                  className="p-1 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer relative group"
-                  title={t.importOfficePdf}
-                >
-                  <FileUp className="w-3.5 h-3.5" />
-                </button>
-              )}
+                </div>
+              </div>
             </div>
-          </div>
 
           {/* Search Filter Bar (Row 2) */}
           <div className="px-2 py-1.5 bg-[var(--bg-surface)] border-b border-white/[0.07] shrink-0">
@@ -484,7 +555,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 folder: activeSession?.title || 'docs',
               });
             }}
-            className="flex-1 overflow-y-auto py-1 text-xs select-none bg-transparent custom-scrollbar focus:outline-none"
+            className="flex-1 overflow-y-auto py-1 text-[13px] select-none bg-transparent custom-scrollbar focus:outline-none"
           >
             {activeSearchQuery.trim() &&
               Object.keys(files).filter((f) =>
@@ -594,7 +665,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                           />
                         </div>
                       ) : (
-                        <span className={`truncate text-xs ${isCurrentActiveSession ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)] group-hover:text-[var(--text-main)]'}`}>
+                        <span className={`truncate text-[13px] ${isCurrentActiveSession ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)] group-hover:text-[var(--text-main)]'}`}>
                           {session.title}
                         </span>
                       )}
@@ -602,7 +673,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
 
                     {/* Right Folder Actions & Badge */}
                     <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-[0.625rem] text-[var(--text-tertiary)] font-mono group-hover:hidden">
+                      <span className="text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums group-hover:hidden">
                         {matchingFiles.length}
                       </span>
 
@@ -772,11 +843,11 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                       ) : (
                         <Folder className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
                       )}
-                      <span className="truncate text-xs font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-main)]">
+                      <span className="truncate text-[13px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-main)]">
                         {t.guideHelp}
                       </span>
                     </div>
-                    <span className="text-[0.625rem] text-[var(--text-tertiary)] font-mono">
+                    <span className="text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums">
                       {guideFiles.length}
                     </span>
                   </div>
@@ -861,7 +932,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
               const unassignedTree = buildFileTreeFromPaths(unassignedFiles, 'OTHER FILES');
 
               return (
-                <div className="mt-2 pt-2 border-t border-white/[0.07]">
+                <div className="mt-2 pt-2 border-t border-white/[0.07] px-1">
                   <div
                     onContextMenu={(e) => {
                       handleOpenContextMenu(e, {
@@ -871,12 +942,19 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                         folder: '기타 파일',
                       });
                     }}
-                    className="px-3 py-1 text-[0.625rem] font-semibold text-[var(--text-tertiary)] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer hover:text-[var(--text-secondary)]"
+                    className="flex items-center justify-between px-2 h-7 cursor-pointer group transition-colors rounded-md text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)] select-none"
                   >
-                    <Folder className="w-3.5 h-3.5 text-[var(--text-tertiary)]" />
-                    <span>{t.otherFilesCount(unassignedFiles.length)}</span>
+                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                      <Folder className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
+                      <span className="truncate text-[13px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-main)]">
+                        {t.otherFiles}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums">
+                      {unassignedFiles.length}
+                    </span>
                   </div>
-                  <div className="mt-0.5 px-1">
+                  <div className="mt-0.5">
                     <RecursiveFolderTree
                       node={unassignedTree}
                       level={0}

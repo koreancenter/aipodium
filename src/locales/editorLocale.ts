@@ -101,7 +101,7 @@ const EDITOR_TRANSLATIONS = {
     taskItem: '할 일 항목',
     quote: '인용문',
     imageAlt: '이미지 설명',
-    defaultPlaceholder: '# 마크다운 노트\n\n내용을 작성하세요...',
+    defaultPlaceholder: "내용을 입력하거나 '/'를 눌러 블록을 추가하세요...",
     tableHeader: (i: number) => `제목 ${i}`,
     tableCell: (r: number, c: number) => `내용 ${r}-${c}`,
     sketchNote: '필기 노트',
@@ -154,7 +154,7 @@ const EDITOR_TRANSLATIONS = {
       quickTranslateToKoPrompt: "선택한 텍스트를 자연스럽고 명확한 한국어로 번역해줘."
     },
     tiptap: {
-      placeholder: "워드프로세서처럼 자유롭게 내용을 작성하세요...",
+      placeholder: "내용을 입력하거나 '/'를 눌러 블록을 추가하세요...",
       loading: "에디터를 불러오는 중입니다...",
       tableEdit: "표 편집",
       addRowTitle: "아래에 행 추가",
@@ -271,7 +271,7 @@ const EDITOR_TRANSLATIONS = {
     taskItem: 'Task item',
     quote: 'Quote',
     imageAlt: 'Image description',
-    defaultPlaceholder: '# Markdown note\n\nStart writing...',
+    defaultPlaceholder: "Type content or press '/' to add a block...",
     tableHeader: (i: number) => `Heading ${i}`,
     tableCell: (r: number, c: number) => `Cell ${r}-${c}`,
     sketchNote: 'Handwritten note',
@@ -324,7 +324,7 @@ const EDITOR_TRANSLATIONS = {
       quickTranslateToKoPrompt: "Translate the selected text into natural, easy-to-read Korean."
     },
     tiptap: {
-      placeholder: "Write freely, like a word processor...",
+      placeholder: "Type content or press '/' to add a block...",
       loading: "Loading the editor...",
       tableEdit: "Edit table",
       addRowTitle: "Add row below",

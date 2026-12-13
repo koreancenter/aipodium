@@ -55,24 +55,31 @@ test('3. UniversalPromptInput handles drag, drop, and mention autocomplete inter
   assert.equal(mentionItems[1].type, 'file');
 });
 
-test('4. ChatPanel confines project drawer within middle message viewport above full-width UniversalPromptInput', () => {
+test('4. ChatPanel scopes UniversalPromptInput inside chat column alongside project drawer with h-9 header', () => {
   const chatFile = fs.readFileSync(path.resolve(process.cwd(), 'src/components/chat/ChatPanel.tsx'), 'utf-8');
 
   // Verify projectDrawer prop exists
   assert.ok(chatFile.includes('projectDrawer?:'), 'ChatPanelProps should include projectDrawer');
 
-  // Verify middle flex container confines project drawer above prompt bar
+  // Verify ChatPanel uses a row layout placing projectDrawer beside the chat column
   assert.match(
     chatFile,
-    /flex-1\s+min-h-0\s+relative\s+flex\s+flex-row\s+overflow-hidden/,
-    'ChatPanel should confine drawer in middle message viewport container'
+    /flex-1\s+flex\s+flex-row\s+min-w-0/,
+    'ChatPanel should place project drawer alongside the chat column'
   );
 
-  // Verify UniversalPromptInput is mounted full-width with border-t
+  // Verify 36px (h-9) header bar in ChatPanel
+  assert.match(
+    chatFile,
+    /h-9\s+border-b\s+border-\[var\(--border-hairline\)\]/,
+    'ChatPanel should render a 36px (h-9) top header bar aligned with other workbench panes'
+  );
+
+  // Verify UniversalPromptInput is mounted within the chat column with border-t
   assert.match(
     chatFile,
     /<UniversalPromptInput[^>]*className="[^"]*w-full\s+shrink-0\s+border-t\s+border-white\/\[0\.07\]/,
-    'UniversalPromptInput should be persistently mounted across full width with top border'
+    'UniversalPromptInput should be persistently mounted inside the chat column with top border'
   );
 });
 
@@ -82,7 +89,7 @@ test('5. App.tsx mounts project drawer as aside slot inside ChatPanel', () => {
   // Verify aside project-list-panel is passed as projectDrawer
   assert.match(
     appFile,
-    /<ChatPanel\s+projectDrawer=\{\s*<aside\s+id="project-list-panel"/,
+    /<ChatPanel[\s\S]*?projectDrawer=\{\s*<aside\s+id="project-list-panel"/,
     'App.tsx should pass project drawer aside into ChatPanel projectDrawer slot'
   );
 });

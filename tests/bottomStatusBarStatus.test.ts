@@ -67,10 +67,13 @@ test('Bottom Status Bar: Real-Time Engine & Storage Status Architecture', async 
       'LocalAiResourceMonitor must return null when provider is cloud'
     );
 
-    // In App.tsx footer status bar
+    // In App.tsx footer status bar: decluttered to 4 essential items
     assert.ok(
-      appContent.includes("activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc'"),
-      'App.tsx footer must only mount LocalAiResourceMonitor for webllm or local-pc'
+      appContent.includes('문제 {ssotIssueCount}') &&
+        appContent.includes('{selectedModel}') &&
+        appContent.includes("aiEngineStatus.label === 'API 키 필요'") &&
+        appContent.includes('줄 {(editorContent || \'\').split(\'\\n\').length} · 글자 {(editorContent || \'\').length}'),
+      'App.tsx footer must render the 4 essential status bar items'
     );
   });
 

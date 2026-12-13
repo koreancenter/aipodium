@@ -99,6 +99,8 @@ const CORE_TRANSLATIONS = {
       collapse: '우측 탐색기 접기',
       expand: '우측 탐색기 펼치기',
       title: '파일 탐색기',
+      shortTitle: '탐색기',
+      moreActions: '더보기',
       addFolder: '새 폴더 추가',
       addFile: '새 파일 추가',
       manageWorkspace: '프로젝트 폴더 연결 및 관리',
@@ -119,6 +121,8 @@ const CORE_TRANSLATIONS = {
       newDocument: '새 문서'
     },
     chat: {
+      title: 'AI 어시스턴트',
+      newChat: '새 대화',
       open: '대화창 열기',
       engineActive: 'AI 엔진 활성',
       toggleProjectDrawer: '프로젝트 서랍 열기/접기',
@@ -187,7 +191,11 @@ const CORE_TRANSLATIONS = {
       rewriteSourceInline: '인라인 편집',
       rewriteSourceChat: 'AI 대화',
       rewriteHistorySessionHint: '현재 세션 기록',
-      rewriteEmptyHistory: '이번 세션에서 AI로 다시 쓴 기록이 아직 없습니다.'
+      rewriteEmptyHistory: '이번 세션에서 AI로 다시 쓴 기록이 아직 없습니다.',
+      thinkingInProgress: '생각 중',
+      thoughtForSeconds: (seconds: number | string) => `${seconds}초 동안 생각함`,
+      reasoningComplete: '생각 완료',
+      preparingResponse: '응답 준비 중'
     }
   },
   en: {
@@ -288,6 +296,8 @@ const CORE_TRANSLATIONS = {
       collapse: 'Collapse explorer',
       expand: 'Expand explorer',
       title: 'File Explorer',
+      shortTitle: 'Explorer',
+      moreActions: 'More',
       addFolder: 'Add project',
       addFile: 'Add file',
       manageWorkspace: 'Connect and manage workspace',
@@ -308,6 +318,8 @@ const CORE_TRANSLATIONS = {
       newDocument: 'New document'
     },
     chat: {
+      title: 'AI Assistant',
+      newChat: 'New chat',
       open: 'Open chat',
       engineActive: 'AI engine active',
       toggleProjectDrawer: 'Toggle project drawer',
@@ -376,7 +388,11 @@ const CORE_TRANSLATIONS = {
       rewriteSourceInline: 'Inline',
       rewriteSourceChat: 'Chat',
       rewriteHistorySessionHint: 'Current session',
-      rewriteEmptyHistory: 'No Rewrite with AI actions in this session yet.'
+      rewriteEmptyHistory: 'No Rewrite with AI actions in this session yet.',
+      thinkingInProgress: 'Thinking',
+      thoughtForSeconds: (seconds: number | string) => `Thought for ${seconds}s`,
+      reasoningComplete: 'Reasoning complete',
+      preparingResponse: 'Generating response'
     }
   }
 } as const;

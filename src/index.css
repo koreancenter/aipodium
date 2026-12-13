@@ -1025,31 +1025,6 @@ body,
   }
 }
 
-/* Real-time typing caret: smooth breathing season accent pulse */
-.stream-caret-pulse {
-  display: inline-block;
-  width: 2px;
-  height: 13px;
-  background-color: var(--accent-primary, #38BDF8);
-  border-radius: 1px;
-  margin-left: 2px;
-  vertical-align: -1.5px;
-  box-shadow: 0 0 8px rgba(var(--accent-rgb, 56, 189, 248), 0.65);
-  animation: streamCaretBreathe 0.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: opacity, transform;
-}
-
-@keyframes streamCaretBreathe {
-  0%, 100% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  50% {
-    opacity: 0.2;
-    transform: scaleY(0.85);
-  }
-}
-
 .markdown-chat-content h1,
 .markdown-chat-content h2,
 .markdown-chat-content h3,
@@ -1166,6 +1141,61 @@ select option:focus {
     background: none;
     -webkit-text-fill-color: initial;
     color: #a1a1aa;
+  }
+}
+
+/* Soft top/bottom mask fade gradients for expanded reasoning scroll container */
+@property --thinking-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --thinking-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes thinkingRevealFadeTop {
+  to {
+    --thinking-fade-top: 18px;
+  }
+}
+
+@keyframes thinkingHideFadeBottom {
+  from {
+    --thinking-fade-bottom: 18px;
+  }
+}
+
+.thinking-reasoning-scroll {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+@supports (animation-timeline: scroll()) {
+  .thinking-reasoning-scroll {
+    -webkit-mask-image: none;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--thinking-fade-top) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--thinking-fade-bottom) no-repeat no-clip;
+    animation: thinkingRevealFadeTop linear both, thinkingHideFadeBottom linear both;
+    animation-timeline: scroll(self block);
+    animation-range: 0 18px, calc(100% - 18px) 100%;
   }
 }
 

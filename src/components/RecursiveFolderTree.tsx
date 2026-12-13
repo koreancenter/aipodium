@@ -77,7 +77,7 @@ export const InlineRenameInput: React.FC<{
       onKeyDown={handleKeyDown}
       onBlur={() => onCommit(val)}
       onClick={(e) => e.stopPropagation()}
-      className="bg-[var(--bg-editor)] border border-[rgba(var(--accent-rgb),0.45)] rounded px-1.5 py-0.5 text-xs text-[var(--text-main)] outline-none min-w-0 w-full font-sans z-10"
+      className="bg-[var(--bg-editor)] border border-[rgba(var(--accent-rgb),0.45)] rounded px-1.5 py-0.5 text-[13px] text-[var(--text-main)] outline-none min-w-0 w-full font-sans z-10"
     />
   );
 };
@@ -254,14 +254,14 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
                 />
               </div>
             ) : (
-              <span className="truncate text-[0.75rem] font-medium tracking-tight text-[var(--text-secondary)] group-hover:text-[var(--text-main)]">
+              <span className="truncate text-[13px] font-medium tracking-tight text-[var(--text-secondary)] group-hover:text-[var(--text-main)]">
                 {node.name}
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-            <span className="text-[0.625rem] font-mono text-[var(--text-tertiary)] group-hover:hidden">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--text-tertiary)] group-hover:hidden">
               {node.files.length + node.subdirectories.length}
             </span>
 
@@ -415,7 +415,7 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
                       />
                     </div>
                   ) : (
-                    <span className={`truncate text-xs ${isSelectedFile ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)] group-hover:text-[var(--text-main)]'}`}>
+                    <span className={`truncate text-[13px] ${isSelectedFile ? 'text-[var(--text-main)]' : 'text-[var(--text-secondary)] group-hover:text-[var(--text-main)]'}`}>
                       {file.name}
                     </span>
                   )}

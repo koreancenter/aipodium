@@ -255,7 +255,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     theme,
     onSave,
     onCursorActivity,
-    placeholder = et.defaultPlaceholder,
+    placeholder = et.defaultPlaceholder || "내용을 입력하거나 '/'를 눌러 블록을 추가하세요...",
     renderMarkdownToHtml = defaultRenderMarkdownToHtml,
     onFocus,
     onSelectionChange,
@@ -1982,7 +1982,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         <footer
           id="vibe-canvas-status-footer"
           aria-label="문서 글자 수 및 읽기 시간"
-          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[10.5px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
         >
           <span>
             공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
