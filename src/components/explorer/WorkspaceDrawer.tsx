@@ -337,12 +337,12 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
       )}
 
       {/* Explorer Drawer Container */}
-      <section
+      <aside
         style={{
           width: isMobile ? '100%' : isOpen ? `${width}px` : '40px',
           transitionTimingFunction: isResizing ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
         }}
-        className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 max-w-[calc(100vw-32px)] sm:max-w-none ${
+        className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 relative overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
           isMobile ? '!relative !w-full !max-w-none !flex-1 !shrink !shadow-none !border-l-0 ' : ''
         }${
           isResizing
@@ -351,7 +351,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
         } z-40 lg:z-10 ${
           isOpen
             ? 'opacity-100 pointer-events-auto border-l border-white/[0.07] lg:border-l-0 fixed lg:relative inset-y-0 right-0 shadow-2xl shadow-black/80 lg:shadow-none'
-            : 'relative w-10 shrink-0 bg-[var(--bg-surface)] border-l border-white/[0.07] lg:border-l-0 flex flex-col items-center py-3 justify-between z-20 select-none'
+            : 'relative bg-[var(--bg-surface)] border-l border-white/[0.07] lg:border-l-0 z-20 select-none'
         } ${className}`}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {
@@ -372,7 +372,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             type="button"
             id="workspace-drawer-toggle-btn"
             onClick={onToggleOpen}
-            className="absolute top-1.5 right-2 z-10 w-6 h-6 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer"
+            className="absolute top-1.5 right-2 z-30 w-6 h-6 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition flex items-center justify-center cursor-pointer"
             title={isOpen ? t.collapse : t.expand}
             aria-label={isOpen ? t.collapse : t.expand}
           >
@@ -383,10 +383,37 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             )}
           </button>
         )}
-        {!isOpen ? (
-          <WorkspaceActivityRail onOpen={onToggleOpen} className="!pt-10" />
-        ) : (
-          <div style={{ width: `${width}px` }} className="max-w-full h-full flex flex-col min-h-0 overflow-hidden">
+
+        {/* Collapsed 40px Activity Rail Layer */}
+        {!isMobile && (
+          <div
+            aria-hidden={isOpen}
+            style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
+            className={`absolute inset-y-0 right-0 w-10 h-full z-20 transition-opacity duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+            }`}
+          >
+            <WorkspaceActivityRail onOpen={onToggleOpen} className="!pt-10" />
+          </div>
+        )}
+
+        {/* Expanded Fixed-Width Explorer Panel Content */}
+        <div
+          aria-hidden={!isOpen && !isMobile}
+          style={{
+            width: isMobile ? '100%' : `${width}px`,
+            transitionTimingFunction: isResizing ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+          className={`h-full flex flex-col min-h-0 overflow-hidden shrink-0 ${
+            isResizing
+              ? 'transition-none'
+              : 'transition-[transform,opacity] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+          } ${
+            isOpen || isMobile
+              ? 'translate-x-0 opacity-100 pointer-events-auto'
+              : 'translate-x-3 opacity-0 pointer-events-none'
+          }`}
+        >
             {/* Explorer Header Toolbar (36px h-9 - aligned with Project Drawer, Chat Panel & Editor Tabs) */}
             <div className={`flex items-center justify-between h-9 pl-3 ${isMobile ? 'pr-2' : 'pr-9'} bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] shrink-0 text-[var(--text-secondary)] select-none`}>
               <span className="text-[13px] font-medium text-[var(--text-main)] truncate">
@@ -1011,9 +1038,9 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             })()}
           </div>
         </div>
-        )}
+      </aside>
 
-        {/* Context Menu Overlay */}
+      {/* Context Menu Overlay */}
         <FileTreeContextMenu
           isOpen={contextMenu.isOpen}
           x={contextMenu.x}
@@ -1054,7 +1081,6 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             onOpenSSOTModal(sessionTitle);
           }}
         />
-      </section>
     </>
   );
 };

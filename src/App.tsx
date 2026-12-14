@@ -9444,13 +9444,12 @@ ${projectEvents
         )}
 
         {/* ==================== LEFT PANE: AI Chat Area ==================== */}
-        <section
+        <aside
           style={{
             width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px',
-            minWidth: (!isMobile && isLeftPanelVisible) ? `${CHAT_PANEL_MIN_WIDTH}px` : undefined,
             transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
           }}
-          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 max-w-[calc(100vw-32px)] sm:max-w-none ${
+          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 relative overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
             isMobile ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-r-0 ${mobileTab === 'chat' ? '' : '!hidden'} ` : ''
           }${
             activeResizer === 'chat'
@@ -9459,13 +9458,17 @@ ${projectEvents
           } z-40 lg:z-10 ${
             (isLeftPanelVisible || isMobile)
               ? 'opacity-100 pointer-events-auto border-r border-white/[0.07] lg:border-r-0 fixed lg:relative inset-y-0 left-0 shadow-2xl shadow-black/70 lg:shadow-none'
-              : 'w-10 shrink-0 bg-[var(--bg-surface)] flex flex-col z-20 select-none'
+              : 'relative bg-[var(--bg-surface)] z-20 select-none'
           }`}
         >
-          {!isLeftPanelVisible && !isMobile ? (
+          {!isMobile && (
             <div
               id="chat-activity-rail"
-              className="w-10 h-full flex flex-col items-center pt-1.5 pb-3 select-none"
+              aria-hidden={isLeftPanelVisible}
+              style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
+              className={`absolute inset-y-0 left-0 w-10 h-full flex flex-col items-center pt-1.5 pb-3 select-none z-20 transition-opacity duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isLeftPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+              }`}
             >
               <div className="flex flex-col items-start gap-3 self-start pl-2">
                 <button
@@ -9480,12 +9483,25 @@ ${projectEvents
                 </button>
               </div>
             </div>
-          ) : (
-            <div
-              id="chat-panel-container"
-              style={{ width: `${panelWidths.chat}px`, minWidth: isMobile ? undefined : `${CHAT_PANEL_MIN_WIDTH}px` }}
-              className="max-w-full h-full flex flex-col min-h-0 overflow-hidden"
-            >
+          )}
+
+          <div
+            id="chat-panel-container"
+            aria-hidden={!isLeftPanelVisible && !isMobile}
+            style={{
+              width: isMobile ? '100%' : `${panelWidths.chat}px`,
+              transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+            className={`h-full flex flex-col min-h-0 overflow-hidden shrink-0 ${
+              activeResizer === 'chat'
+                ? 'transition-none'
+                : 'transition-[transform,opacity] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+            } ${
+              isLeftPanelVisible || isMobile
+                ? 'translate-x-0 opacity-100 pointer-events-auto'
+                : '-translate-x-3 opacity-0 pointer-events-none'
+            }`}
+          >
           {/* Left pane chat area */}
           <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
             {/* Active conversation */}
@@ -9869,9 +9885,8 @@ ${projectEvents
             />
             </React.Suspense>
           </div>
-        </div>
-      )}
-      </section>
+          </div>
+        </aside>
 
         {/* ==================== RESIZE HANDLE: ChatPanel <-> UnifiedEditor ==================== */}
         {isLeftPanelVisible && !isMobile && (
