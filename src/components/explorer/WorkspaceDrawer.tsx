@@ -338,15 +338,20 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
 
       {/* Explorer Drawer Container */}
       <section
-        style={{ width: isMobile ? '100%' : isOpen ? `${width}px` : '40px' }}
+        style={{
+          width: isMobile ? '100%' : isOpen ? `${width}px` : '40px',
+          transitionTimingFunction: isResizing ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
         className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 max-w-[calc(100vw-32px)] sm:max-w-none ${
           isMobile ? '!relative !w-full !max-w-none !flex-1 !shrink !shadow-none !border-l-0 ' : ''
         }${
-          isResizing ? 'transition-none' : 'transition-[width] duration-200 ease-out'
+          isResizing
+            ? 'transition-none'
+            : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
         } z-40 lg:z-10 ${
           isOpen
             ? 'opacity-100 pointer-events-auto border-l border-white/[0.07] lg:border-l-0 fixed lg:relative inset-y-0 right-0 shadow-2xl shadow-black/80 lg:shadow-none'
-            : 'relative w-10 shrink-0 bg-[var(--bg-surface)] border-l border-white/[0.07] lg:border-l-0 flex flex-col items-center py-3 justify-between z-20 select-none transition-all duration-200'
+            : 'relative w-10 shrink-0 bg-[var(--bg-surface)] border-l border-white/[0.07] lg:border-l-0 flex flex-col items-center py-3 justify-between z-20 select-none'
         } ${className}`}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {

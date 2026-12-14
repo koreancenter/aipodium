@@ -82,7 +82,7 @@ export const VIBE_FONT_PRESETS: VibeFontPreset[] = [
   },
 ];
 
-export const VIBE_FONT_SIZES = [14, 16, 18, 20] as const;
+export const VIBE_FONT_SIZES = [13, 14, 16, 18, 20] as const;
 
 export const VIBE_LINE_HEIGHT_PRESETS = [
   { value: 1.45, label: '조밀' },
@@ -254,7 +254,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     mode,
     onModeChange,
     readOnly = false,
-    fontSize = 14,
+    fontSize = 13,
     theme,
     onSave,
     onCursorActivity,
@@ -298,15 +298,23 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   });
   const [vibeFontSize, setVibeFontSize] = useState<number>(() => {
     try {
+      const migrated = localStorage.getItem('aipodium_vibe_font_size_migrated');
       const saved = localStorage.getItem(VIBE_FONT_SIZE_STORAGE_KEY);
+      if (migrated !== '13') {
+        localStorage.setItem('aipodium_vibe_font_size_migrated', '13');
+        if (!saved || Number(saved) === 16) {
+          localStorage.setItem(VIBE_FONT_SIZE_STORAGE_KEY, '13');
+          return 13;
+        }
+      }
       if (saved) {
         const parsed = Number(saved);
-        if (parsed === 14 || parsed === 16 || parsed === 18 || parsed === 20) {
+        if (parsed === 13 || parsed === 14 || parsed === 16 || parsed === 18 || parsed === 20) {
           return parsed;
         }
       }
     } catch {}
-    return 16;
+    return 13;
   });
   const [vibeLineHeight, setVibeLineHeight] = useState<number>(() => {
     try {

@@ -401,9 +401,6 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
                 )}
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
                   <GripVertical className="w-2.5 h-2.5 text-[var(--text-tertiary)] opacity-0 group-hover:opacity-100 cursor-grab transition shrink-0" />
-                  {isSelectedFile && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] shrink-0" />
-                  )}
 
                   {isEditingThisFile && onCommitRename && onCancelRename ? (
                     <div className="flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>

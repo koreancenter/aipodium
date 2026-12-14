@@ -42,7 +42,6 @@ export interface ChatActivityRailProps {
 
 export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
   onOpen,
-  isEngineActive = true,
   className = ''
 }) => {
   const { t: dict } = useTranslation();
@@ -51,7 +50,7 @@ export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
   return (
     <div
       id="chat-activity-rail"
-      className={`w-10 shrink-0 bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col items-center py-3 justify-between z-20 select-none transition-all duration-200 h-full ${className}`}
+      className={`w-10 shrink-0 bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col items-center py-3 z-20 select-none transition-all duration-200 h-full ${className}`}
     >
       {/* Top item: Clean ghost button with MessageSquare */}
       <div className="flex flex-col items-center gap-3">
@@ -65,15 +64,6 @@ export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
         >
           <MessageSquare className="w-4 h-4" />
         </button>
-      </div>
-
-      {/* Bottom item: Active engine status indicator dot */}
-      <div className="flex flex-col items-center gap-2 pb-1" title={t.engineActive}>
-        <span
-          className={`w-2 h-2 rounded-full ${
-            isEngineActive ? 'bg-[var(--secondary-accent)]' : 'bg-[#475569]'
-          }`}
-        />
       </div>
     </div>
   );

@@ -540,7 +540,7 @@ body,
 .markdown-body {
   font-family: var(--vibe-font-family, 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 16px);
+  font-size: var(--editor-font-size, 13px);
   line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
@@ -690,7 +690,7 @@ body,
   min-height: 550px;
   font-family: var(--vibe-font-family, 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 16px);
+  font-size: var(--editor-font-size, 13px);
   line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;

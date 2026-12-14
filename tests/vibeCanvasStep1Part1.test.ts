@@ -27,9 +27,9 @@ test('Vibe Canvas Step 1 Part 1 — Editorial Typography & Scale Controls', asyn
     assert.ok(src.includes('id="vibe-font-family-trigger"'));
   });
 
-  await t.test('UnifiedEditor provides base font size (14, 16 default, 18, 20) and line-height controls', () => {
+  await t.test('UnifiedEditor provides base font size (13 default, 14, 16, 18, 20) and line-height controls', () => {
     const src = readWorkspaceFile('src/components/editor/UnifiedEditor.tsx');
-    assert.ok(src.includes('VIBE_FONT_SIZES = [14, 16, 18, 20]'));
+    assert.ok(src.includes('VIBE_FONT_SIZES = [13, 14, 16, 18, 20]'));
     assert.ok(src.includes('id="vibe-font-size-control"'));
     assert.ok(src.includes('id="vibe-font-size-trigger"'));
     assert.ok(src.includes('VIBE_LINE_HEIGHT_PRESETS'));

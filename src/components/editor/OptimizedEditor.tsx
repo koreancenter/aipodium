@@ -2455,7 +2455,7 @@ ${targetText}
             style={{
               background: 'var(--bg-editor)',
               color: 'var(--text-main)',
-              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)',
               fontFamily: fontFamily || undefined,
               lineHeight: lineHeight ?? 1.65
             }}
@@ -2607,7 +2607,7 @@ ${targetText}
           style={{
             background: 'var(--bg-editor)',
             color: 'var(--text-main)',
-            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)',
             fontFamily: fontFamily || undefined,
             lineHeight: lineHeight ?? 1.65
           }}

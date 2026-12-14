@@ -1499,19 +1499,19 @@ export default function App() {
   const [isAiCleaning, setIsAiCleaning] = useState<boolean>(false);
   const [isDrawingOverlayOpen, setIsDrawingOverlayOpen] = useState<boolean>(false);
 
-  // Editor Font Size State (12px ~ 22px, Default 12px - matches chat window)
+  // Editor Font Size State (12px ~ 22px, Default 13px - matches chat window)
   const [editorFontSize, setEditorFontSize] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('editor_font_size');
       if (saved) {
         const parsed = parseInt(saved, 10);
-        if (parsed === 15) return 12;
+        if (parsed === 15) return 13;
         if (!isNaN(parsed) && parsed >= 12 && parsed <= 22) {
           return parsed;
         }
       }
     } catch {}
-    return 12;
+    return 13;
   });
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
@@ -9110,12 +9110,12 @@ ${projectEvents
       if (hasKey) {
         return {
           label: 'Cloud AI 준비됨',
-          dotClass: 'bg-emerald-400',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: 'API 키 필요',
-        dotClass: 'bg-amber-400',
+        iconClass: 'text-amber-400',
       };
     }
 
@@ -9123,12 +9123,12 @@ ${projectEvents
       if (isVerified) {
         return {
           label: 'Ollama 연결됨',
-          dotClass: 'bg-emerald-400',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: 'Ollama 오프라인',
-        dotClass: 'bg-rose-400',
+        iconClass: 'text-rose-400',
       };
     }
 
@@ -9136,18 +9136,18 @@ ${projectEvents
       if (webllmProgress.isReady) {
         return {
           label: 'WebGPU 활성',
-          dotClass: 'bg-emerald-400',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: '모델 준비 중...',
-        dotClass: 'bg-amber-400 animate-pulse',
+        iconClass: 'text-amber-400 animate-pulse',
       };
     }
 
     return {
       label: 'AI 준비 안 됨',
-      dotClass: 'bg-zinc-500',
+      iconClass: 'text-zinc-500',
     };
   }, [
     activeAiEngineProvider,
@@ -9445,23 +9445,27 @@ ${projectEvents
 
         {/* ==================== LEFT PANE: AI Chat Area ==================== */}
         <section
-          style={{ width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px', minWidth: (!isMobile && isLeftPanelVisible) ? `${CHAT_PANEL_MIN_WIDTH}px` : undefined }}
+          style={{
+            width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px',
+            minWidth: (!isMobile && isLeftPanelVisible) ? `${CHAT_PANEL_MIN_WIDTH}px` : undefined,
+            transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
           className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 max-w-[calc(100vw-32px)] sm:max-w-none ${
             isMobile ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-r-0 ${mobileTab === 'chat' ? '' : '!hidden'} ` : ''
           }${
             activeResizer === 'chat'
               ? 'transition-none'
-              : 'transition-[width] duration-200 ease-out'
+              : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
           } z-40 lg:z-10 ${
             (isLeftPanelVisible || isMobile)
               ? 'opacity-100 pointer-events-auto border-r border-white/[0.07] lg:border-r-0 fixed lg:relative inset-y-0 left-0 shadow-2xl shadow-black/70 lg:shadow-none'
-              : 'w-10 shrink-0 bg-[var(--bg-surface)] flex flex-col z-20 select-none transition-all duration-200'
+              : 'w-10 shrink-0 bg-[var(--bg-surface)] flex flex-col z-20 select-none'
           }`}
         >
           {!isLeftPanelVisible && !isMobile ? (
             <div
               id="chat-activity-rail"
-              className="w-10 h-full flex flex-col items-center pt-1.5 pb-3 justify-between select-none"
+              className="w-10 h-full flex flex-col items-center pt-1.5 pb-3 select-none"
             >
               <div className="flex flex-col items-start gap-3 self-start pl-2">
                 <button
@@ -9474,9 +9478,6 @@ ${projectEvents
                 >
                   <PanelLeftOpen className="w-4 h-4" />
                 </button>
-              </div>
-              <div className="flex flex-col items-center gap-2 pb-1" title="AI 엔진 활성">
-                <span className="w-2 h-2 rounded-full bg-[var(--secondary-accent)]" />
               </div>
             </div>
           ) : (
@@ -9912,7 +9913,7 @@ ${projectEvents
         <section
           className={`h-full min-h-0 flex-1 min-w-0 flex flex-col bg-[var(--bg-editor)] season-shell overflow-hidden z-10 relative ${
             isInitialAnimating
-              ? `transition-[opacity,transform] duration-200 ease-out delay-[40ms] ${
+              ? `transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   hasInitialMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
                 }`
               : ''
@@ -10433,8 +10434,15 @@ ${projectEvents
         <React.Suspense
           fallback={
             <div
-              style={{ width: isRightPanelVisible ? `${panelWidths.explorer}px` : '40px' }}
+              style={{
+                width: isRightPanelVisible ? `${panelWidths.explorer}px` : '40px',
+                transitionTimingFunction: activeResizer === 'explorer' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
               className={`h-full min-h-0 shrink-0 bg-[var(--bg-surface)] ${
+                activeResizer === 'explorer'
+                  ? 'transition-none'
+                  : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+              } ${
                 isRightPanelVisible ? '' : 'w-10'
               }`}
               aria-busy="true"
@@ -10448,10 +10456,6 @@ ${projectEvents
             className={
               isMobile
                 ? (mobileTab === 'explorer' ? '' : '!hidden')
-                : isInitialAnimating
-                ? `transition-[opacity,transform] duration-200 ease-out delay-[80ms] ${
-                    hasInitialMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
-                  }`
                 : ''
             }
             files={files}
@@ -10588,7 +10592,7 @@ ${projectEvents
             className="text-[var(--text-secondary)] flex items-center gap-1.5 hover:text-[var(--text-main)] transition cursor-pointer focus:outline-none"
             title="클릭하여 AI 엔진 및 엔드포인트 설정 열기"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${aiEngineStatus.dotClass}`} />
+            <Cpu className={`w-3 h-3 shrink-0 ${aiEngineStatus.iconClass}`} aria-hidden="true" />
             <span className="truncate max-w-[160px]">{selectedModel}</span>
           </button>
 

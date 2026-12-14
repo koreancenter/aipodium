@@ -2342,7 +2342,7 @@ export const TiptapWysiwygEditor = memo(
               spellCheck={false}
               className={`${canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-10 py-8 min-h-full transition-[max-width] duration-200`}
               style={{
-                fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+                fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)',
                 fontFamily: fontFamily || 'var(--vibe-font-family)',
                 lineHeight: lineHeight ?? 'var(--vibe-line-height, 1.7)',
               }}
