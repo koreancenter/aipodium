@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import type { UnifiedEditorRef } from './components/editor/UnifiedEditor';
 import type { PdfViewerHandle, PdfViewerState } from './components/PdfViewer';
 import { SAMPLE_PDF_DATA_URL } from './data/samplePdfData';
-import { motion, AnimatePresence } from 'motion/react';
 import { googleDriveService, GoogleUserProfile, DriveFolderInfo } from './services/googleDriveService';
 import type { UserPreferences, AiInferenceParameters, PromptTemplate, SeasonThemeId } from './types/preferences';
 import { DEFAULT_PREFERENCES, DEFAULT_AI_PARAMETERS } from './types/preferences';
@@ -13,7 +12,6 @@ import type { GithubConfig } from './components/GithubIntegrationModal';
 import { GithubSyncStatusIndicator, GitHubSyncStatus } from './components/GithubSyncStatusIndicator';
 import type { SSOTGeneratorConfig } from './components/SSOTGeneratorModal';
 import type { DocumentConversionResult } from './services/documentConverterService';
-import { AppModalOrchestrator } from './components/modals/AppModalOrchestrator';
 import {
   ActiveWorkspace,
   saveFileToLocalDirectory,
@@ -69,18 +67,11 @@ import {
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
-import { TableGridPicker } from './components/editor/TableGridPicker';
-import { MarkdownHelpPopover } from './components/MarkdownHelpPopover';
 import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
 import { generateEmptyTable } from './utils/markdownTableHelper';
-import { FreeformDrawingOverlay } from './components/editor/FreeformDrawingOverlay';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
-import { LinkAttachmentInput } from './components/LinkAttachmentInput';
-import { AiMessageBubble } from './components/AiMessageBubble';
 import { evaluateDocumentLocally } from './utils/criticsEngine';
-import { LocalAiResourceMonitor } from './components/LocalAiResourceMonitor';
 import { getOnboardingResponse } from './utils/onboardingBot';
-import { WebLlmBanner } from './components/WebLlmBanner';
 import { TopMenuBar } from './components/TopMenuBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -256,6 +247,15 @@ const UnifiedEditor = React.lazy(() =>
 const SSOTDriftAuditor = React.lazy(() =>
   import('./components/SSOTDriftAuditor').then(({ SSOTDriftAuditor: component }) => ({ default: component }))
 );
+const AppModalOrchestrator = React.lazy(() =>
+  import('./components/modals/AppModalOrchestrator').then(({ AppModalOrchestrator: component }) => ({ default: component }))
+);
+const WebLlmBanner = React.lazy(() =>
+  import('./components/WebLlmBanner').then(({ WebLlmBanner: component }) => ({ default: component }))
+);
+const LocalAiResourceMonitor = React.lazy(() =>
+  import('./components/LocalAiResourceMonitor').then(({ LocalAiResourceMonitor: component }) => ({ default: component }))
+);
 
 type MarkdownRenderer = typeof import('./utils/markdownParser').renderMarkdownToHtml;
 
@@ -283,7 +283,14 @@ const storage = {
   }
 };
 
-export default function App() {
+export interface AppProps {
+  initialAuthPayload?: {
+    user: AuthUser;
+    vaultKey?: string;
+  } | null;
+}
+
+export default function App({ initialAuthPayload }: AppProps = {}) {
   // Lightweight History API routing for public SEO pages (/features, /guide, /privacy, /terms)
   const [publicRoute, setPublicRoute] = useState<PublicRoute | null>(() =>
     typeof window !== 'undefined' ? normalizePublicRoute(window.location.pathname) : null
@@ -382,7 +389,9 @@ export default function App() {
     };
   }, [languagePreference]);
 
-  const [isLocked, setIsLocked] = useState<boolean>(() => preferences.security?.lockOnStartup !== false);
+  const [isLocked, setIsLocked] = useState<boolean>(() =>
+    initialAuthPayload ? false : preferences.security?.lockOnStartup !== false
+  );
 
   // First-Login AI Engine Onboarding Modal State
   const [isEngineOnboardingOpen, setIsEngineOnboardingOpen] = useState<boolean>(() => {
@@ -9161,6 +9170,55 @@ ${projectEvents
   ]);
 
 
+  const handleUserAuthenticated = useCallback(async (user: AuthUser, vaultKey?: string) => {
+    setCurrentUser(user);
+    setIsLocked(false);
+    applyDefaultPanelsForCurrentDevice();
+    if (vaultKey) {
+      activeVaultKeyRef.current = vaultKey;
+    }
+    const isGuestUser = user.provider === 'guest' || user.isGuest === true || !hasMasterPinConfigured();
+    if (isGuestUser) {
+      cancelPendingAutoSaveTimers();
+      isStorageWriteBlockedRef.current = false;
+      blockStorageWrites(false);
+
+      setSessions([createInitialEmptySession()]);
+      setFiles(getCleanGuestSampleWorkspace());
+      setFileFolders(getCleanGuestSampleFolders());
+      setCurrentFile('Untitled-1.md');
+      setEditorContent('');
+      setOpenTabs(['Untitled-1.md']);
+      setUntitledDocs({ 'Untitled-1.md': '' });
+      setActiveSessionId('session-default');
+      setEditorTab('wysiwyg');
+
+      try {
+        localStorage.setItem('aipodium_guest_init_v2', 'true');
+      } catch {}
+    } else {
+      await reloadSecureWorkspaceData(vaultKey);
+    }
+    const shouldShowOnboarding = localStorage.getItem('aipodium_engine_dont_show') !== 'true';
+    if (shouldShowOnboarding) {
+      setIsEngineOnboardingOpen(true);
+    }
+    showToast(
+      user.provider === 'guest'
+        ? 'Local-first workspace unlocked'
+        : `Welcome back, ${user.name}! Workspace unlocked.`,
+      'success'
+    );
+  }, [applyDefaultPanelsForCurrentDevice, cancelPendingAutoSaveTimers, reloadSecureWorkspaceData, showToast]);
+
+  const initialAuthHandledRef = useRef(false);
+  useEffect(() => {
+    if (initialAuthPayload && !initialAuthHandledRef.current) {
+      initialAuthHandledRef.current = true;
+      void handleUserAuthenticated(initialAuthPayload.user, initialAuthPayload.vaultKey);
+    }
+  }, [initialAuthPayload, handleUserAuthenticated]);
+
   // Public Editorial & Legal Pages: Accessible directly via URL without login or vault unlock
   if (publicRoute) {
     return <PublicPages route={publicRoute} onNavigate={navigatePublic} />;
@@ -9171,47 +9229,7 @@ ${projectEvents
     return (
       <AuthPage
         onNavigatePublic={navigatePublic}
-        onAuthenticated={async (user, vaultKey) => {
-          setCurrentUser(user);
-          setIsLocked(false);
-          applyDefaultPanelsForCurrentDevice();
-          if (vaultKey) {
-            activeVaultKeyRef.current = vaultKey;
-          }
-          const isGuestUser = user.provider === 'guest' || user.isGuest === true || !hasMasterPinConfigured();
-          if (isGuestUser) {
-            cancelPendingAutoSaveTimers();
-            isStorageWriteBlockedRef.current = false;
-            blockStorageWrites(false);
-
-            setSessions([createInitialEmptySession()]);
-            setFiles(getCleanGuestSampleWorkspace());
-            setFileFolders(getCleanGuestSampleFolders());
-            setCurrentFile('Untitled-1.md');
-            setEditorContent('');
-            setOpenTabs(['Untitled-1.md']);
-            setUntitledDocs({ 'Untitled-1.md': '' });
-            setActiveSessionId('session-default');
-            setEditorTab('wysiwyg');
-
-            try {
-              localStorage.setItem('aipodium_guest_init_v2', 'true');
-            } catch {}
-          } else {
-            await reloadSecureWorkspaceData(vaultKey);
-
-          }
-          const shouldShowOnboarding = localStorage.getItem('aipodium_engine_dont_show') !== 'true';
-          if (shouldShowOnboarding) {
-            setIsEngineOnboardingOpen(true);
-          }
-          showToast(
-            user.provider === 'guest'
-              ? 'Local-first workspace unlocked'
-              : `Welcome back, ${user.name}! Workspace unlocked.`,
-            'success'
-          );
-        }}
+        onAuthenticated={handleUserAuthenticated}
       />
     );
   }
@@ -9407,6 +9425,7 @@ ${projectEvents
 
       {/* WebLLM Guide Banner: Suppressed when downloading so ChatPanel exclusively displays the centered download progress indicator */}
       {!webllmProgress.isLoading && (selectedModel === WEB_LLM_MODEL_ID) && !isWebLlmBannerDismissed && !webllmProgress.isReady && (
+        <React.Suspense fallback={null}>
         <WebLlmBanner
           isSupported={webllmProgress.isSupported ?? isWebGPUSupported()}
           isLoading={false}
@@ -9429,6 +9448,7 @@ ${projectEvents
             } catch {}
           }}
         />
+        </React.Suspense>
       )}
 
       {/* MAIN AREA: 3-PANE FIXED GOLDEN RATIO LAYOUT WITH COLLAPSIBLE SIDEBARS */}
@@ -10566,6 +10586,7 @@ ${projectEvents
           {/* Local AI Resource Monitor (VRAM & CPU indicator) - rendered only for webllm or local-pc */}
           {(activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc') && (
             <>
+              <React.Suspense fallback={null}>
               <LocalAiResourceMonitor
                 endpoint={localEndpointAddress}
                 isGenerating={isAiLoading}
@@ -10578,6 +10599,7 @@ ${projectEvents
                   setIsPreferencesModalOpen(true);
                 }}
               />
+              </React.Suspense>
               <span className="text-[var(--text-tertiary)]/50">|</span>
             </>
           )}
@@ -10640,6 +10662,7 @@ ${projectEvents
       </footer>
 
       {/* Centralized App Modal Orchestrator */}
+      <React.Suspense fallback={null}>
       <AppModalOrchestrator
         // Confirmation Dialogs
         pendingAction={pendingAction}
@@ -11016,6 +11039,7 @@ ${projectEvents
         // Toast
         onToast={showToast}
       />
+      </React.Suspense>
 
       {/* File Tree Context Menu (Right Click) */}
       <FileTreeContextMenu

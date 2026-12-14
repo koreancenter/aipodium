@@ -725,7 +725,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       onClick={handleConfirmRecoveryKeyAndEnter}
                       disabled={!confirmedSavedRecoveryKey || isLoading}
                       title={t.openWorkspaceAfterRecovery}
-                      className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 sm:py-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base transition-all cursor-pointer disabled:opacity-40 tracking-tight"
+                      className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 sm:py-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base transition-transform cursor-pointer disabled:opacity-40 tracking-tight"
                     >
                       <span>{t.openWorkspaceAfterRecovery}</span>
                     </button>
@@ -798,7 +798,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       type="submit"
                       disabled={isLoading || lockoutState.isLockedOut}
                       title={t.unlockWorkspace}
-                      className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 sm:py-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base transition-all cursor-pointer disabled:opacity-40 tracking-tight"
+                      className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 sm:py-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-sm sm:text-base transition-transform cursor-pointer disabled:opacity-40 tracking-tight"
                     >
                       <Unlock className="h-4 w-4 shrink-0" />
                       <span>{t.unlockWorkspace}</span>
@@ -876,7 +876,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           type="submit"
                           disabled={isLoading}
                           title={t.verifyRecoveryKeyButton}
-                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer disabled:opacity-40 tracking-tight"
+                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-transform cursor-pointer disabled:opacity-40 tracking-tight"
                         >
                           <Check className="w-4 h-4" />
                           <span>{t.verifyRecoveryKeyButton}</span>
@@ -907,7 +907,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           type="submit"
                           disabled={isLoading}
                           title={t.saveNewPinButton}
-                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer tracking-tight"
+                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2 text-sm transition-transform cursor-pointer tracking-tight"
                         >
                           <Check className="w-4 h-4" />
                           <span>{t.saveNewPinButton}</span>
@@ -1016,7 +1016,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           onClick={handleOpenWorkspaceDirectly}
                           disabled={isLoading || !isAllAgreed}
                           title={t.openWorkspace}
-                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3 sm:py-3.5 lg:py-4 rounded-xl sm:rounded-2xl transition-all text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-sm tracking-tight"
+                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3 sm:py-3.5 lg:py-4 rounded-xl sm:rounded-2xl transition-transform text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-sm tracking-tight"
                         >
                           <span>{t.openWorkspace}</span>
                         </button>
@@ -1121,7 +1121,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           type="submit"
                           disabled={isLoading}
                           title={t.savePinAndGenKey}
-                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-xs sm:text-sm sm:text-base transition-all cursor-pointer disabled:opacity-50 tracking-tight"
+                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 text-xs sm:text-sm sm:text-base transition-transform cursor-pointer disabled:opacity-50 tracking-tight"
                         >
                           <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           <span>{t.savePinAndGenKey}</span>

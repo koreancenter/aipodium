@@ -216,7 +216,7 @@ body {
 }
 
 /* Localized Shell Transition (avoids expensive global wildcard repaints) */
-.season-shell {
+:root[data-theme-transition="true"] .season-shell {
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1017,11 +1017,11 @@ body,
 @keyframes streamTextFadeIn {
   0% {
     opacity: 0.88;
-    filter: blur(0.25px);
+    transform: translateY(2px);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
+    transform: translateY(0);
   }
 }
 

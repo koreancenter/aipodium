@@ -151,6 +151,9 @@ export default defineConfig(() => {
     worker: {
       format: 'es',
     },
+    esbuild: {
+      legalComments: 'none' as const,
+    },
     build: {
       target: 'es2020',
       minify: 'esbuild' as const,

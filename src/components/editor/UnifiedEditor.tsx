@@ -449,6 +449,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     try {
       localStorage.setItem(VIBE_FONT_FAMILY_STORAGE_KEY, vibeFontFamily);
     } catch {}
+    if (vibeFontFamily === 'serif' && typeof document !== 'undefined') {
+      const existing = document.getElementById('vibe-noto-serif-kr-font');
+      if (!existing) {
+        const link = document.createElement('link');
+        link.id = 'vibe-noto-serif-kr-font';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      }
+    }
   }, [vibeFontFamily]);
 
   useEffect(() => {
