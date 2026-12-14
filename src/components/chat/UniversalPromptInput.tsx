@@ -742,6 +742,11 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
             localEndpoint={localEndpointAddress}
             onSelectDefaultLocalTag={onSelectDefaultLocalTag}
             onOpenChange={onModelSelectorOpenChange}
+            onAfterSingleSelect={() => {
+              requestAnimationFrame(() => {
+                chatInputRef.current?.focus();
+              });
+            }}
           />
 
           {/* External Link Modal Popover */}

@@ -14,11 +14,9 @@ import {
   Ghost,
   Globe,
   Loader2,
-  ChevronRight,
   MessageSquare,
   Quote,
   SquarePen,
-  X
 } from 'lucide-react';
 import type {
   ChatMessage,
@@ -330,6 +328,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     }
   }, [messages, isAiLoading, activeSessionId, scrollToChatBottom]);
 
+  useEffect(() => {
+    if (!isProjectDrawerOpen || !onToggleProjectDrawer) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        onToggleProjectDrawer();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isProjectDrawerOpen, onToggleProjectDrawer]);
+
   if (isCollapsed) {
     return (
       <ChatActivityRail
@@ -341,68 +351,41 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   }
 
   return (
-    <div className={`flex-1 flex flex-row min-w-0 bg-transparent relative overflow-hidden h-full ${className}`}>
-      {/* Confined Project Drawer Container / Aside (full height, beside Chat column) */}
-      {(projectDrawer || children) && (
-        <div className="relative shrink-0 h-full z-20 flex">
-          {projectDrawer || children}
-          {/* Bookmark tab protruding from the drawer's right edge: always visible */}
-          {projectDrawer && onToggleProjectDrawer && (
+    <div className={`flex-1 flex flex-col min-w-0 bg-transparent relative overflow-hidden h-full ${className}`}>
+      {/* Static Top Header: 36px (h-9) aligned across all 3 workbench panes */}
+      {header !== undefined ? header : (
+        <div className="h-9 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] season-shell px-3 flex items-center justify-between shrink-0 select-none">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {headerLeft}
+            <span className="text-[13px] font-medium text-[var(--text-main)] truncate">
+              {t.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {headerRight}
             <button
               type="button"
-              id="project-drawer-edge-tab"
-              onClick={onToggleProjectDrawer}
-              className={`absolute left-full top-12 w-4 h-12 flex items-center justify-center rounded-r-md border border-l-0 transition-colors duration-200 cursor-pointer hover:w-5 ${
-                isProjectDrawerOpen
-                  ? 'bg-[var(--bg-editor)] border-white/[0.08] text-[var(--accent-primary)]'
-                  : 'bg-[var(--bg-elevated)] border-white/[0.07] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-white/[0.14]'
-              }`}
-              title={t.toggleProjectDrawer}
-              aria-label={t.toggleProjectDrawer}
-              aria-pressed={!!isProjectDrawerOpen}
+              id="chat-new-session-btn"
+              onClick={() => onNewChat?.()}
+              className="p-1 rounded-md hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+              title={t.newChat}
+              aria-label={t.newChat}
             >
-              <ChevronRight className={`w-3 h-3 transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isProjectDrawerOpen ? 'rotate-180' : 'rotate-0'}`} />
+              <SquarePen className="w-3.5 h-3.5" />
             </button>
-          )}
+          </div>
         </div>
       )}
 
-      {/* Chat Column: 36px Header + Scrollable Messages + Scoped UniversalPromptInput */}
-      <div className="flex-1 min-w-0 h-full flex flex-col relative overflow-hidden">
-        {/* Top Header: 36px (h-9) aligned across all 3 workbench panes */}
-        {header !== undefined ? header : (
-          <div className="h-9 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] season-shell px-3 flex items-center justify-between shrink-0 select-none">
-            <div className="flex items-center gap-1.5 min-w-0">
-              {headerLeft}
-              <span className="text-[13px] font-medium text-[var(--text-main)] truncate">
-                {t.title}
-              </span>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {headerRight}
-              <button
-                type="button"
-                id="chat-new-session-btn"
-                onClick={() => onNewChat?.()}
-                className="p-1 rounded-md hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
-                title={t.newChat}
-                aria-label={t.newChat}
-              >
-                <SquarePen className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Middle Message Viewport */}
-        <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">
-          {/* Scrollable Message List View */}
-          <div
-            id="chat-messages"
-            ref={chatContainerRef}
-            onScroll={handleChatScroll}
-            className="flex-1 min-w-0 h-full overflow-y-auto px-4 py-3 flex flex-col select-text custom-scrollbar"
-          >
+      {/* Upper Conversation Viewport: Full-width messages + Confined Overlay Project Drawer */}
+      <div className="flex-1 min-h-0 relative overflow-hidden">
+        {/* Scrollable Message List View */}
+        <div
+          id="chat-messages"
+          ref={chatContainerRef}
+          onScroll={handleChatScroll}
+          className="w-full h-full overflow-y-auto px-4 py-3 flex flex-col select-text custom-scrollbar"
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSessionId}
@@ -629,17 +612,45 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               setIsScrolledUp(false);
               scrollToChatBottom(true);
             }}
-            className="absolute bottom-4 right-6 z-20 flex items-center gap-1.5 px-3 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
+            className="absolute bottom-4 right-6 z-[5] flex items-center gap-1.5 px-3 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
           >
             <ArrowDown className="w-3 h-3 text-[var(--accent-primary)] group-hover:translate-y-0.5 transition-transform" />
             <span>{t.scrollDown}</span>
           </button>
         )}
+
+        {/* Clickable Backdrop Scrim inside Upper Conversation Viewport */}
+        {(projectDrawer || children) && (
+          <div
+            id="project-drawer-backdrop"
+            aria-hidden="true"
+            onClick={() => onToggleProjectDrawer?.()}
+            className={`absolute inset-0 z-10 bg-black/25 transition-opacity duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isProjectDrawerOpen
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 pointer-events-none'
+            }`}
+          />
+        )}
+
+        {/* Confined Project Drawer Overlay Layer (Strictly above UniversalPromptInput) */}
+        {(projectDrawer || children) && (
+          <div
+            id="project-drawer-overlay"
+            className={`absolute inset-y-0 left-0 z-20 flex h-full transform transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isProjectDrawerOpen
+                ? 'translate-x-0 pointer-events-auto'
+                : '-translate-x-full pointer-events-none'
+            }`}
+          >
+            {projectDrawer || children}
+          </div>
+        )}
       </div>
 
-        {/* Persistently Mounted Bottom UniversalPromptInput scoped inside ChatPanel's column */}
-        <UniversalPromptInput
-          className="relative z-30 w-full shrink-0 border-t border-white/[0.07]"
+      {/* Persistently Mounted Full-Width Bottom Omnibar (UniversalPromptInput) */}
+      <UniversalPromptInput
+        className="w-full shrink-0 relative z-30 border-t border-white/[0.07]"
           chatInput={chatInput}
           onChatInputChange={onChatInputChange}
           chatAttachments={chatAttachments}
@@ -682,11 +693,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           onSetGhostTemplateText={onSetGhostTemplateText}
           onSetGhostUserInput={onSetGhostUserInput}
           onSetGhostShowFullAnswer={onSetGhostShowFullAnswer}
-          onToast={onToast}
-          onFocus={onInputFocus}
-          chatInputRef={chatInputRef}
-        />
-      </div>
+        onToast={onToast}
+        onFocus={onInputFocus}
+        chatInputRef={chatInputRef}
+      />
     </div>
   );
 };

@@ -9492,30 +9492,33 @@ ${projectEvents
               <ChatPanel
               onNewChat={() => handleCreateNewSession()}
               headerLeft={
-                !isProjectListOpen ? (
-                  <>
-                    <button
-                      type="button"
-                      id="left-drawer-collapse-btn"
-                      onClick={() => toggleLeftPanel(false)}
-                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                      title="대화창 접기"
-                      aria-label="대화창 접기"
-                    >
-                      <PanelLeftClose className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      id="project-drawer-header-toggle-btn"
-                      onClick={() => setIsProjectListOpen((prev) => !prev)}
-                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                      title="프로젝트 목록 열기"
-                      aria-label="프로젝트 목록 열기"
-                    >
-                      <Folder className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                ) : null
+                <>
+                  <button
+                    type="button"
+                    id="left-drawer-collapse-btn"
+                    onClick={() => toggleLeftPanel(false)}
+                    className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                    title="대화창 접기"
+                    aria-label="대화창 접기"
+                  >
+                    <PanelLeftClose className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    id="project-drawer-header-toggle-btn"
+                    onClick={() => setIsProjectListOpen((prev) => !prev)}
+                    className={`p-1 rounded-md hover:bg-white/[0.05] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer ${
+                      isProjectListOpen
+                        ? 'bg-white/[0.06] text-[var(--accent-primary)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                    title={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
+                    aria-label={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
+                    aria-pressed={isProjectListOpen}
+                  >
+                    <Folder className="w-3.5 h-3.5" />
+                  </button>
+                </>
               }
               headerRight={
                 hasUnreadAiChanges && recentAiChanges ? (
@@ -9537,43 +9540,17 @@ ${projectEvents
                 <aside
                   id="project-list-panel"
                   aria-label="프로젝트 목록"
-                  className={`bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col shrink-0 overflow-hidden transition-[width,opacity] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-10 h-full [&>*]:min-w-52 sm:[&>*]:min-w-60 ${
-                    isProjectListOpen
-                      ? 'w-52 sm:w-60 opacity-100'
-                      : 'w-0 opacity-0 pointer-events-none border-r-0'
-                  }`}
-                  style={{
-                    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
+                  className="w-60 max-w-[85vw] h-full bg-[var(--bg-surface)] season-shell border-r border-white/[0.1] shadow-[12px_0_32px_-8px_rgba(0,0,0,0.65)] flex flex-col shrink-0 overflow-hidden transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  {/* Project Drawer 36px (h-9) Header aligned with Chat Panel, Editor Tabs & Workspace Explorer */}
-                  <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-2 h-9 flex items-center justify-between gap-1 shrink-0 select-none">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <button
-                        type="button"
-                        id="left-drawer-collapse-btn"
-                        onClick={() => toggleLeftPanel(false)}
-                        className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                        title="대화창 접기"
-                        aria-label="대화창 접기"
-                      >
-                        <PanelLeftClose className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        id="project-drawer-header-toggle-btn"
-                        onClick={() => setIsProjectListOpen((prev) => !prev)}
-                        className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--accent-primary)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                        title="프로젝트 목록 닫기"
-                        aria-label="프로젝트 목록 닫기"
-                      >
-                        <Folder className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="text-[13px] font-medium text-[var(--text-main)] truncate">프로젝트 목록</span>
-                    </div>
+                  {/* Project Drawer Header: Title & New Chat Button */}
+                  <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-3 h-9 flex items-center justify-between gap-2 shrink-0 select-none">
+                    <span className="text-[13px] font-medium text-[var(--text-main)] truncate">프로젝트 목록</span>
                     <button
                       type="button"
-                      onClick={() => handleCreateNewSession()}
+                      onClick={() => {
+                        handleCreateNewSession();
+                        setIsProjectListOpen(false);
+                      }}
                       className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer shrink-0"
                       title="새 프로젝트 생성"
                       aria-label="새 프로젝트 생성"
@@ -9666,7 +9643,10 @@ ${projectEvents
                             onDragLeave={(e) => handleFolderDragLeave(e, session.id)}
                             onDrop={(e) => handleFolderDrop(e, session.id)}
                             onDragEnd={handleDragEnd}
-                            onClick={() => handleSelectSession(session.id)}
+                            onClick={() => {
+                              handleSelectSession(session.id);
+                              setIsProjectListOpen(false);
+                            }}
                             className={`group relative flex flex-col px-2.5 py-1.5 rounded-md transition cursor-pointer ${
                               isDraggingThis
                                 ? 'opacity-40 border border-dashed border-[var(--accent-primary)] bg-white/[0.04]'

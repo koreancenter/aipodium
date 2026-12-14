@@ -55,17 +55,17 @@ test('3. UniversalPromptInput handles drag, drop, and mention autocomplete inter
   assert.equal(mentionItems[1].type, 'file');
 });
 
-test('4. ChatPanel scopes UniversalPromptInput inside chat column alongside project drawer with h-9 header', () => {
+test('4. ChatPanel decouples project drawer into overlay above full-width UniversalPromptInput with static h-9 header', () => {
   const chatFile = fs.readFileSync(path.resolve(process.cwd(), 'src/components/chat/ChatPanel.tsx'), 'utf-8');
 
   // Verify projectDrawer prop exists
   assert.ok(chatFile.includes('projectDrawer?:'), 'ChatPanelProps should include projectDrawer');
 
-  // Verify ChatPanel uses a row layout placing projectDrawer beside the chat column
+  // Verify ChatPanel uses a strict vertical column layout
   assert.match(
     chatFile,
-    /flex-1\s+flex\s+flex-row\s+min-w-0/,
-    'ChatPanel should place project drawer alongside the chat column'
+    /flex-1\s+flex\s+flex-col\s+min-w-0/,
+    'ChatPanel should use a vertical column layout with static header, upper viewport, and bottom omnibar'
   );
 
   // Verify 36px (h-9) header bar in ChatPanel
@@ -75,21 +75,54 @@ test('4. ChatPanel scopes UniversalPromptInput inside chat column alongside proj
     'ChatPanel should render a 36px (h-9) top header bar aligned with other workbench panes'
   );
 
-  // Verify UniversalPromptInput is mounted within the chat column with border-t
+  // Verify upper conversation viewport confines #chat-messages, scrim, and overlay project drawer
   assert.match(
     chatFile,
-    /<UniversalPromptInput[^>]*className="[^"]*w-full\s+shrink-0\s+border-t\s+border-white\/\[0\.07\]/,
-    'UniversalPromptInput should be persistently mounted inside the chat column with top border'
+    /flex-1\s+min-h-0\s+relative\s+overflow-hidden/,
+    'ChatPanel should wrap messages and overlay drawer in an upper conversation viewport'
+  );
+  assert.match(
+    chatFile,
+    /absolute\s+inset-0\s+z-10\s+bg-black\/25\s+transition-opacity/,
+    'ChatPanel should render a clickable backdrop scrim inside the upper viewport'
+  );
+  assert.match(
+    chatFile,
+    /absolute\s+inset-y-0\s+left-0\s+z-20[\s\S]*?translate-x-0[\s\S]*?-translate-x-full\s+pointer-events-none/,
+    'ChatPanel should animate the overlay project drawer via GPU transform'
+  );
+
+  // Verify UniversalPromptInput is mounted as full-width z-30 footer with border-t
+  assert.match(
+    chatFile,
+    /<UniversalPromptInput[^>]*className="[^"]*w-full\s+shrink-0\s+relative\s+z-30\s+border-t\s+border-white\/\[0\.07\]/,
+    'UniversalPromptInput should be persistently mounted as a full-width z-30 footer with top border'
   );
 });
 
-test('5. App.tsx mounts project drawer as aside slot inside ChatPanel', () => {
+test('5. App.tsx mounts project drawer as aside slot inside ChatPanel and InlineModelSelector auto-closes on single select', () => {
   const appFile = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf-8');
+  const selectorFile = fs.readFileSync(path.resolve(process.cwd(), 'src/components/InlineModelSelector.tsx'), 'utf-8');
+  const omnibarFile = fs.readFileSync(path.resolve(process.cwd(), 'src/components/chat/UniversalPromptInput.tsx'), 'utf-8');
 
   // Verify aside project-list-panel is passed as projectDrawer
   assert.match(
     appFile,
     /<ChatPanel[\s\S]*?projectDrawer=\{\s*<aside\s+id="project-list-panel"/,
     'App.tsx should pass project drawer aside into ChatPanel projectDrawer slot'
+  );
+
+  // Verify InlineModelSelector auto-closes in single mode and triggers onAfterSingleSelect
+  assert.match(
+    selectorFile,
+    /if\s*\(mode\s*===\s*'single'\)\s*\{[\s\S]*?setPopoverOpen\(false\);[\s\S]*?onAfterSingleSelect\?\.\(\);/,
+    'InlineModelSelector must auto-close and notify onAfterSingleSelect in single mode'
+  );
+
+  // Verify UniversalPromptInput restores focus to chatInputRef on single select
+  assert.match(
+    omnibarFile,
+    /onAfterSingleSelect=\{\(\)\s*=>\s*\{[\s\S]*?chatInputRef\.current\?\.focus\(\);/,
+    'UniversalPromptInput must restore focus to chatInputRef after single model selection'
   );
 });

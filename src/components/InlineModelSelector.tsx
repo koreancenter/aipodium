@@ -49,6 +49,7 @@ export interface InlineModelSelectorProps {
   onSelectDefaultLocalTag?: (tag: string) => void;
   apiKeys?: Record<string, string>;
   onOpenChange?: (isOpen: boolean) => void;
+  onAfterSingleSelect?: () => void;
 }
 
 export type ModelPickerPopoverProps = InlineModelSelectorProps;
@@ -130,6 +131,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   localEndpoint = 'http://localhost:11434',
   apiKeys: propsApiKeys,
   onOpenChange,
+  onAfterSingleSelect,
 }) => {
   const { t: { settings: { modelPicker: t } } } = useTranslation();
   const auth = useAuth();
@@ -253,10 +255,6 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         buttonEl.closest<HTMLElement>('.relative.shrink-0') ||
         (document.getElementById('chat-resizer-handle')?.previousElementSibling as HTMLElement | null);
 
-      const projectDrawerEl = document.getElementById('project-list-panel');
-      const drawerRect = projectDrawerEl?.getBoundingClientRect();
-      const drawerRight = drawerRect && drawerRect.width > 0 ? drawerRect.right : 0;
-
       const containerRect = containerEl?.getBoundingClientRect();
       const margin = 16;
 
@@ -264,7 +262,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         const buttonLeftInContainer = buttonRect.left - containerRect.left;
         const maxRightInContainer = containerRect.width - margin;
         const popoverRightInContainer = buttonLeftInContainer + popoverWidth;
-        const safeLeftEdge = Math.max(containerRect.left, drawerRight) + margin;
+        const safeLeftEdge = containerRect.left + margin;
         const minDelta = safeLeftEdge - buttonRect.left;
 
         if (popoverRightInContainer > maxRightInContainer) {
@@ -276,8 +274,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
       } else {
         const rightEdge = buttonRect.left + popoverWidth;
         const maxRight = window.innerWidth - margin;
-        const safeLeftEdge = drawerRight > 0 ? drawerRight + margin : margin;
-        const minDelta = safeLeftEdge - buttonRect.left;
+        const minDelta = margin - buttonRect.left;
         if (rightEdge > maxRight) {
           setPopoverShift(Math.max(maxRight - rightEdge, minDelta));
         } else {
@@ -292,19 +289,13 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
     const containerEl =
       document.getElementById('chat-panel-container') ||
       buttonRef.current?.closest<HTMLElement>('section');
-    const projectDrawerEl = document.getElementById('project-list-panel');
 
     let ro: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined' && (containerEl || projectDrawerEl)) {
+    if (typeof ResizeObserver !== 'undefined' && containerEl) {
       ro = new ResizeObserver(() => {
         alignPopover();
       });
-      if (containerEl) {
-        ro.observe(containerEl);
-      }
-      if (projectDrawerEl && projectDrawerEl !== containerEl) {
-        ro.observe(projectDrawerEl);
-      }
+      ro.observe(containerEl);
     }
 
     return () => {
@@ -512,10 +503,12 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         auth.setDefaultModel(m.id);
       }
       onSelectMultiModels([m.id]);
+      setPopoverOpen(false);
+      onAfterSingleSelect?.();
     } else {
       handleModelToggle(m.id);
     }
-  }, [mode, onSelectModel, auth, onSelectMultiModels, handleModelToggle]);
+  }, [mode, onSelectModel, auth, onSelectMultiModels, setPopoverOpen, onAfterSingleSelect, handleModelToggle]);
 
   // Flat ordered list of visible interactive rows for keyboard navigation
   const navigableEntries = useMemo<NavigableModelEntry[]>(() => {
@@ -843,7 +836,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
             style={{ left: `${popoverShift}px` }}
             onWheel={(e) => e.stopPropagation()}
             onKeyDown={handlePaletteKeyDown}
-            className="absolute bottom-full mb-2 z-[var(--z-dropdown)] w-[340px] max-w-[calc(100vw-32px)] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
+            className="absolute bottom-full mb-2 z-50 w-[340px] max-w-[calc(100vw-32px)] h-auto max-h-[360px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.09] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden text-xs font-normal before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
           >
             {/* 1. Borderless Command Search Row */}
             <div className="shrink-0 px-3.5 py-2.5 border-b border-white/[0.06] flex items-center gap-2.5">
