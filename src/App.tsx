@@ -10589,10 +10589,9 @@ ${projectEvents
               setPreferencesInitialTab('ai-engine');
               setIsPreferencesModalOpen(true);
             }}
-            className="text-[var(--text-secondary)] flex items-center gap-1.5 hover:text-[var(--text-main)] transition cursor-pointer focus:outline-none"
+            className="text-[var(--text-secondary)] flex items-center hover:text-[var(--text-main)] transition cursor-pointer focus:outline-none"
             title="클릭하여 AI 엔진 및 엔드포인트 설정 열기"
           >
-            <Cpu className={`w-3 h-3 shrink-0 ${aiEngineStatus.iconClass}`} aria-hidden="true" />
             <span className="truncate max-w-[160px]">{selectedModel}</span>
           </button>
 
@@ -10606,7 +10605,7 @@ ${projectEvents
                   setPreferencesInitialTab('ai-engine');
                   setIsPreferencesModalOpen(true);
                 }}
-                className="text-amber-400 hover:text-amber-300 transition cursor-pointer focus:outline-none"
+                className="text-[var(--accent-primary)] hover:opacity-80 transition cursor-pointer focus:outline-none"
                 title="클릭하여 API 키 설정 열기"
               >
                 {aiEngineStatus.label}
