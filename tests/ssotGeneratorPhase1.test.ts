@@ -93,7 +93,7 @@ test('4. SSOT Generator: returns warning error message when BOTH sourceContent a
   });
 
   assert.equal(result.isValid, false);
-  assert.equal(result.errorMessage, '⚠️ 분석할 에디터 내용이나 대화 내역이 없습니다.');
+  assert.equal(result.errorMessage, '분석할 에디터 내용이나 대화 내역이 없습니다.');
 });
 
 test('5. SSOT Generator: prioritizes selectedFiles when selected files exist in files', () => {

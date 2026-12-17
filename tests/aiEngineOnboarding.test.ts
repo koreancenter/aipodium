@@ -154,8 +154,8 @@ test('AiEngineOnboardingModal UI conforms to luxury minimalism principles', asyn
     'utf-8'
   );
 
-  // 1. Container specifies calm matte obsidian glass surface synced to Four Seasons variables
-  assert.match(modalContent, /max-w-\[420px\] w-full bg-\[var\(--bg-elevated\)\]\/95 backdrop-blur-xl border border-white\/\[0\.08\] rounded-2xl p-6 shadow-\[0_24px_48px_-12px_rgba\(0,0,0,0\.85\)\]/);
+  // 1. The shared modal shell supplies the matte themed surface.
+  assert.match(modalContent, /<BaseModal titleId="ai-engine-onboarding-title".*max-w-\[420px\] w-full/);
 
   // 2. Subtitle under header is removed
   assert.equal(modalContent.includes('작업 환경에 맞는 AI 모델 엔진을 선택합니다'), false);

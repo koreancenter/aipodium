@@ -29,6 +29,7 @@ import { convertDocumentToMarkdown } from '../services/documentConverterService'
 import type { GithubConfig } from './GithubIntegrationModal';
 import { useLanguage } from '../context/LanguageContext';
 import { getConnectionTranslations } from '../locales/connectionLocale';
+import { BaseModal } from './ui/BaseModal';
 
 export interface RecentWorkspaceItem {
   id: string;
@@ -534,7 +535,7 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <BaseModal titleId="workspace-connection-title" onClose={onClose} className="max-w-md w-full p-5 space-y-4 font-sans">
       {/* Hidden Folder Input Fallback */}
       <input
         type="file"
@@ -555,20 +556,18 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
         className="hidden"
       />
 
-      {/* Main Dialog: Clean, Minimal, Unboxed */}
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-md w-full p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 font-sans">
-        
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
           <div className="flex items-center gap-2">
             <FolderOpen className="w-4 h-4 text-[var(--accent-primary)]" />
-            <h2 className="text-sm font-semibold text-[var(--text-main)]">{t.title}</h2>
+            <h2 id="workspace-connection-title" className="text-sm font-semibold text-[var(--text-main)]">{t.title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
             title={t.close}
+            aria-label={t.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -730,8 +729,6 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
             </div>
           )}
         </div>
-
-      </div>
-    </div>
+    </BaseModal>
   );
 };

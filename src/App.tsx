@@ -3,9 +3,8 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import type { UnifiedEditorRef } from './components/editor/UnifiedEditor';
 import type { PdfViewerHandle, PdfViewerState } from './components/PdfViewer';
 import { SAMPLE_PDF_DATA_URL } from './data/samplePdfData';
-import { motion, AnimatePresence } from 'motion/react';
 import { googleDriveService, GoogleUserProfile, DriveFolderInfo } from './services/googleDriveService';
-import type { PreferencesTab, UserPreferences, AiInferenceParameters, PromptTemplate, SeasonThemeId } from './types/preferences';
+import type { UserPreferences, AiInferenceParameters, PromptTemplate, SeasonThemeId } from './types/preferences';
 import { DEFAULT_PREFERENCES, DEFAULT_AI_PARAMETERS } from './types/preferences';
 import { applyThemeToDocument } from './utils/themeManager';
 import { DEFAULT_SYSTEM_PROMPTS } from './data/defaultPrompts';
@@ -13,7 +12,6 @@ import type { GithubConfig } from './components/GithubIntegrationModal';
 import { GithubSyncStatusIndicator, GitHubSyncStatus } from './components/GithubSyncStatusIndicator';
 import type { SSOTGeneratorConfig } from './components/SSOTGeneratorModal';
 import type { DocumentConversionResult } from './services/documentConverterService';
-import { AppModalOrchestrator } from './components/modals/AppModalOrchestrator';
 import {
   ActiveWorkspace,
   saveFileToLocalDirectory,
@@ -61,21 +59,19 @@ import {
   migrateFromLocalStorageIfAvailable
 } from './services/indexedDbService';
 import { AuthPage } from './components/AuthPage';
+import {
+  PublicPages,
+  PublicRoute,
+  normalizePublicRoute,
+} from './components/public/PublicPages';
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
-import { TableGridPicker } from './components/editor/TableGridPicker';
-import { MarkdownHelpPopover } from './components/MarkdownHelpPopover';
 import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
 import { generateEmptyTable } from './utils/markdownTableHelper';
-import { FreeformDrawingOverlay } from './components/editor/FreeformDrawingOverlay';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
-import { LinkAttachmentInput } from './components/LinkAttachmentInput';
-import { AiMessageBubble } from './components/AiMessageBubble';
 import { evaluateDocumentLocally } from './utils/criticsEngine';
-import { LocalAiResourceMonitor } from './components/LocalAiResourceMonitor';
 import { getOnboardingResponse } from './utils/onboardingBot';
-import { WebLlmBanner } from './components/WebLlmBanner';
 import { TopMenuBar } from './components/TopMenuBar';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -121,6 +117,8 @@ import type {
 } from './types';
 import { DEFAULT_AI_ROLE_MODELS } from './types';
 import { useToast } from './hooks/useToast';
+import { useAppModals } from './hooks/useAppModals';
+import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
 import { Toast } from './components/Toast';
 import { useProjectEvents } from './hooks/useProjectEvents';
 import { useAutoLock } from './hooks/useAutoLock';
@@ -168,7 +166,6 @@ import {
   ChevronUp,
   Plus,
   RotateCw,
-  Sparkles,
   Check,
   FileCode,
   Info,
@@ -230,7 +227,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
-  MessageSquare
+  MessageSquare,
+  Bot,
 } from 'lucide-react';
 
 
@@ -248,6 +246,15 @@ const UnifiedEditor = React.lazy(() =>
 );
 const SSOTDriftAuditor = React.lazy(() =>
   import('./components/SSOTDriftAuditor').then(({ SSOTDriftAuditor: component }) => ({ default: component }))
+);
+const AppModalOrchestrator = React.lazy(() =>
+  import('./components/modals/AppModalOrchestrator').then(({ AppModalOrchestrator: component }) => ({ default: component }))
+);
+const WebLlmBanner = React.lazy(() =>
+  import('./components/WebLlmBanner').then(({ WebLlmBanner: component }) => ({ default: component }))
+);
+const LocalAiResourceMonitor = React.lazy(() =>
+  import('./components/LocalAiResourceMonitor').then(({ LocalAiResourceMonitor: component }) => ({ default: component }))
 );
 
 type MarkdownRenderer = typeof import('./utils/markdownParser').renderMarkdownToHtml;
@@ -276,9 +283,53 @@ const storage = {
   }
 };
 
-export default function App() {
+export interface AppProps {
+  initialAuthPayload?: {
+    user: AuthUser;
+    vaultKey?: string;
+  } | null;
+}
+
+export default function App({ initialAuthPayload }: AppProps = {}) {
+  // Lightweight History API routing for public SEO pages (/features, /guide, /privacy, /terms)
+  const [publicRoute, setPublicRoute] = useState<PublicRoute | null>(() =>
+    typeof window !== 'undefined' ? normalizePublicRoute(window.location.pathname) : null
+  );
+
+  const navigatePublic = useCallback((path: string) => {
+    const targetPath = path.startsWith('/') ? path : `/${path}`;
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setPublicRoute(normalizePublicRoute(targetPath));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setPublicRoute(normalizePublicRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   // Toast Notification State & Helper (initialized early for all dependent callbacks)
   const { toast, showToast, closeToast } = useToast();
+  const {
+    isAiRoleModalOpen, setIsAiRoleModalOpen,
+    isPreferencesModalOpen, setIsPreferencesModalOpen, preferencesInitialTab, setPreferencesInitialTab,
+    isPromptLibraryModalOpen, setIsPromptLibraryModalOpen,
+    isShortcutsModalOpen, setIsShortcutsModalOpen, isAboutModalOpen, setIsAboutModalOpen,
+    isNewFileModalOpen, setIsNewFileModalOpen, newFileNameInput, setNewFileNameInput,
+    newFileFolderTarget, setNewFileFolderTarget,
+    isWorkspaceModalOpen, setIsWorkspaceModalOpen, isDocConverterModalOpen, setIsDocConverterModalOpen,
+    isGdrivePickerOpen, setIsGdrivePickerOpen, gdrivePickerTab, setGdrivePickerTab,
+    isGoogleAccountModalOpen, setIsGoogleAccountModalOpen, isGithubModalOpen, setIsGithubModalOpen,
+    isSSOTGeneratorModalOpen, setIsSSOTGeneratorModalOpen, ssotGeneratorInitialFolder, setSsotGeneratorInitialFolder,
+    isCouncilModalOpen, setIsCouncilModalOpen, diffModalData, setDiffModalData,
+    isSaveUntitledModalOpen, setIsSaveUntitledModalOpen, isTrashOpen, setIsTrashOpen,
+    handleOpenGithubModal, handleOpenGoogleAccount, handleOpenGoogleDrive, handleOpenSSOTGeneratorModal,
+  } = useAppModals();
 
   // Helper to persist preferences without exposing plaintext API keys in persistent localStorage
   const saveSafePreferences = (prefs: UserPreferences) => {
@@ -338,7 +389,9 @@ export default function App() {
     };
   }, [languagePreference]);
 
-  const [isLocked, setIsLocked] = useState<boolean>(() => preferences.security?.lockOnStartup !== false);
+  const [isLocked, setIsLocked] = useState<boolean>(() =>
+    initialAuthPayload ? false : preferences.security?.lockOnStartup !== false
+  );
 
   // First-Login AI Engine Onboarding Modal State
   const [isEngineOnboardingOpen, setIsEngineOnboardingOpen] = useState<boolean>(() => {
@@ -554,7 +607,6 @@ export default function App() {
     } catch {}
   }, [localEndpointAddress, preferences.security?.isEncryptionEnabled]);
 
-  const [isAiRoleModalOpen, setIsAiRoleModalOpen] = useState<boolean>(false);
   const [roleModels, setRoleModels] = useState<AiRoleModels>(() => {
     try {
       const saved = localStorage.getItem('aipodium_ai_role_models');
@@ -820,9 +872,6 @@ export default function App() {
       }));
   }, [availableChatModels, webllmProgress.isReady]);
 
-  const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState<boolean>(false);
-  const [preferencesInitialTab, setPreferencesInitialTab] = useState<PreferencesTab>('ai');
-  const [isPromptLibraryModalOpen, setIsPromptLibraryModalOpen] = useState<boolean>(false);
 
   // Chat Sessions State (Projects)
   const [sessions, setSessions] = useState<ChatSession[]>([
@@ -894,8 +943,6 @@ export default function App() {
 
   // Top Dropdown Menu Bar state & refs
   const openFileInputRef = useRef<HTMLInputElement>(null);
-  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
-  const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
 
   // Project Events & Milestone Management Hook
   const {
@@ -924,9 +971,6 @@ export default function App() {
   } = useProjectEvents(showToast);
 
   // Create New File Modal State
-  const [isNewFileModalOpen, setIsNewFileModalOpen] = useState<boolean>(false);
-  const [newFileNameInput, setNewFileNameInput] = useState<string>('');
-  const [newFileFolderTarget, setNewFileFolderTarget] = useState<string>('');
   const newFileInputRef = useRef<HTMLInputElement>(null);
 
   // File Tree Right-Click Context Menu State
@@ -987,12 +1031,10 @@ export default function App() {
       lastSynced: '방금',
     };
   });
-  const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState<boolean>(false);
   const [isResyncingWorkspace, setIsResyncingWorkspace] = useState<boolean>(false);
 
   // Document Converter State for PDF / Office Files (.pdf, .docx, .xlsx, .pptx)
   const [docConversionResult, setDocConversionResult] = useState<DocumentConversionResult | null>(null);
-  const [isDocConverterModalOpen, setIsDocConverterModalOpen] = useState<boolean>(false);
   const [isConvertingDoc, setIsConvertingDoc] = useState<boolean>(false);
   const docFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1055,35 +1097,6 @@ export default function App() {
     }
   });
   const [gdriveSsotFolder, setGdriveSsotFolder] = useState<DriveFolderInfo | null>(() => googleDriveService.getSavedSsotFolder());
-  const [isGdrivePickerOpen, setIsGdrivePickerOpen] = useState<boolean>(false);
-  const [gdrivePickerTab, setGdrivePickerTab] = useState<'open' | 'save' | 'folders'>('open');
-  const [isGoogleAccountModalOpen, setIsGoogleAccountModalOpen] = useState<boolean>(false);
-  const [isGithubModalOpen, setIsGithubModalOpen] = useState<boolean>(false);
-
-  // GitHub & Google Drive: Independent on-demand integration, runs directly via user PAT / OAuth
-  const handleOpenGithubModal = useCallback(() => {
-    setIsGithubModalOpen(true);
-  }, []);
-
-  // Google Drive & Account: Independent on-demand integration, runs regardless of guest mode
-  const handleOpenGoogleAccount = useCallback(() => {
-    setIsGoogleAccountModalOpen(true);
-  }, []);
-
-  const handleOpenGoogleDrive = useCallback((tab: 'open' | 'save' | 'folders' = 'open') => {
-    setGdrivePickerTab(tab);
-    setIsGdrivePickerOpen(true);
-  }, []);
-  
-  // SSOT Generator Modal State
-  const [isSSOTGeneratorModalOpen, setIsSSOTGeneratorModalOpen] = useState(false);
-  const [ssotGeneratorInitialFolder, setSsotGeneratorInitialFolder] = useState<string>('');
-
-  const handleOpenSSOTGeneratorModal = (folder = '') => {
-    setSsotGeneratorInitialFolder(folder);
-    setIsSSOTGeneratorModalOpen(true);
-  };
-
   const [githubConfig, setGithubConfig] = useState<GithubConfig | null>(() => {
     try {
       const sessionSaved = sessionStorage.getItem('aipodium_github_config');
@@ -1495,19 +1508,19 @@ export default function App() {
   const [isAiCleaning, setIsAiCleaning] = useState<boolean>(false);
   const [isDrawingOverlayOpen, setIsDrawingOverlayOpen] = useState<boolean>(false);
 
-  // Editor Font Size State (12px ~ 22px, Default 12px - matches chat window)
+  // Editor Font Size State (12px ~ 22px, Default 13px - matches chat window)
   const [editorFontSize, setEditorFontSize] = useState<number>(() => {
     try {
       const saved = localStorage.getItem('editor_font_size');
       if (saved) {
         const parsed = parseInt(saved, 10);
-        if (parsed === 15) return 12;
+        if (parsed === 15) return 13;
         if (!isNaN(parsed) && parsed >= 12 && parsed <= 22) {
           return parsed;
         }
       }
     } catch {}
-    return 12;
+    return 13;
   });
   const editorContainerRef = useRef<HTMLDivElement>(null);
 
@@ -1522,16 +1535,7 @@ export default function App() {
   const ssotAuditSummary = useMemo(() => analyzeSSOTDriftLocally(editorContent), [editorContent]);
 
   // Council of Critics Multi-Perspective Document Review Modal State
-  const [isCouncilModalOpen, setIsCouncilModalOpen] = useState<boolean>(false);
   const councilSummary = useMemo(() => evaluateDocumentLocally(editorContent), [editorContent]);
-
-  // Interactive Ghost Diff Modal State
-  const [diffModalData, setDiffModalData] = useState<{
-    isOpen: boolean;
-    proposedContent: string;
-    title?: string;
-    sourceLabel?: string;
-  } | null>(null);
 
   // Jump to specific line in OptimizedEditor
   const handleJumpToLine = useCallback((lineNumber: number) => {
@@ -1554,7 +1558,6 @@ export default function App() {
   const [untitledDocs, setUntitledDocs] = useState<Record<string, string>>({ 'Untitled-1.md': '' });
 
   const untitledCounterRef = useRef<number>(2);
-  const [isSaveUntitledModalOpen, setIsSaveUntitledModalOpen] = useState<boolean>(false);
 
   // File Explorer State
   const [files, setFiles] = useState<Record<string, string>>(() => getCleanGuestSampleWorkspace());
@@ -1577,7 +1580,6 @@ export default function App() {
   const [deleteConfirmFile, setDeleteConfirmFile] = useState<string | null>(null);
   const [deleteConfirmFolder, setDeleteConfirmFolder] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
-  const [isTrashOpen, setIsTrashOpen] = useState<boolean>(false);
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
   const [focusedTreeItemId, setFocusedTreeItemId] = useState<string | null>(null);
   const [editingTreeTarget, setEditingTreeTarget] = useState<RenameTarget | null>(null);
@@ -1799,7 +1801,7 @@ export default function App() {
     const cursorPos = textarea ? textarea.selectionStart : chatInput.length;
     const start = mentionStartIndex !== -1 ? mentionStartIndex : cursorPos;
 
-    const tag = item.type === 'folder' ? `@[📁 ${item.name}] ` : `@[📄 ${item.name}] `;
+    const tag = item.type === 'folder' ? `@[folder ${item.name}] ` : `@[file ${item.name}] `;
     const beforeAt = chatInput.slice(0, start);
     const afterCursor = chatInput.slice(cursorPos);
     const newText = beforeAt + tag + afterCursor;
@@ -3263,10 +3265,10 @@ export default function App() {
       if (loadedFiles && Object.keys(loadedFiles).length > 0) {
         delete loadedFiles['rest_graphql_comparison.md'];
         delete loadedFiles['redis_caching_guide.md'];
-        if (loadedFiles['welcome.md'] && (loadedFiles['welcome.md'].includes('🚀') || loadedFiles['welcome.md'].startsWith('# '))) {
+        if (loadedFiles['welcome.md'] && (loadedFiles['welcome.md'].includes('\u{1F680}') || loadedFiles['welcome.md'].startsWith('# '))) {
           loadedFiles['welcome.md'] = GUEST_SAMPLE_FILES['welcome.md'];
         }
-        if (loadedFiles['ai_guide.md'] && (loadedFiles['ai_guide.md'].includes('🤖') || loadedFiles['ai_guide.md'].startsWith('# '))) {
+        if (loadedFiles['ai_guide.md'] && (loadedFiles['ai_guide.md'].includes('\u{1F916}') || loadedFiles['ai_guide.md'].startsWith('# '))) {
           loadedFiles['ai_guide.md'] = GUEST_SAMPLE_FILES['ai_guide.md'];
         }
         delete loadedFiles['rest_graphql_comparison.md'];
@@ -3349,81 +3351,10 @@ export default function App() {
     prevIsLockedRef.current = isLocked;
   }, [isLocked, handleWipeInMemoryDataOnLock]);
 
-  // Auto-save sessions, active session, editor content & files to IndexedDB & localStorage on change (Debounced 400ms)
-  useEffect(() => {
-    // CRITICAL: Prevent saving wiped/sanitized empty states to persistent storage while locked or write-blocked
-    if (isLocked || isStorageWriteBlockedRef.current) {
-      return;
-    }
-
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-
-    autoSaveTimerRef.current = setTimeout(async () => {
-      if (isLocked || isStorageWriteBlockedRef.current) {
-        return;
-      }
-
-      try {
-        const vaultKey = activeVaultKeyRef.current;
-        if (vaultKey) {
-          // Encrypted at rest during background auto-save
-          const [
-            encSessions,
-            encActiveId,
-            encTrash,
-            encContent,
-            encActiveFile,
-            encFiles,
-            encFolders,
-            encOpenTabs
-          ] = await Promise.all([
-            encryptObjectWithVaultKey(sessions, vaultKey),
-            encryptWithVaultKey(activeSessionId || '', vaultKey),
-            encryptObjectWithVaultKey(trashSessions, vaultKey),
-            encryptWithVaultKey(editorContent || '', vaultKey),
-            encryptWithVaultKey(currentActiveFile || '', vaultKey),
-            encryptObjectWithVaultKey(files, vaultKey),
-            encryptObjectWithVaultKey(fileFolders, vaultKey),
-            encryptObjectWithVaultKey(openTabs, vaultKey)
-          ]);
-
-          await Promise.all([
-            saveHybridStorage(STORAGE_KEYS.SESSIONS, encSessions),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_SESSION_ID, encActiveId),
-            saveHybridStorage(STORAGE_KEYS.TRASH_SESSIONS, encTrash),
-            saveHybridStorage(STORAGE_KEYS.EDITOR_CONTENT, encContent),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_FILE, encActiveFile),
-            saveHybridStorage(STORAGE_KEYS.FILES, encFiles),
-            saveHybridStorage(STORAGE_KEYS.FILE_FOLDERS, encFolders),
-            saveHybridStorage(STORAGE_KEYS.OPEN_TABS, encOpenTabs)
-          ]);
-        } else {
-          await Promise.all([
-            saveHybridStorage(STORAGE_KEYS.SESSIONS, sessions),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_SESSION_ID, activeSessionId),
-            saveHybridStorage(STORAGE_KEYS.TRASH_SESSIONS, trashSessions),
-            saveHybridStorage(STORAGE_KEYS.EDITOR_CONTENT, editorContent),
-            saveHybridStorage(STORAGE_KEYS.ACTIVE_FILE, currentActiveFile),
-            saveHybridStorage(STORAGE_KEYS.FILES, files),
-            saveHybridStorage(STORAGE_KEYS.FILE_FOLDERS, fileFolders),
-            saveHybridStorage(STORAGE_KEYS.OPEN_TABS, openTabs)
-          ]);
-        }
-      } catch (err) {
-        console.warn('Auto-save storage engine warning:', err);
-      }
-    }, 400);
-
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-        autoSaveTimerRef.current = null;
-      }
-    };
-
-  }, [sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile, fileFolders, openTabs, isLocked]);
+  useWorkspaceDocuments({
+    sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile,
+    fileFolders, openTabs, isLocked, autoSaveTimerRef, isStorageWriteBlockedRef, activeVaultKeyRef,
+  });
 
   // Drag and Drop Handlers for Project Folders & Files in Explorer & Sidebar
   const handleProjectDragStart = (e: React.DragEvent, sessionId: string) => {
@@ -4047,7 +3978,7 @@ export default function App() {
         <body>
           <div class="header-banner">
             <div>
-              <h1 class="doc-title">📄 ${title}</h1>
+              <h1 class="doc-title">${title}</h1>
               <div class="meta-info">NotebookLM AI 지식 노트 • 생성일: ${new Date().toLocaleDateString('ko-KR')}</div>
             </div>
           </div>
@@ -6182,7 +6113,7 @@ export default function App() {
     setTimeout(() => {
       let cleaned = editorContent;
       // 1. Remove AI response collection headers/footers
-      cleaned = cleaned.replace(/---\s*> 📌 \[AI 응답 수집 - .*?\]\n+/g, '');
+      cleaned = cleaned.replace(/---\s*>\s*\u{1F4CC}\s*\[AI 응답 수집 - .*?\]\n+/gu, '');
       // 2. Remove common chatbot greetings/preambles at start of content
       cleaned = cleaned.replace(/^(안녕하세요[^\n]*|질의하신[^\n]*|다음은[^\n]*분석[^\n]*입니다:?|네,[^\n]*요청하신[^\n]*입니다:?)\n+/gm, '');
       // 3. Remove redundant artificial greeting blocks
@@ -6391,7 +6322,7 @@ export default function App() {
         createdAt: '방금 전',
         fileName: 'project_notes.md',
         editorTab: 'wysiwyg',
-        editorContent: '# 🚀 AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n',
+        editorContent: '# AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n',
         messages: [
           {
             id: 'welcome-msg-reset',
@@ -6405,7 +6336,7 @@ export default function App() {
       setActiveSessionId('session-1');
       setTrashSessions([]);
 
-      const initialDoc = '# 🚀 AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n';
+      const initialDoc = '# AI Podium Vibe Coding Workspace\n\n새로운 프로젝트를 시작하세요.\n- 좌측 패널: 프로젝트 세션 및 파일 탐색기\n- 중앙 패널: Single Source of Truth (SSOT) 마크다운 에디터\n- 우측 패널: AI 어시스턴트 & Vibe Multi-Engine\n';
       setFiles({ 'project_notes.md': initialDoc });
       setFileFolders({ 'project_notes.md': '프로젝트 개요 (Project Notes)' });
       setCurrentActiveFile('project_notes.md');
@@ -6938,7 +6869,7 @@ export default function App() {
     let sourceTextsCombined = '';
     if (config.selectedFiles && config.selectedFiles.length > 0) {
       sourceTextsCombined = config.selectedFiles
-        .map((fn) => `### 📄 [참조 소스 파일] ${fn}\n\n${files[fn] || ''}`)
+        .map((fn) => `### [참조 소스 파일] ${fn}\n\n${files[fn] || ''}`)
         .join('\n\n---\n\n');
     } else if (config.sourceContent && config.sourceContent.trim()) {
       sourceTextsCombined = config.sourceContent.trim();
@@ -6960,8 +6891,8 @@ export default function App() {
 
     if (chatContext.trim()) {
       sourceTextsCombined = sourceTextsCombined
-        ? `${sourceTextsCombined}\n\n### 💬 [대화 컨텍스트]\n${chatContext.trim()}`
-        : `### 💬 [대화 컨텍스트]\n${chatContext.trim()}`;
+        ? `${sourceTextsCombined}\n\n### [대화 컨텍스트]\n${chatContext.trim()}`
+        : `### [대화 컨텍스트]\n${chatContext.trim()}`;
     }
 
     if (config.autoGenerateWithAi && sourceTextsCombined.trim()) {
@@ -7384,7 +7315,7 @@ ${sourceTextsCombined}
   <div class="sheet-card">
     <div class="sheet-header">
       <div class="sheet-title">
-        <span>📊 ${activeSession?.title || 'AI 프로젝트 데이터 분석 시트'}</span>
+        <span>${activeSession?.title || 'AI 프로젝트 데이터 분석 시트'}</span>
       </div>
       <div class="sheet-meta">
         <span>생성일시: ${timeStr} ${timeFull}</span>
@@ -7394,7 +7325,7 @@ ${sourceTextsCombined}
     <!-- Text-based Real-time Filter Input Toolbar -->
     <div class="filter-toolbar">
       <div class="filter-input-container">
-        <span class="filter-icon">🔍</span>
+        <span class="filter-icon">필터</span>
         <input 
           type="text" 
           id="sheet-filter-input" 
@@ -7798,7 +7729,7 @@ ${sourceTextsCombined}
 </head>
 <body>
   <div class="slide-deck-header">
-    <div class="slide-deck-title">📽️ AI Slide Builder Presentation Deck</div>
+    <div class="slide-deck-title">AI Slide Builder Presentation Deck</div>
     <div style="font-size: 0.8rem; color: #64748b; font-family: monospace;">생성일: ${timeStr}</div>
   </div>
 
@@ -7814,11 +7745,11 @@ ${sourceTextsCombined}
     </div>
     <div class="feature-grid">
       <div class="feature-box">
-        <h4>⚡ 1차 수집</h4>
+        <h4>1차 수집</h4>
         <p>AI 멀티 모델 대화 ➔ SSOT 즉시 수집</p>
       </div>
       <div class="feature-box">
-        <h4>📁 SSOT 오거나이저</h4>
+        <h4>SSOT 오거나이저</h4>
         <p>프로젝트 폴더별 연동 및 지식 자산화</p>
       </div>
     </div>
@@ -7875,11 +7806,11 @@ ${sourceTextsCombined}
       <h2>차기 마일스톤 및 릴리즈 계획</h2>
       <div class="feature-grid">
         <div class="feature-box">
-          <h4>🚀 1단계: 배포 안정화</h4>
+          <h4>배포 안정화</h4>
           <p>Multi-Model 연결 검증 및 고속 렌더링 유지</p>
         </div>
         <div class="feature-box">
-          <h4>🌐 2단계: 외부 연동</h4>
+          <h4>외부 연동</h4>
           <p>Google Workspace & iCal 캘린더 동기화 확장</p>
         </div>
       </div>
@@ -7914,7 +7845,7 @@ ${sourceTextsCombined}
   // Event Manager: Export Schedule to Editor Tab
   const handleExportEventsToEditor = () => {
     const timeStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
-    const mdTable = `# 📅 [${activeSession?.title || '프로젝트'}] 통합 일정 & 마일스톤 계획표
+    const mdTable = `# [${activeSession?.title || '프로젝트'}] 통합 일정 & 마일스톤 계획표
 
 > 생성 일시: ${timeStr} | 총 등록 일정: ${projectEvents.length}건
 
@@ -7923,7 +7854,7 @@ ${sourceTextsCombined}
 ${projectEvents
   .map(
     (e) =>
-      `| ${e.completed ? '✅ 완료' : '⏳ 진행'} | \`${e.date}\` | **${e.type.toUpperCase()}** | ${e.priority === 'high' ? '🔴 높음' : e.priority === 'medium' ? '🟡 보통' : '🟢 낮음'} | ${e.title} | ${e.notes || '-'} |`
+      `| ${e.completed ? '완료' : '진행'} | \`${e.date}\` | **${e.type.toUpperCase()}** | ${e.priority === 'high' ? '높음' : e.priority === 'medium' ? '보통' : '낮음'} | ${e.title} | ${e.notes || '-'} |`
   )
   .join('\n')}
 
@@ -8050,8 +7981,7 @@ ${projectEvents
   const renderFormattedMessageText = (text: string) => {
     if (!text) return null;
 
-    // Pattern to match @[📁 name] or @[📄 name] or @[name]
-    const mentionRegex = /@\[(📁|📄)?\s*([^\]]+)\]/g;
+    const mentionRegex = /@\[(folder|file|\u{1F4C1}|\u{1F4C4})?\s*([^\]]+)\]/gu;
     const parts: React.ReactNode[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;
@@ -8066,8 +7996,8 @@ ${projectEvents
         parts.push(text.substring(lastIndex, matchStart));
       }
 
-      const isFolder = iconType === '📁' || (!iconType && (sessions.some((s) => s.title === refName) || Object.values(fileFolders).includes(refName as any)));
-      const isFile = iconType === '📄' || (!iconType && files[refName] !== undefined);
+      const isFolder = iconType === 'folder' || iconType === '\u{1F4C1}' || (!iconType && (sessions.some((s) => s.title === refName) || Object.values(fileFolders).includes(refName as any)));
+      const isFile = iconType === 'file' || iconType === '\u{1F4C4}' || (!iconType && files[refName] !== undefined);
 
       parts.push(
         <span
@@ -8093,7 +8023,7 @@ ${projectEvents
           }`}
           title={isFile ? `클릭하여 '${refName}' 파일 열기` : `클릭하여 '[${refName}]' 폴더 열기`}
         >
-          <span>{iconType || (isFolder ? '📁' : '📄')}</span>
+          <span>{isFolder ? translateMessage('wFolder') : translateMessage('wFile')}</span>
           <span className="font-semibold underline decoration-dotted underline-offset-2">{refName}</span>
         </span>
       );
@@ -8615,7 +8545,7 @@ ${projectEvents
     }
 
     const customInstruction = preferences.aiPersona?.systemInstruction?.trim();
-    const formattingDirectives = `\n\n[출력 서식 엄격 준수 규칙]:\n1. 이모지 및 아이콘 사용 절대 금지: 제목, 목록, 본문 어디에도 이모지(📌, 📋, 💡, 🚀, 🤖, ✅, 📝, 🎯, 📊, ⚡ 등)나 장식용 아이콘을 일절 넣지 마세요. 사용자가 문서로 바로 가져가므로 순수 텍스트로만 작성해야 합니다.\n2. 단일 폰트 크기 및 볼드체 제목: 글자 크기를 키우는 H1, H2, H3 등의 큰 헤딩 서식을 쓰지 마시고, 제목은 볼드체(**제목**)로만 작성하세요.`;
+    const formattingDirectives = `\n\n[출력 서식 규칙]:\n1. 제목, 목록, 본문은 장식 기호 없이 순수 텍스트로 작성하세요.\n2. 제목은 큰 헤딩 대신 볼드체(**제목**)로 작성하고 본문 글자 크기는 일정하게 유지하세요.`;
     const sysInstruction = customInstruction
       ? `Persona Name: ${preferences.aiPersona.name}\nRole: ${preferences.aiPersona.role}\n\n${customInstruction}${formattingDirectives}`
       : `You are a helpful AI assistant in AI Podium workspace.${formattingDirectives}`;
@@ -8914,14 +8844,14 @@ ${projectEvents
         let errorText = '';
         if (effectiveProvider === 'local-pc') {
           if (isCors) {
-            errorText = `⚠️ **로컬 Ollama 연결 차단 (브라우저 CORS 제한)**\n\n브라우저 보안 정책으로 인해 로컬 Ollama(\`${localEndpointAddress || 'http://localhost:11434'}\`) 호출이 차단되었습니다.\n\n### 🛠️ 즉시 해결 방법 (CORS 허용 실행):\n**Windows (PowerShell):**\n\`\`\`powershell\n$env:OLLAMA_ORIGINS="*" ; ollama serve\n\`\`\`\n\n**macOS / Linux:**\n\`\`\`bash\nOLLAMA_ORIGINS="*" ollama serve\n\`\`\`\n\n💡 *Tip: 상단 톱니바퀴 [설정] -> [AI 엔진 설정]에서 **[CORS 자가진단]**을 실행하여 정상 연결 여부를 확인할 수 있습니다.*`;
+            errorText = `**로컬 Ollama 연결 차단 (브라우저 CORS 제한)**\n\n브라우저 보안 정책으로 인해 로컬 Ollama(\`${localEndpointAddress || 'http://localhost:11434'}\`) 호출이 차단되었습니다.\n\n### 즉시 해결 방법 (CORS 허용 실행):\n**Windows (PowerShell):**\n\`\`\`powershell\n$env:OLLAMA_ORIGINS="*" ; ollama serve\n\`\`\`\n\n**macOS / Linux:**\n\`\`\`bash\nOLLAMA_ORIGINS="*" ollama serve\n\`\`\`\n\n*[설정]의 [AI 엔진 설정]에서 **[CORS 자가진단]**을 실행해 연결을 확인할 수 있습니다.*`;
           } else if (isAbort) {
-            errorText = `⚠️ **로컬 Ollama 응답 시간 초과 (60초)**\n\n모델 추론 시간이 60초를 초과했습니다. 더 가벼운 양자화 모델을 사용하거나 로컬 리소스를 확인하세요.`;
+            errorText = `**로컬 Ollama 응답 시간 초과 (60초)**\n\n모델 추론 시간이 60초를 초과했습니다. 더 가벼운 양자화 모델을 사용하거나 로컬 리소스를 확인하세요.`;
           } else {
-            errorText = `⚠️ **로컬 Ollama 호출 실패**: ${e.message}\n\n*터미널에서 'OLLAMA_ORIGINS="*" ollama serve' 실행 여부 및 로컬 모델 설치 상태를 확인하세요.*`;
+            errorText = `**로컬 Ollama 호출 실패**: ${e.message}\n\n*터미널에서 'OLLAMA_ORIGINS="*" ollama serve' 실행 여부 및 로컬 모델 설치 상태를 확인하세요.*`;
           }
         } else {
-          errorText = `⚠️ Network Error: ${e.message}\n\n*백엔드 서버 또는 AI API 연결에 실패했습니다.*`;
+          errorText = `Network Error: ${e.message}\n\n*백엔드 서버 또는 AI API 연결에 실패했습니다.*`;
         }
         pushChunk(errorText);
         finishStream();
@@ -9145,9 +9075,15 @@ ${projectEvents
   // Active AI Engine Provider (cloud | local-pc | webllm)
   const activeAiEngineProvider: 'webllm' | 'cloud' | 'local-pc' = useMemo(() => {
     if (selectedModel === WEB_LLM_MODEL_ID) return 'webllm';
-    if (provider === 'local-pc' || provider === 'local-server') return 'local-pc';
+    if (
+      provider === 'local-pc' ||
+      provider === 'local-server' ||
+      isLocalOllamaModelId(selectedModel, availableChatModels)
+    ) {
+      return 'local-pc';
+    }
     return 'cloud';
-  }, [selectedModel, provider]);
+  }, [selectedModel, provider, availableChatModels]);
 
   // Active Storage Medium Label
   // Guest Mode: '게스트 임시 저장소'
@@ -9167,6 +9103,11 @@ ${projectEvents
     return '브라우저 저장소';
   }, [isGuest, githubConfig?.token, githubConfig?.repo, activeWorkspace]);
 
+  const ssotIssueCount = useMemo(
+    () => (currentActiveFile ? analyzeSSOTDriftLocally(editorContent || '').issues.length : 0),
+    [currentActiveFile, editorContent]
+  );
+
   // Real-Time Dynamic AI Engine Readiness Status
   const aiEngineStatus = useMemo(() => {
     if (activeAiEngineProvider === 'cloud') {
@@ -9178,12 +9119,12 @@ ${projectEvents
       if (hasKey) {
         return {
           label: 'Cloud AI 준비됨',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: 'API 키 필요',
-        dotClass: 'bg-amber-400 shadow-[0_0_5px_rgba(251,191,36,0.4)]',
+        iconClass: 'text-amber-400',
       };
     }
 
@@ -9191,12 +9132,12 @@ ${projectEvents
       if (isVerified) {
         return {
           label: 'Ollama 연결됨',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: 'Ollama 오프라인',
-        dotClass: 'bg-rose-400 shadow-[0_0_5px_rgba(244,63,94,0.4)]',
+        iconClass: 'text-rose-400',
       };
     }
 
@@ -9204,18 +9145,18 @@ ${projectEvents
       if (webllmProgress.isReady) {
         return {
           label: 'WebGPU 활성',
-          dotClass: 'bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.4)]',
+          iconClass: 'text-emerald-400',
         };
       }
       return {
         label: '모델 준비 중...',
-        dotClass: 'bg-amber-400 animate-pulse shadow-[0_0_5px_rgba(251,191,36,0.4)]',
+        iconClass: 'text-amber-400 animate-pulse',
       };
     }
 
     return {
       label: 'AI 준비 안 됨',
-      dotClass: 'bg-zinc-500',
+      iconClass: 'text-zinc-500',
     };
   }, [
     activeAiEngineProvider,
@@ -9229,51 +9170,66 @@ ${projectEvents
   ]);
 
 
+  const handleUserAuthenticated = useCallback(async (user: AuthUser, vaultKey?: string) => {
+    setCurrentUser(user);
+    setIsLocked(false);
+    applyDefaultPanelsForCurrentDevice();
+    if (vaultKey) {
+      activeVaultKeyRef.current = vaultKey;
+    }
+    const isGuestUser = user.provider === 'guest' || user.isGuest === true || !hasMasterPinConfigured();
+    if (isGuestUser) {
+      cancelPendingAutoSaveTimers();
+      isStorageWriteBlockedRef.current = false;
+      blockStorageWrites(false);
+
+      setSessions([createInitialEmptySession()]);
+      setFiles(getCleanGuestSampleWorkspace());
+      setFileFolders(getCleanGuestSampleFolders());
+      setCurrentFile('Untitled-1.md');
+      setEditorContent('');
+      setOpenTabs(['Untitled-1.md']);
+      setUntitledDocs({ 'Untitled-1.md': '' });
+      setActiveSessionId('session-default');
+      setEditorTab('wysiwyg');
+
+      try {
+        localStorage.setItem('aipodium_guest_init_v2', 'true');
+      } catch {}
+    } else {
+      await reloadSecureWorkspaceData(vaultKey);
+    }
+    const shouldShowOnboarding = localStorage.getItem('aipodium_engine_dont_show') !== 'true';
+    if (shouldShowOnboarding) {
+      setIsEngineOnboardingOpen(true);
+    }
+    showToast(
+      user.provider === 'guest'
+        ? 'Local-first workspace unlocked'
+        : `Welcome back, ${user.name}! Workspace unlocked.`,
+      'success'
+    );
+  }, [applyDefaultPanelsForCurrentDevice, cancelPendingAutoSaveTimers, reloadSecureWorkspaceData, showToast]);
+
+  const initialAuthHandledRef = useRef(false);
+  useEffect(() => {
+    if (initialAuthPayload && !initialAuthHandledRef.current) {
+      initialAuthHandledRef.current = true;
+      void handleUserAuthenticated(initialAuthPayload.user, initialAuthPayload.vaultKey);
+    }
+  }, [initialAuthPayload, handleUserAuthenticated]);
+
+  // Public Editorial & Legal Pages: Accessible directly via URL without login or vault unlock
+  if (publicRoute) {
+    return <PublicPages route={publicRoute} onNavigate={navigatePublic} />;
+  }
+
   // Authentication & Local Lock Guard: If locked or not logged in, route to AuthPage
   if (!currentUser || isLocked) {
     return (
       <AuthPage
-        onAuthenticated={async (user, vaultKey) => {
-          setCurrentUser(user);
-          setIsLocked(false);
-          applyDefaultPanelsForCurrentDevice();
-          if (vaultKey) {
-            activeVaultKeyRef.current = vaultKey;
-          }
-          const isGuestUser = user.provider === 'guest' || user.isGuest === true || !hasMasterPinConfigured();
-          if (isGuestUser) {
-            cancelPendingAutoSaveTimers();
-            isStorageWriteBlockedRef.current = false;
-            blockStorageWrites(false);
-
-            setSessions([createInitialEmptySession()]);
-            setFiles(getCleanGuestSampleWorkspace());
-            setFileFolders(getCleanGuestSampleFolders());
-            setCurrentFile('Untitled-1.md');
-            setEditorContent('');
-            setOpenTabs(['Untitled-1.md']);
-            setUntitledDocs({ 'Untitled-1.md': '' });
-            setActiveSessionId('session-default');
-            setEditorTab('wysiwyg');
-
-            try {
-              localStorage.setItem('aipodium_guest_init_v2', 'true');
-            } catch {}
-          } else {
-            await reloadSecureWorkspaceData(vaultKey);
-
-          }
-          const shouldShowOnboarding = localStorage.getItem('aipodium_engine_dont_show') !== 'true';
-          if (shouldShowOnboarding) {
-            setIsEngineOnboardingOpen(true);
-          }
-          showToast(
-            user.provider === 'guest'
-              ? 'Local-first workspace unlocked'
-              : `Welcome back, ${user.name}! Workspace unlocked.`,
-            'success'
-          );
-        }}
+        onNavigatePublic={navigatePublic}
+        onAuthenticated={handleUserAuthenticated}
       />
     );
   }
@@ -9288,15 +9244,15 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`${isMobile ? 'h-[38px] relative' : 'h-11'} bg-[var(--bg-main)] season-shell border-b border-white/[0.07] px-3 flex items-center justify-between z-50 shrink-0`}
+        className={`h-11 md:h-9 ${isMobile ? 'relative' : ''} bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] px-3 flex items-center justify-between z-[var(--z-floating-menu)] shrink-0`}
       >
         <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
           <div className="hidden md:flex items-center gap-2 cursor-pointer" onClick={() => showToast('AI Podium v0.1.0')}>
-            <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight">
+            <span className="text-[13px] font-semibold text-[var(--text-main)] tracking-tight">
               AI Podium
             </span>
-            <span className={`${isMobile ? 'hidden' : ''} text-[10px] font-mono text-[var(--text-tertiary)]`}>
+            <span className={`${isMobile ? 'hidden' : ''} text-[11px] font-mono tabular-nums text-[var(--text-tertiary)]`}>
               v0.1.0
             </span>
           </div>
@@ -9469,6 +9425,7 @@ ${projectEvents
 
       {/* WebLLM Guide Banner: Suppressed when downloading so ChatPanel exclusively displays the centered download progress indicator */}
       {!webllmProgress.isLoading && (selectedModel === WEB_LLM_MODEL_ID) && !isWebLlmBannerDismissed && !webllmProgress.isReady && (
+        <React.Suspense fallback={null}>
         <WebLlmBanner
           isSupported={webllmProgress.isSupported ?? isWebGPUSupported()}
           isLoading={false}
@@ -9491,6 +9448,7 @@ ${projectEvents
             } catch {}
           }}
         />
+        </React.Suspense>
       )}
 
       {/* MAIN AREA: 3-PANE FIXED GOLDEN RATIO LAYOUT WITH COLLAPSIBLE SIDEBARS */}
@@ -9506,24 +9464,31 @@ ${projectEvents
         )}
 
         {/* ==================== LEFT PANE: AI Chat Area ==================== */}
-        <section
-          style={{ width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px', minWidth: (!isMobile && isLeftPanelVisible) ? `${CHAT_PANEL_MIN_WIDTH}px` : undefined }}
-          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 max-w-[calc(100vw-32px)] sm:max-w-none ${
+        <aside
+          style={{
+            width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px',
+            transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 relative overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
             isMobile ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-r-0 ${mobileTab === 'chat' ? '' : '!hidden'} ` : ''
           }${
             activeResizer === 'chat'
               ? 'transition-none'
-              : 'transition-[width] duration-200 ease-out'
+              : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
           } z-40 lg:z-10 ${
             (isLeftPanelVisible || isMobile)
               ? 'opacity-100 pointer-events-auto border-r border-white/[0.07] lg:border-r-0 fixed lg:relative inset-y-0 left-0 shadow-2xl shadow-black/70 lg:shadow-none'
-              : 'w-10 shrink-0 bg-[var(--bg-surface)] flex flex-col z-20 select-none transition-all duration-200'
+              : 'relative bg-[var(--bg-surface)] z-20 select-none'
           }`}
         >
-          {!isLeftPanelVisible && !isMobile ? (
+          {!isMobile && (
             <div
               id="chat-activity-rail"
-              className="w-10 h-full flex flex-col items-center pt-1.5 pb-3 justify-between select-none"
+              aria-hidden={isLeftPanelVisible}
+              style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
+              className={`absolute inset-y-0 left-0 w-10 h-full flex flex-col items-center pt-1.5 pb-3 select-none z-20 transition-opacity duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isLeftPanelVisible ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
+              }`}
             >
               <div className="flex flex-col items-start gap-3 self-start pl-2">
                 <button
@@ -9537,95 +9502,101 @@ ${projectEvents
                   <PanelLeftOpen className="w-4 h-4" />
                 </button>
               </div>
-              <div className="flex flex-col items-center gap-2 pb-1" title="AI 엔진 활성">
-                <span className="w-2 h-2 rounded-full bg-[var(--secondary-accent)]" />
-              </div>
             </div>
-          ) : (
-            <div
-              id="chat-panel-container"
-              style={{ width: `${panelWidths.chat}px`, minWidth: isMobile ? undefined : `${CHAT_PANEL_MIN_WIDTH}px` }}
-              className="max-w-full h-full flex flex-col min-h-0 overflow-hidden"
-            >
-            {/* Header: Anchored strictly at top-left at all times */}
-            <div className="bg-[var(--bg-surface)] season-shell border-b border-white/[0.07] px-2 h-8 flex items-center justify-between shrink-0 select-none">
-              <div className={`flex items-center gap-1.5 text-xs font-medium text-[var(--text-main)] min-w-0 transition-all duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isProjectListOpen ? 'w-48 sm:w-56 -ml-0.5 pr-1' : ''}`}>
-                <button
-                  type="button"
-                  id="left-drawer-collapse-btn"
-                  onClick={() => toggleLeftPanel(false)}
-                  className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
-                  title="대화창 접기"
-                  aria-label="대화창 접기"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  id="project-drawer-header-toggle-btn"
-                  onClick={() => setIsProjectListOpen((prev) => !prev)}
-                  className={`p-1 rounded-md hover:bg-white/[0.05] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer ${
-                    isProjectListOpen ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                  }`}
-                  title={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
-                  aria-label={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
-                >
-                  <Folder className="w-3.5 h-3.5" />
-                </button>
-                {isProjectListOpen && (
-                  <>
-                    <span className="font-semibold tracking-tight text-[0.6875rem] text-[var(--text-main)] truncate">프로젝트 목록</span>
-                    <button
-                      type="button"
-                      onClick={() => handleCreateNewSession()}
-                      className="ml-auto p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer shrink-0"
-                      title="새 프로젝트 생성"
-                      aria-label="새 프로젝트 생성"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                )}
-              </div>
+          )}
 
-              <div className="flex items-center gap-1 shrink-0">
-                {/* Recent Changes Badge (Alerting AI Edits in Editor) */}
-                {hasUnreadAiChanges && recentAiChanges && (
+          <div
+            id="chat-panel-container"
+            aria-hidden={!isLeftPanelVisible && !isMobile}
+            style={{
+              width: isMobile ? '100%' : `${panelWidths.chat}px`,
+              transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+            className={`h-full flex flex-col min-h-0 overflow-hidden shrink-0 ${
+              activeResizer === 'chat'
+                ? 'transition-none'
+                : 'transition-[transform,opacity] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+            } ${
+              isLeftPanelVisible || isMobile
+                ? 'translate-x-0 opacity-100 pointer-events-auto'
+                : '-translate-x-3 opacity-0 pointer-events-none'
+            }`}
+          >
+          {/* Left pane chat area */}
+          <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
+            {/* Active conversation */}
+            <React.Suspense fallback={<div className="flex-1 min-h-0 bg-[var(--bg-surface)]" aria-busy="true" />}>
+              <ChatPanel
+              onNewChat={() => handleCreateNewSession()}
+              headerLeft={
+                <>
+                  <button
+                    type="button"
+                    id="left-drawer-collapse-btn"
+                    onClick={() => toggleLeftPanel(false)}
+                    className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer"
+                    title="대화창 접기"
+                    aria-label="대화창 접기"
+                  >
+                    <PanelLeftClose className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    id="project-drawer-header-toggle-btn"
+                    onClick={() => setIsProjectListOpen((prev) => !prev)}
+                    className={`p-1 rounded-md hover:bg-white/[0.05] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer ${
+                      isProjectListOpen
+                        ? 'bg-white/[0.06] text-[var(--accent-primary)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                    title={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
+                    aria-label={isProjectListOpen ? '프로젝트 목록 닫기' : '프로젝트 목록 열기'}
+                    aria-pressed={isProjectListOpen}
+                  >
+                    <Folder className="w-3.5 h-3.5" />
+                  </button>
+                </>
+              }
+              headerRight={
+                hasUnreadAiChanges && recentAiChanges ? (
                   <button
                     type="button"
                     onClick={() => {
                       if (editorRef.current) editorRef.current.focus();
                     }}
-                    className="bg-[var(--bg-elevated)] hover:bg-white/[0.08] text-[var(--text-main)] border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] px-2 py-0.5 rounded-md text-[0.625rem] font-medium flex items-center gap-1.5 transition shrink-0 cursor-pointer"
+                    className="bg-[var(--bg-elevated)] hover:bg-white/[0.08] text-[var(--text-main)] border border-white/[0.08] px-2 py-0.5 rounded-md text-[11px] font-medium flex items-center gap-1.5 transition shrink-0 cursor-pointer"
                     title="AI가 에디터 내용을 수정했습니다. 에디터로 이동하여 확인하세요."
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" />
                     <span className="hidden md:inline">최근 AI 변경</span>
                     <ArrowRight className="w-3 h-3 text-[var(--accent-primary)]" />
                   </button>
-                )}
-              </div>
-            </div>
-
-          {/* Left Pane Body: Chat Area with Confined Project Drawer (Phase 3.1) */}
-          <div className="flex-1 flex flex-col overflow-hidden relative min-h-0">
-            {/* Active Conversation Chat Area via ChatPanel (Phase 3.1) */}
-            <React.Suspense fallback={<div className="flex-1 min-h-0 bg-[var(--bg-surface)]" aria-busy="true" />}>
-              <ChatPanel
+                ) : null
+              }
               projectDrawer={
                 <aside
                   id="project-list-panel"
                   aria-label="프로젝트 목록"
-                  className={`bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col shrink-0 overflow-hidden transition-[width,opacity] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] z-10 h-full [&>*]:min-w-52 sm:[&>*]:min-w-60 ${
-                    isProjectListOpen
-                      ? 'w-52 sm:w-60 opacity-100'
-                      : 'w-0 opacity-0 pointer-events-none border-r-0'
-                  }`}
-                  style={{
-                    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-                  }}
+                  className="w-60 max-w-[85vw] h-full bg-[var(--bg-surface)] season-shell border-r border-white/[0.1] shadow-[12px_0_32px_-8px_rgba(0,0,0,0.65)] flex flex-col shrink-0 overflow-hidden transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
                 >
-                  {/* Sidebar Header */}
+                  {/* Project Drawer Header: Title & New Chat Button */}
+                  <div className="bg-[var(--bg-sidebar)] season-shell border-b border-[var(--border-hairline)] px-3 h-9 flex items-center justify-between gap-2 shrink-0 select-none">
+                    <span className="text-[13px] font-medium text-[var(--text-main)] truncate">프로젝트 목록</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleCreateNewSession();
+                        setIsProjectListOpen(false);
+                      }}
+                      className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer shrink-0"
+                      title="새 프로젝트 생성"
+                      aria-label="새 프로젝트 생성"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Sidebar Search Bar */}
                   <div className="p-2 border-b border-white/[0.07] space-y-1.5 bg-[var(--bg-surface)] season-shell shrink-0">
                     {/* Search Input Box in Project Sidebar */}
                     <div className="relative">
@@ -9635,7 +9606,7 @@ ${projectEvents
                         value={sessionSearchQuery}
                         onChange={(e) => setSessionSearchQuery(e.target.value)}
                         placeholder="프로젝트 검색..."
-                        className="w-full bg-[var(--bg-editor)] border border-white/[0.07] focus:border-[rgba(var(--accent-rgb),0.45)] rounded-md pl-7 pr-6 py-1 text-[0.6875rem] text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] outline-none transition"
+                        className="w-full bg-[var(--bg-editor)] border border-white/[0.07] focus:border-[rgba(var(--accent-rgb),0.45)] rounded-md pl-7 pr-6 py-1 text-[13px] text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] outline-none transition"
                       />
                       {sessionSearchQuery && (
                         <button
@@ -9651,7 +9622,7 @@ ${projectEvents
                   </div>
 
                   {/* Session List */}
-                  <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-xs custom-scrollbar">
+                  <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 text-[13px] custom-scrollbar">
                     {(() => {
                       const query = sessionSearchQuery.toLowerCase().trim();
                       const filteredSessions = sessions.filter((s) => {
@@ -9709,7 +9680,10 @@ ${projectEvents
                             onDragLeave={(e) => handleFolderDragLeave(e, session.id)}
                             onDrop={(e) => handleFolderDrop(e, session.id)}
                             onDragEnd={handleDragEnd}
-                            onClick={() => handleSelectSession(session.id)}
+                            onClick={() => {
+                              handleSelectSession(session.id);
+                              setIsProjectListOpen(false);
+                            }}
                             className={`group relative flex flex-col px-2.5 py-1.5 rounded-md transition cursor-pointer ${
                               isDraggingThis
                                 ? 'opacity-40 border border-dashed border-[var(--accent-primary)] bg-white/[0.04]'
@@ -9727,7 +9701,7 @@ ${projectEvents
                             )}
 
                             <div className="flex items-center justify-between gap-1">
-                              <span className="font-medium truncate flex-1 text-xs flex items-center gap-1.5 min-w-0">
+                              <span className="font-medium truncate flex-1 text-[13px] flex items-center gap-1.5 min-w-0">
                                 <span
                                   className="cursor-grab active:cursor-grabbing text-[var(--text-tertiary)] group-hover:text-[var(--text-secondary)] hover:text-[var(--text-main)] p-0.5 -ml-0.5 rounded transition shrink-0"
                                   title="드래그하여 프로젝트 순서 변경"
@@ -9765,14 +9739,14 @@ ${projectEvents
                                   </span>
                                 )}
                                 {matchedMsgCount > 0 && query && (
-                                  <span className="text-[0.5625rem] text-[var(--accent-primary)] shrink-0 font-mono">
+                                  <span className="text-[11px] text-[var(--accent-primary)] shrink-0 font-mono tabular-nums">
                                     {matchedMsgCount}
                                   </span>
                                 )}
                               </span>
 
                               <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[0.625rem] font-mono text-[var(--text-tertiary)] group-hover:hidden">
+                                <span className="text-[11px] font-mono tabular-nums text-[var(--text-tertiary)] group-hover:hidden">
                                   {session.messages.length}
                                 </span>
                                 <div className="hidden group-hover:flex items-center gap-0.5 transition">
@@ -9816,7 +9790,7 @@ ${projectEvents
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between text-[0.5625rem] text-[var(--text-tertiary)] font-mono mt-0.5 pl-4">
+                            <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums mt-0.5 pl-4">
                               <span>
                                 {session.createdAt}
                               </span>
@@ -9922,13 +9896,17 @@ ${projectEvents
               }}
               isProjectDrawerOpen={isProjectListOpen}
               onToggleProjectDrawer={() => setIsProjectListOpen((prev) => !prev)}
+              onModelSelectorOpenChange={(open) => {
+                if (open && isProjectListOpen) {
+                  setIsProjectListOpen(false);
+                }
+              }}
 
             />
             </React.Suspense>
           </div>
-        </div>
-      )}
-      </section>
+          </div>
+        </aside>
 
         {/* ==================== RESIZE HANDLE: ChatPanel <-> UnifiedEditor ==================== */}
         {isLeftPanelVisible && !isMobile && (
@@ -9970,7 +9948,7 @@ ${projectEvents
         <section
           className={`h-full min-h-0 flex-1 min-w-0 flex flex-col bg-[var(--bg-editor)] season-shell overflow-hidden z-10 relative ${
             isInitialAnimating
-              ? `transition-[opacity,transform] duration-200 ease-out delay-[40ms] ${
+              ? `transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   hasInitialMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
                 }`
               : ''
@@ -9989,7 +9967,7 @@ ${projectEvents
           }}
         >
           {/* Multi-Tab Document Bar */}
-              <div className="bg-[var(--bg-main)] season-shell border-b border-white/[0.07] flex items-center justify-between px-1.5 pt-1 select-none min-h-[34px] z-20 w-full min-w-0 relative">
+              <div className="bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] flex items-stretch justify-between px-1.5 select-none h-9 shrink-0 z-20 w-full min-w-0 relative">
                 <div className="flex items-center gap-1 overflow-x-auto scrollbar-none flex-1 min-w-0 pr-2">
                   {openTabs.map((tabFileName) => {
                     const isActive = tabFileName === currentActiveFile;
@@ -10002,7 +9980,7 @@ ${projectEvents
                             handleOpenFile(tabFileName);
                           }
                         }}
-                        className={`group relative flex items-center gap-1.5 px-3 py-1 text-xs font-mono transition cursor-pointer shrink-0 max-w-[200px] rounded-t-md ${
+                        className={`group relative flex items-center gap-1.5 px-3 text-[13px] font-sans transition cursor-pointer shrink-0 max-w-[200px] rounded-none ${
                           isActive
                             ? 'bg-[var(--bg-editor)] text-[var(--text-main)] font-medium'
                             : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.03]'
@@ -10010,9 +9988,9 @@ ${projectEvents
                         title={tabFileName}
                       >
                         {isActive && (
-                          <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
+                          <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
                         )}
-                        <span className="truncate flex-1 text-[0.6875rem]">{tabFileName}</span>
+                        <span className="truncate flex-1 text-[13px]">{tabFileName}</span>
 
                         {/* Unsaved indicator */}
                         {isTabDirty && (
@@ -10057,7 +10035,7 @@ ${projectEvents
                         className="flex items-center gap-1.5 bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] px-2 py-0.5 rounded-md text-[0.625rem] text-[var(--text-main)] font-medium shrink-0 hover:bg-white/[0.08] transition cursor-pointer"
                         title="AI가 최근 내용을 수정했습니다. 클릭 시 확인 완료."
                       >
-                        <Sparkles className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
+                        <Bot className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />
                         <span className="hidden sm:inline">최근 AI 변경</span>
                         <X className="w-3 h-3 text-[var(--text-muted)] hover:text-[var(--text-main)] shrink-0 ml-0.5" />
                       </button>
@@ -10073,13 +10051,13 @@ ${projectEvents
                       type="button"
                       disabled={pdfViewerState?.isExtracting}
                       onClick={() => pdfViewerRef.current?.extractToMarkdown()}
-                      className="h-7 px-3 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                      className="h-7 px-3 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-medium flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                       title="마크다운 추출 실행"
                     >
                       {pdfViewerState?.isExtracting ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F172A] shrink-0" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--btn-primary-fg)] shrink-0" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
+                        <Bot className="w-3.5 h-3.5 text-[var(--btn-primary-fg)] shrink-0" />
                       )}
                       <span className="text-xs font-medium whitespace-nowrap">
                         {pdfViewerState?.isExtracting ? '추출 중...' : '마크다운 추출'}
@@ -10104,7 +10082,7 @@ ${projectEvents
 
                       {/* Settings Popover Dropdown */}
                       {isPdfSettingsOpen && (
-                        <div className="absolute right-0 top-full mt-1.5 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-50 text-xs text-[var(--text-muted)] select-none">
+                        <div className="absolute right-0 top-full mt-1.5 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-[var(--z-dropdown)] text-xs text-[var(--text-muted)] select-none">
                           <div className="text-[11px] font-medium text-[var(--text-main)] mb-2 px-1">
                             추출 설정
                           </div>
@@ -10118,7 +10096,7 @@ ${projectEvents
                                 onClick={() => pdfViewerRef.current?.setScope('current')}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium transition cursor-pointer ${
                                   pdfViewerState?.extractScope === 'current'
-                                    ? 'bg-[#F1F5F9] text-[#0F172A]'
+                                    ? 'bg-white/[0.1] text-[var(--text-main)]'
                                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                 }`}
                               >
@@ -10129,7 +10107,7 @@ ${projectEvents
                                 onClick={() => pdfViewerRef.current?.setScope('all')}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium transition cursor-pointer ${
                                   pdfViewerState?.extractScope === 'all'
-                                    ? 'bg-[#F1F5F9] text-[#0F172A]'
+                                    ? 'bg-white/[0.1] text-[var(--text-main)]'
                                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                 }`}
                               >
@@ -10230,9 +10208,9 @@ ${projectEvents
 
             {/* Recent AI Changes Notification Banner */}
             {hasUnreadAiChanges && recentAiChanges && (
-              <div className="bg-[var(--bg-elevated)]/90 backdrop-blur-md border-b border-white/[0.07] p-2 px-4 flex items-center justify-between text-xs text-[var(--text-muted)] shrink-0 z-20">
+              <div className="bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)] p-2 px-4 flex items-center justify-between text-xs text-[var(--text-muted)] shrink-0 z-20">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+                  <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
                   <div className="min-w-0 flex items-center gap-2 flex-wrap text-[0.6875rem]">
                     <span className="font-medium text-[var(--text-main)]">최근 AI 변경 알림</span>
                     <span className="text-[var(--accent-primary)] text-[0.625rem] font-mono">
@@ -10253,7 +10231,7 @@ ${projectEvents
                     setHasUnreadAiChanges(false);
                     if (editorRef.current) editorRef.current.focus();
                   }}
-                  className="bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.6875rem] font-medium px-2.5 py-0.5 rounded-md transition flex items-center gap-1 shrink-0 ml-2 cursor-pointer"
+                  className="text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] text-[0.6875rem] font-medium px-2.5 h-6 rounded transition flex items-center gap-1 shrink-0 ml-2 cursor-pointer"
                 >
                   <span>확인</span>
                   <Check className="w-3 h-3" />
@@ -10305,7 +10283,7 @@ ${projectEvents
                           onSelectionChange={handleEditorSelectionChange}
                           editorRef={editorRef}
                           tiptapRef={tiptapEditorRef}
-                          placeholder="# 마크다운 노트&#10;&#10;AI 답변의 [에디터로 내용 전송] 또는 직접 작성..."
+                          placeholder="내용을 입력하거나 '/'를 눌러 블록을 추가하세요..."
                           renderMarkdownToHtml={renderMarkdownToHtml}
                           fontSize={editorFontSize}
                           isDrawingOpen={isDrawingOverlayOpen}
@@ -10346,15 +10324,15 @@ ${projectEvents
                     {isTocOpen && (
                       <div
                         id="table-of-contents-drawer"
-                        className="absolute top-0 right-0 bottom-0 w-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border-l border-white/[0.08] z-20 flex flex-col shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] transition-[transform,opacity] duration-200 select-none text-[var(--text-main)] font-sans"
+                        className="absolute top-0 right-0 bottom-0 w-72 bg-[var(--bg-sidebar)] border-l border-[var(--border-hairline)] z-20 flex flex-col select-none text-[var(--text-main)] font-sans"
                       >
                         {/* TOC Header */}
-                        <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between shrink-0">
+                        <div className="h-9 px-3 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
                           <div className="flex items-center gap-2">
                             <ListTree className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                            <span className="text-xs font-medium text-[var(--text-main)]">문서 목차</span>
+                            <span className="text-[13px] font-medium text-[var(--text-main)]">문서 목차</span>
                             {tocItems.length > 0 && (
-                              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                              <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                                 {tocItems.length}개
                               </span>
                             )}
@@ -10433,7 +10411,7 @@ ${projectEvents
                     {/* SSOT Drift & Consistency Auditor Floating Drawer Overlay */}
                     {isSsotAuditorOpen && (
                       <React.Suspense fallback={null}>
-                        <div className="absolute top-0 right-0 bottom-0 z-30 shadow-2xl flex transition-[transform,opacity] duration-200">
+                        <div className="absolute top-0 right-0 bottom-0 z-30 flex max-w-full">
                           <SSOTDriftAuditor
                             content={editorContent}
                             onUpdateContent={handleEditorChange}
@@ -10487,12 +10465,19 @@ ${projectEvents
           </div>
         )}
 
-        {/* ==================== RIGHT PANE: WorkspaceDrawer (Phase 3.2) ==================== */}
+        {/* Right pane workspace drawer */}
         <React.Suspense
           fallback={
             <div
-              style={{ width: isRightPanelVisible ? `${panelWidths.explorer}px` : '40px' }}
+              style={{
+                width: isRightPanelVisible ? `${panelWidths.explorer}px` : '40px',
+                transitionTimingFunction: activeResizer === 'explorer' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
               className={`h-full min-h-0 shrink-0 bg-[var(--bg-surface)] ${
+                activeResizer === 'explorer'
+                  ? 'transition-none'
+                  : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+              } ${
                 isRightPanelVisible ? '' : 'w-10'
               }`}
               aria-busy="true"
@@ -10506,10 +10491,6 @@ ${projectEvents
             className={
               isMobile
                 ? (mobileTab === 'explorer' ? '' : '!hidden')
-                : isInitialAnimating
-                ? `transition-[opacity,transform] duration-200 ease-out delay-[80ms] ${
-                    hasInitialMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
-                  }`
                 : ''
             }
             files={files}
@@ -10561,9 +10542,9 @@ ${projectEvents
           className="h-13 shrink-0 bg-[var(--bg-main)] season-shell border-t border-white/[0.07] flex items-center justify-around z-40 select-none pb-[env(safe-area-inset-bottom)]"
         >
           {([
-            { id: 'chat', label: '💬 대화' },
-            { id: 'editor', label: '📝 문서' },
-            { id: 'explorer', label: '📁 파일' },
+            { id: 'chat', label: '대화' },
+            { id: 'editor', label: '문서' },
+            { id: 'explorer', label: '파일' },
           ] as const).map((tab) => (
             <button
               key={tab.id}
@@ -10576,7 +10557,7 @@ ${projectEvents
               }`}
             >
               {mobileTab === tab.id && (
-                <span className="cyber-active-rail absolute top-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
+                <span className="nav-active-rail absolute top-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
               )}
               {tab.label}
             </button>
@@ -10585,7 +10566,7 @@ ${projectEvents
       )}
 
       {/* Global Bottom Status Bar - Clean Workspace Path Display */}
-      <footer className="h-6 bg-[var(--bg-main)] season-shell border-t border-white/[0.07] px-3 flex items-center justify-between text-[0.6875rem] text-[var(--text-muted)] font-mono shrink-0 select-none z-30">
+      <footer className="h-6 bg-[var(--bg-activity)] season-shell border-t border-[var(--border-hairline)] px-3 flex items-center justify-between text-[11px] tabular-nums text-[var(--text-muted)] font-mono shrink-0 select-none z-30">
         <div className="flex items-center gap-3 min-w-0 overflow-hidden">
           <button
             type="button"
@@ -10601,10 +10582,11 @@ ${projectEvents
           </button>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 text-[var(--text-secondary)] text-[11px]">
+        <div className="flex items-center gap-3 shrink-0 text-[var(--text-secondary)] text-[11px] font-mono tabular-nums">
           {/* Local AI Resource Monitor (VRAM & CPU indicator) - rendered only for webllm or local-pc */}
           {(activeAiEngineProvider === 'webllm' || activeAiEngineProvider === 'local-pc') && (
             <>
+              <React.Suspense fallback={null}>
               <LocalAiResourceMonitor
                 endpoint={localEndpointAddress}
                 isGenerating={isAiLoading}
@@ -10617,69 +10599,70 @@ ${projectEvents
                   setIsPreferencesModalOpen(true);
                 }}
               />
+              </React.Suspense>
               <span className="text-[var(--text-tertiary)]/50">|</span>
             </>
           )}
 
           {currentActiveFile && (
             <>
-              <span className="text-[var(--text-secondary)]">
-                줄: {(editorContent || '').split('\n').length} | 글자: {(editorContent || '').length}
-              </span>
+              <button
+                type="button"
+                onClick={() => setIsSsotAuditorOpen(true)}
+                className="px-1.5 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition cursor-pointer"
+                title="문서 적합성 검사 열기"
+                aria-label={`문서 적합성 검사 열기, 불일치 ${ssotIssueCount}건`}
+              >
+                문제 {ssotIssueCount}
+              </button>
               <span className="text-[var(--text-tertiary)]/50">|</span>
             </>
           )}
-          <span className="hidden sm:inline text-[var(--text-secondary)]">총 {Object.keys(files).length}개 파일</span>
-          <span className="text-[var(--text-tertiary)]/50 hidden sm:inline">|</span>
-          <span className="text-[var(--text-secondary)]">{storageTargetLabel}</span>
 
-          <span className="text-[var(--text-tertiary)]/50">|</span>
-          {githubConfig?.token && githubConfig?.repo && (
-            <>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                {githubSyncStatus === 'syncing' ? (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--accent-primary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] animate-pulse" />
-                    <span>동기화 중...</span>
-                  </span>
-                ) : githubSyncStatus === 'synced' ? (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" />
-                    <span>GitHub 동기화 완료</span>
-                  </span>
-                ) : githubSyncStatus === 'conflict' ? (
-                  <span className="inline-flex items-center gap-1.5 text-amber-300">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                    <span>충돌 사본 생성됨</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-tertiary)]" />
-                    <span>GitHub 연동됨</span>
-                  </span>
-                )}
-              </div>
-              <span className="text-[var(--text-tertiary)]/50">|</span>
-            </>
-          )}
-          {/* Dynamic AI Engine Readiness Status Indicator */}
+          {/* Active AI Model Indicator */}
           <button
             type="button"
             onClick={() => {
               setPreferencesInitialTab('ai-engine');
               setIsPreferencesModalOpen(true);
             }}
-            className="text-[var(--text-secondary)] flex items-center gap-1.5 hover:text-[var(--text-main)] transition cursor-pointer focus:outline-none"
+            className="text-[var(--text-secondary)] flex items-center hover:text-[var(--text-main)] transition cursor-pointer focus:outline-none"
             title="클릭하여 AI 엔진 및 엔드포인트 설정 열기"
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${aiEngineStatus.dotClass}`} />
-            <span>{aiEngineStatus.label}</span>
+            <span className="truncate max-w-[160px]">{selectedModel}</span>
           </button>
 
+          {/* API Key Status (shown only when missing) */}
+          {aiEngineStatus.label === 'API 키 필요' && (
+            <>
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreferencesInitialTab('ai-engine');
+                  setIsPreferencesModalOpen(true);
+                }}
+                className="text-[var(--accent-primary)] hover:opacity-80 transition cursor-pointer focus:outline-none"
+                title="클릭하여 API 키 설정 열기"
+              >
+                {aiEngineStatus.label}
+              </button>
+            </>
+          )}
+
+          {currentActiveFile && (
+            <>
+              <span className="text-[var(--text-tertiary)]/50">|</span>
+              <span className="text-[var(--text-secondary)]">
+                줄 {(editorContent || '').split('\n').length} · 글자 {(editorContent || '').length}
+              </span>
+            </>
+          )}
         </div>
       </footer>
 
       {/* Centralized App Modal Orchestrator */}
+      <React.Suspense fallback={null}>
       <AppModalOrchestrator
         // Confirmation Dialogs
         pendingAction={pendingAction}
@@ -11056,6 +11039,7 @@ ${projectEvents
         // Toast
         onToast={showToast}
       />
+      </React.Suspense>
 
       {/* File Tree Context Menu (Right Click) */}
       <FileTreeContextMenu

@@ -1,17 +1,66 @@
-import katex from 'katex';
+import type katexType from 'katex';
 import { sanitizeHtml, sanitizeUrl, DOMPurify } from './securitySanitizer.ts';
 
 export { sanitizeHtml, sanitizeUrl, DOMPurify };
 
-let katexStylesPromise: Promise<void> | undefined;
+type KatexModule = typeof katexType;
 
-function loadKatexStyles(): void {
-  katexStylesPromise ??= import('katex/dist/katex.min.css')
-    .then(() => undefined)
-    .catch((error: unknown) => {
-      katexStylesPromise = undefined;
+let katexModule: KatexModule | null = null;
+let katexLoadPromise: Promise<KatexModule | null> | undefined;
+
+const MATH_DELIMITER_PATTERN = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(^|[^\\])\$[^\$\n\r]+?\$/m;
+
+export function hasMathDelimiters(text: string): boolean {
+  if (!text) return false;
+  return MATH_DELIMITER_PATTERN.test(text);
+}
+
+function hydrateDeferredKatex(katex: KatexModule): void {
+  if (typeof document === 'undefined') return;
+  const nodes = document.querySelectorAll<HTMLElement>('.katex-deferred[data-katex-formula]');
+  nodes.forEach((node) => {
+    const formula = node.getAttribute('data-katex-formula');
+    if (formula == null) return;
+    const displayMode = node.getAttribute('data-katex-display') === 'true';
+    try {
+      const rendered = katex.renderToString(formula.trim(), {
+        displayMode,
+        throwOnError: false,
+        output: 'htmlAndMathml',
+      });
+      node.innerHTML = sanitizeHtml(rendered);
+      node.classList.remove('katex-deferred', 'font-mono', 'text-xs');
+      node.removeAttribute('data-katex-formula');
+      node.removeAttribute('data-katex-display');
+    } catch {
+      // Keep escaped fallback text if KaTeX fails to parse the formula
+    }
+  });
+}
+
+export function loadKatex(): Promise<KatexModule | null> {
+  if (katexModule) return Promise.resolve(katexModule);
+  katexLoadPromise ??= Promise.all([
+    import('katex'),
+    import('katex/dist/katex.min.css').catch((error: unknown) => {
       console.error('Failed to load KaTeX styles:', error);
+    }),
+  ])
+    .then(([mod]) => {
+      const resolved = (mod as unknown as { default?: KatexModule }).default ?? (mod as unknown as KatexModule);
+      katexModule = resolved;
+      hydrateDeferredKatex(resolved);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('aipodium:katex-loaded'));
+      }
+      return resolved;
+    })
+    .catch((error: unknown) => {
+      katexLoadPromise = undefined;
+      console.error('Failed to load KaTeX:', error);
+      return null;
     });
+  return katexLoadPromise;
 }
 
 /**
@@ -30,7 +79,7 @@ function loadKatexStyles(): void {
  * - Images (![alt](url "title")), Linked images ([![alt](url)](link)), Reference links ([text][ref]), Autolinks (<https://...>, <email>)
  * - LaTeX / MathJax / KaTeX formulas ($...$ inline, $$...$$ display block, \(...\), \[...\])
  * - Fenced code blocks (```lang ... ```, ~~~lang ... ~~~) with copy button and language tag
- * - Footnotes ([^1] reference and [^1]: definition with back-links ↩)
+ * - Footnotes ([^1] reference and [^1]: definition with back-links )
  * - Definition lists (Term\n: Definition)
  * - Soft and hard line breaks
  */
@@ -50,11 +99,17 @@ function sanitizeHtmlFragment(html: string): string {
   return sanitizeHtml(html);
 }
 
-// Render Math Formula using KaTeX
+// Render Math Formula using lazily loaded KaTeX
 function renderMath(formula: string, displayMode: boolean): string {
-  loadKatexStyles();
+  const trimmed = formula.trim();
+  if (!katexModule) {
+    void loadKatex();
+    const escaped = trimmed.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escapedAttr = escapeAttr(trimmed);
+    return `<span class="katex katex-deferred font-mono text-xs" data-katex-formula="${escapedAttr}" data-katex-display="${displayMode ? 'true' : 'false'}">${escaped}</span>`;
+  }
   try {
-    return katex.renderToString(formula.trim(), {
+    return katexModule.renderToString(trimmed, {
       displayMode,
       throwOnError: false,
       output: 'htmlAndMathml'
@@ -776,7 +831,7 @@ export function renderMarkdownToHtml(md: string, options?: { isChat?: boolean })
       return `<li id="fn-${id}" class="text-[0.6875rem] text-[var(--text-muted)] my-1 leading-normal flex items-start gap-1">
         <span class="font-mono text-[var(--accent-primary)] font-semibold">[${id}]</span>
         <span>${formatInline(footnotes[id])}</span>
-        <a href="#fnref-${id}" class="text-[var(--accent-primary)] hover:opacity-80 font-semibold ml-1" title="Back to reference">↩</a>
+        <a href="#fnref-${id}" class="text-[var(--accent-primary)] hover:opacity-80 font-semibold ml-1" title="Back to reference"></a>
       </li>`;
     }).join('');
 

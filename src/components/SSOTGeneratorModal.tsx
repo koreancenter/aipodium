@@ -10,6 +10,10 @@ import {
 import { convertDocumentToMarkdown } from '../services/documentConverterService';
 import { DEFAULT_FALLBACK_MODELS } from '../config/models.config';
 import { WEB_LLM_MODEL_ID } from '../utils/webllmService';
+import { BaseModal } from './ui/BaseModal';
+import { useTranslation } from '../context/LanguageContext';
+import { getDocModalsTranslations } from '../locales/docModalsLocale';
+import { getActiveLanguage } from '../locales/language';
 
 export interface SSOTGeneratorConfig {
   selectedFolder: string;
@@ -129,7 +133,7 @@ export function resolveSSOTSourceContext(params: {
     sourceContent,
     chatContext,
     isValid,
-    errorMessage: isValid ? undefined : '⚠️ 분석할 에디터 내용이나 대화 내역이 없습니다.'
+    errorMessage: isValid ? undefined : getDocModalsTranslations(getActiveLanguage()).generator.noContent
   };
 }
 
@@ -178,14 +182,14 @@ const DEFAULT_FALLBACK_MODEL_OPTIONS: ModelOption[] = DEFAULT_FALLBACK_MODELS
 const DEFAULT_MODEL_ID = DEFAULT_FALLBACK_MODELS[0]?.id || 'gemini-2.5-flash';
 
 // Clean sanitized helper for filenames without consecutive underscores
-const sanitizeFolderName = (name: string): string => {
-  if (!name) return '프로젝트_마스터문서';
+const sanitizeFolderName = (name: string, defaultFile: string, suffix: string): string => {
+  if (!name) return defaultFile;
   const clean = name
     .trim()
     .replace(/[^\w가-힣\s-]/g, '')
     .replace(/[\s_-]+/g, '_')
     .replace(/^_+|_+$/g, '');
-  return clean ? `${clean}_마스터문서` : '프로젝트_마스터문서';
+  return clean ? `${clean}_${suffix}` : defaultFile;
 };
 
 export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
@@ -209,11 +213,12 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
   activeSessionId = '',
   onToast
 }) => {
+  const { t: { docModals: { generator: t } } } = useTranslation();
   const activeSelectedModel = selectedModel || currentModel;
   const activeProvider = provider || (currentProvider as ('cloud' | 'local-pc' | 'webllm')) || 'cloud';
 
   const [selectedFolder, setSelectedFolder] = useState<string>('');
-  const [docBaseName, setDocBaseName] = useState<string>('프로젝트_마스터문서');
+  const [docBaseName, setDocBaseName] = useState<string>(t.defaultFile);
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [showFilePicker, setShowFilePicker] = useState<boolean>(false);
   const [customPrompt, setCustomPrompt] = useState<string>('');
@@ -313,7 +318,8 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
     if (isOpen) {
       const folder = initialFolder || (availableFolders.length > 0 ? availableFolders[0] : 'Main Project');
       setSelectedFolder(folder);
-      setDocBaseName(sanitizeFolderName(folder));
+      const generator = getDocModalsTranslations(getActiveLanguage()).generator;
+      setDocBaseName(sanitizeFolderName(folder, generator.defaultFile, generator.fileSuffix));
 
       const files = folder && filesByFolder[folder] ? filesByFolder[folder] : [];
       setSelectedFiles(files);
@@ -329,7 +335,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
       }
 
       // Default Prompt
-      setCustomPrompt('선택된 소스 문서들의 핵심 내용을 종합하여 프로젝트의 명확한 기준이 되는 마스터 문서로 작성해 줘.');
+      setCustomPrompt(generator.defaultPrompt);
 
       // Bind initial model: activeSelectedModel if connected, or first connected model, or fallback
       const initialModel =
@@ -358,11 +364,11 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
       if (result && result.markdown && result.markdown.trim()) {
         setTemplateMarkdownContent(result.markdown.trim());
       } else {
-        throw new Error('문서 내용이 비어있거나 변환할 수 없습니다.');
+        throw new Error(t.emptyTemplate);
       }
     } catch (err: any) {
       console.error('Template conversion failed:', err);
-      setParsingError(err?.message || '문서 서식 분석에 실패했습니다.');
+      setParsingError(err?.message || t.templateError);
       setTemplateFileName('');
       setTemplateMarkdownContent('');
     } finally {
@@ -408,7 +414,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
     setSelectedFolder(newFolder);
     const files = newFolder && filesByFolder[newFolder] ? filesByFolder[newFolder] : [];
     setSelectedFiles(files);
-    setDocBaseName(sanitizeFolderName(newFolder));
+    setDocBaseName(sanitizeFolderName(newFolder, t.defaultFile, t.fileSuffix));
     setIsFolderDropdownOpen(false);
   };
 
@@ -425,7 +431,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
     id: f,
     label: f,
     tag: `@${f}`,
-    desc: '소스 파일'
+    desc: t.sourceFile
   }));
 
   const filteredMentions = mentionQuery
@@ -515,13 +521,13 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
 
     if (!sourceContent.trim() && !chatContext.trim()) {
       if (onToast) {
-        onToast('분석할 에디터 내용이나 대화 내역이 없습니다.', 'warn');
+        onToast(t.noContent, 'warn');
       }
       return;
     }
 
     const finalFiles = selectedFiles.length > 0 ? selectedFiles : availableFiles;
-    const cleanBase = docBaseName.trim().replace(/\.md$/i, '') || '프로젝트_마스터문서';
+    const cleanBase = docBaseName.trim().replace(/\.md$/i, '') || t.defaultFile;
     const finalTitle = `${cleanBase}.md`;
 
     // Dynamically resolve provider based on selected model and active provider context
@@ -564,23 +570,23 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
   const localModels = modelOptions.filter((m) => m.group === 'local');
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4 font-sans">
-      <div className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-[620px] w-full p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] space-y-4 text-[var(--text-muted)] flex flex-col">
+    <BaseModal titleId="ssot-generator-title" onClose={onClose} nested className="max-w-[620px] w-full p-6 space-y-4 flex flex-col font-sans">
         {/* Header */}
         <div className="px-6 py-4 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between -mx-6 -mt-6 mb-1 rounded-t-xl">
           <div>
-            <h2 className="text-sm font-medium text-[var(--text-main)] tracking-tight">
-              기준 문서 생성기
+            <h2 id="ssot-generator-title" className="text-sm font-medium text-[var(--text-main)] tracking-tight">
+              {t.title}
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              선택한 소스 파일들과 작성 지시사항을 바탕으로 마스터 기준 문서를 생성합니다.
+              {t.description}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
-            title="닫기"
+            title={t.close}
+            aria-label={t.close}
           >
             <X className="w-4 h-4" />
           </button>
@@ -595,7 +601,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
             <div className="space-y-1.5 relative" ref={folderDropdownRef}>
               <div className="flex items-center justify-between h-5">
                 <label className="text-xs text-[var(--text-muted)] font-medium">
-                  대상 소스 폴더
+                  {t.folder}
                 </label>
                 {currentFolderFiles.length > 0 && (
                   <button
@@ -603,7 +609,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                     onClick={() => setShowFilePicker((prev) => !prev)}
                     className="text-[0.6875rem] text-[var(--accent-primary)] hover:text-sky-300 font-normal flex items-center gap-0.5 cursor-pointer"
                   >
-                    <span>{showFilePicker ? '숨기기' : `${selectedFiles.length}/${currentFolderFiles.length}개`}</span>
+                    <span>{showFilePicker ? t.hide : t.selectedCount(selectedFiles.length, currentFolderFiles.length)}</span>
                     <ChevronDown className={`w-3 h-3 transition-transform ${showFilePicker ? 'rotate-180' : ''}`} />
                   </button>
                 )}
@@ -618,14 +624,14 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                 className="w-full bg-[var(--bg-surface)] border border-white/[0.07] hover:border-white/[0.14] rounded-md px-3 py-1.5 text-xs text-[var(--text-main)] flex items-center justify-between transition-colors cursor-pointer text-left focus:outline-none focus:border-white/[0.16]"
               >
                 <span className="truncate font-sans leading-none">
-                  {selectedFolder} · {filesByFolder[selectedFolder]?.length || 0}개 파일
+                  {selectedFolder} · {t.fileCount(filesByFolder[selectedFolder]?.length || 0)}
                 </span>
                 <ChevronDown className={`w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 transition-transform duration-150 ${isFolderDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {/* Dropdown Menu (absolute top-full, isolated from layout flow) */}
               {isFolderDropdownOpen && (
-                <div className="absolute top-full left-0 w-full z-50 mt-1.5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg overflow-hidden max-h-48 overflow-y-auto p-1 text-xs text-[var(--text-muted)]">
+                <div className="absolute top-full left-0 w-full z-[var(--z-dropdown)] mt-1.5 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg overflow-hidden max-h-48 overflow-y-auto p-1 text-xs text-[var(--text-muted)]">
                   <div className="space-y-0.5">
                     {folderOptions.map((f) => {
                       const isCurrent = f === selectedFolder;
@@ -641,7 +647,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                               : 'text-[var(--text-muted)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
                           }`}
                         >
-                          <span className="truncate">{f} · {count}개 파일</span>
+                          <span className="truncate">{f} · {t.fileCount(count)}</span>
                           {isCurrent && <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />}
                         </button>
                       );
@@ -655,7 +661,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between h-5">
                 <label className="text-xs text-[var(--text-muted)] font-medium">
-                  저장 파일명
+                  {t.filename}
                 </label>
               </div>
               <div className="flex items-center w-full h-8 bg-[var(--bg-surface)] border border-white/[0.07] rounded-md overflow-hidden focus-within:border-[rgba(var(--accent-rgb),0.45)] transition">
@@ -663,7 +669,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                   type="text"
                   value={docBaseName}
                   onChange={(e) => setDocBaseName(e.target.value.replace(/\.md$/i, ''))}
-                  placeholder="프로젝트_마스터문서"
+                  placeholder={t.defaultFile}
                   className="flex-1 h-full bg-transparent px-2.5 text-xs font-mono text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] focus:outline-none min-w-0"
                 />
                 <span className="h-full bg-[var(--bg-editor)] border-l border-white/[0.07] px-2 flex items-center text-xs text-[var(--text-muted)] font-mono select-none shrink-0">
@@ -677,7 +683,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
           {showFilePicker && currentFolderFiles.length > 0 && (
             <div className="bg-[var(--bg-surface)] border border-white/[0.07] rounded-md p-2.5 space-y-1.5 max-h-28 overflow-y-auto">
               <div className="text-[0.6875rem] text-[var(--text-muted)] font-normal px-0.5">
-                포함할 소스 파일 선택:
+                {t.chooseFiles}
               </div>
               <div className="grid grid-cols-2 gap-1.5">
                 {currentFolderFiles.map((file) => {
@@ -709,10 +715,10 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
           <div className="space-y-1.5 relative">
             <div className="flex items-center justify-between">
               <label className="text-xs text-[var(--text-muted)] font-medium">
-                작성 지시사항 및 프롬프트
+                {t.instructions}
               </label>
               <span className="text-[0.6875rem] bg-[var(--bg-surface)] text-[var(--accent-primary)] border border-white/[0.07] px-1.5 py-0.5 rounded-sm font-mono select-none">
-                @ 멘션 태그 지원
+                {t.mentions}
               </span>
             </div>
 
@@ -724,7 +730,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                 onChange={handleTextareaChange}
                 onKeyDown={handleTextareaKeyDown}
                 rows={4}
-                placeholder="폴더 내 파일들을 바탕으로 어떤 마스터 문서를 만들지 지시사항을 입력하세요. @ 입력 시 소스 파일을 빠르게 호출할 수 있습니다."
+                placeholder={t.promptPlaceholder}
                 className="w-full bg-transparent p-3 pb-1 text-xs font-mono text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] focus:outline-none resize-none leading-relaxed min-h-[96px]"
               />
 
@@ -746,7 +752,8 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isParsingTemplate}
                     className="p-1 hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded transition flex items-center justify-center cursor-pointer disabled:opacity-50"
-                    title="서식 기준 파일 첨부"
+                    title={t.attach}
+                    aria-label={t.attach}
                   >
                     <Paperclip className="w-3.5 h-3.5" />
                   </button>
@@ -756,7 +763,8 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                     type="button"
                     onClick={handleTriggerMention}
                     className="p-1 hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded transition flex items-center justify-center cursor-pointer"
-                    title="소스 파일 멘션"
+                    title={t.mention}
+                    aria-label={t.mention}
                   >
                     <AtSign className="w-3.5 h-3.5" />
                   </button>
@@ -765,19 +773,20 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                   {isParsingTemplate && (
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--accent-primary)] bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/25 px-2 py-0.5 rounded select-none animate-pulse">
                       <Loader2 className="w-3 h-3 animate-spin text-[var(--accent-primary)]" />
-                      <span>서식 구조 분석 중...</span>
+                      <span>{t.parsing}</span>
                     </div>
                   )}
 
                   {/* Parsing complete chip */}
                   {!isParsingTemplate && templateFileName && (
                     <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-main)] bg-[var(--bg-editor)] border border-[var(--border-structural)] px-2 py-0.5 rounded max-w-[360px] select-none">
-                      <span className="truncate">📄 {templateFileName} · 서식 템플릿 준비 완료</span>
+                      <span className="truncate">{templateFileName} · {t.templateReady}</span>
                       <button
                         type="button"
                         onClick={handleRemoveTemplate}
                         className="text-[var(--text-muted)] hover:text-rose-400 p-0.5 rounded transition cursor-pointer shrink-0"
-                        title="서식 템플릿 제거"
+                        title={t.removeTemplate}
+                        aria-label={t.removeTemplate}
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -791,6 +800,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setParsingError(null)}
+                        aria-label={t.close}
                         className="text-rose-400 hover:text-rose-200 p-0.5 rounded cursor-pointer"
                       >
                         <X className="w-3 h-3" />
@@ -802,9 +812,9 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
 
               {/* Interactive @ Mention Dropdown */}
               {showMentionPopup && filteredMentions.length > 0 && (
-                <div className="absolute left-0 bottom-full mb-1 w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto z-50 p-1 divide-y divide-white/[0.07]">
+                <div className="absolute left-0 bottom-full mb-1 w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] max-h-48 overflow-y-auto z-[var(--z-dropdown)] p-1 divide-y divide-white/[0.07]">
                   <div className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] flex items-center justify-between bg-[var(--bg-surface)] rounded-t-md">
-                    <span>멘션 선택 · 방향키 탐색 및 엔터 삽입</span>
+                    <span>{t.mentionHelp}</span>
                     <span className="text-xs text-[var(--accent-primary)] font-mono">@{mentionQuery}</span>
                   </div>
                   <div className="py-1 space-y-0.5">
@@ -829,7 +839,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                             </span>
                           </div>
                           <span className="text-[0.625rem] opacity-60 ml-2 shrink-0 font-mono">
-                            파일
+                            {t.file}
                           </span>
                         </div>
                       );
@@ -845,7 +855,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
             {/* Left: Model Selector Trigger & Popover strictly anchored */}
             <div className="flex items-center gap-2">
               <span className="text-xs text-[var(--text-muted)] shrink-0 select-none font-medium">
-                구동 모델:
+                {t.model}
               </span>
 
               <div className="relative" ref={modelDropdownRef}>
@@ -858,18 +868,18 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                     {selectedModelObj?.name || selectedModelId}
                   </span>
                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/[0.07] text-[var(--text-muted)] shrink-0 font-medium">
-                    {selectedModelObj?.group === 'local' ? '로컬' : '클라우드'}
+                    {selectedModelObj?.group === 'local' ? t.local : t.cloud}
                   </span>
                   <ChevronDown className={`w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 transition-transform duration-150 ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* Dropdown Options Popup */}
                 {isModelDropdownOpen && (
-                  <div className="absolute bottom-full left-0 mb-2 w-64 max-h-56 overflow-y-auto bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50">
+                  <div className="absolute bottom-full left-0 mb-2 w-64 max-h-56 overflow-y-auto bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-lg shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)]">
                     {cloudModels.length > 0 && (
                       <div className="space-y-0.5 pb-1">
                         <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
-                          클라우드 모델
+                          {t.cloudModels}
                         </div>
                         <div className="space-y-0.5">
                           {cloudModels.map((m) => {
@@ -901,7 +911,7 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                     {localModels.length > 0 && (
                       <div className={`space-y-0.5 pt-1 ${cloudModels.length > 0 ? 'border-t border-[var(--border-structural)]' : ''}`}>
                         <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
-                          로컬 AI
+                          {t.localAi}
                         </div>
                         <div className="space-y-0.5">
                           {localModels.map((m) => {
@@ -941,21 +951,19 @@ export const SSOTGeneratorModal: React.FC<SSOTGeneratorModalProps> = ({
                 onClick={onClose}
                 className="px-3.5 py-1.5 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition whitespace-nowrap cursor-pointer shrink-0"
               >
-                취소
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 className="px-4 py-1.5 rounded-md text-xs font-semibold bg-[#F1F5F9] hover:bg-white text-[#0F172A] transition shadow-sm flex items-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
-                title="선택된 소스 문서들을 분석 종합하여 맞춤형 기준 문서를 생성합니다"
+                title={t.generateTitle}
               >
-                <span>기준 문서 생성</span>
+                <span>{t.generate}</span>
               </button>
             </div>
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </BaseModal>
   );
 };

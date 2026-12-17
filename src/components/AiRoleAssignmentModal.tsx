@@ -5,9 +5,11 @@ import {
   Check
 } from 'lucide-react';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
 import type { AiRoleModels } from '../types';
 import { DEFAULT_AI_ROLE_MODELS } from '../types';
 import { getModelDisplayName as getConfigDisplayName } from '../config/models.config';
+import { useTranslation } from '../context/LanguageContext';
 
 export interface ModelOptionItem {
   id: string;
@@ -26,40 +28,6 @@ export interface AiRoleAssignmentModalProps {
   onOpenAiEngineSettings?: () => void;
 }
 
-interface RoleRowMeta {
-  key: keyof AiRoleModels;
-  title: string;
-  shortDesc: string;
-}
-
-const ROLE_METAS: RoleRowMeta[] = [
-  {
-    key: 'chat',
-    title: '대화 및 질의',
-    shortDesc: '좌측 패널 대화 및 코드 상담'
-  },
-  {
-    key: 'ghostWriter',
-    title: '인라인 보조',
-    shortDesc: '에디터 실시간 문장 및 코드 자동 완성'
-  },
-  {
-    key: 'architect',
-    title: '기획 및 종합',
-    shortDesc: '통합 마크다운 문서 자동 생성'
-  },
-  {
-    key: 'ssot',
-    title: 'SSOT 생성',
-    shortDesc: 'SSOT 마스터 문서 생성 및 종합'
-  },
-  {
-    key: 'critic',
-    title: '품질 검수 및 감사',
-    shortDesc: '문서 모순점 및 누락 항목 정밀 검사'
-  }
-];
-
 export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
   isOpen,
   onClose,
@@ -69,6 +37,14 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
   onToast,
   onOpenAiEngineSettings
 }) => {
+  const { t: { driveSecurity: { roleAssignment: t } } } = useTranslation();
+  const roleMetas: Array<{ key: keyof AiRoleModels; title: string; shortDesc: string }> = [
+    { key: 'chat', ...t.roles.chat },
+    { key: 'ghostWriter', ...t.roles.inline },
+    { key: 'architect', ...t.roles.planning },
+    { key: 'ssot', ...t.roles.ssot },
+    { key: 'critic', ...t.roles.review },
+  ];
   const [localRoles, setLocalRoles] = useState<AiRoleModels>(() => ({
     ...DEFAULT_AI_ROLE_MODELS,
     ...roleModels
@@ -148,7 +124,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
         ssot: 'gemini-2.5-pro',
         critic: 'gemini-2.5-pro'
       });
-      onToast('초고속 균형형 프리셋이 적용되었습니다.', 'info');
+      onToast(t.presetFast, 'info');
     } else if (type === 'deep') {
       setLocalRoles({
         chat: 'gemini-2.5-pro',
@@ -157,11 +133,11 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
         ssot: 'gemini-2.5-pro',
         critic: 'gemini-2.5-pro'
       });
-      onToast('심층 추론 특화형 프리셋이 적용되었습니다.', 'info');
+      onToast(t.presetDeep, 'info');
     } else if (type === 'local') {
       const localModels = availableModels.filter((m) => m.group === 'local');
       if (localModels.length === 0) {
-        onToast('감지된 로컬 Ollama 모델이 없습니다. 엔진 설정에서 연결을 확인하세요.', 'warn');
+        onToast(t.noOllama, 'warn');
         return;
       }
       const primaryLocal = localModels[0]?.id || 'llama-3.3-70b';
@@ -174,40 +150,34 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
         ssot: coderLocal,
         critic: primaryLocal
       });
-      onToast('로컬 모델 독립형 프리셋이 적용되었습니다.', 'info');
+      onToast(t.presetLocal, 'info');
     }
   };
 
   const handleSave = () => {
     onSaveRoleModels(localRoles);
-    onToast('역할별 AI 모델 지정이 성공적으로 저장되었습니다.', 'success');
+    onToast(t.saved, 'success');
     onClose();
   };
 
   const handleReset = () => {
     setLocalRoles(DEFAULT_AI_ROLE_MODELS);
-    onToast('기본 권장 모델 배치로 초기화되었습니다.', 'info');
+    onToast(t.resetDone, 'info');
   };
 
   const cloudModels = completeModelList.filter((m) => m.group === 'cloud');
   const localModels = completeModelList.filter((m) => m.group === 'local');
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs font-sans"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="relative w-full max-w-2xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col max-h-[90vh] overflow-hidden">
+    <BaseModal titleId="role-assignment-title" onClose={onClose} nested overlayClassName="p-3 sm:p-4" className="w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden font-sans">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)]/90 shrink-0">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-xs font-medium text-[var(--text-main)]">역할별 AI 모델 지정</h2>
+            <h2 id="role-assignment-title" className="text-xs font-medium text-[var(--text-main)]">{t.heading}</h2>
             <HelpTooltip
               side="bottom"
               align="left"
-              content="대화, 인라인 보조, 기획, 검수 등 작업 성격에 맞게 AI 모델을 개별 배치합니다."
+              content={t.helpContent}
             />
           </div>
 
@@ -220,16 +190,17 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
                   onOpenAiEngineSettings();
                 }}
                 className="hidden sm:inline-flex items-center px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] rounded-md transition cursor-pointer font-normal"
-                title="공급자 API 키 및 로컬 서버 연결 관리"
+                title={t.manageProvidersTitle}
               >
-                엔진 공급자 관리
+                {t.manageProviders}
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
               className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded-md transition cursor-pointer"
-              title="닫기"
+              title={t.close}
+              aria-label={t.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -239,7 +210,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
         {/* Compact Preset Strip */}
         <div className="px-5 py-2.5 bg-[var(--bg-surface)]/60 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0 flex-wrap text-xs">
           <div className="flex items-center gap-1 text-[var(--text-muted)]">
-            <span className="text-[11px] font-normal text-[var(--text-muted)]">권장 프리셋:</span>
+            <span className="text-[11px] font-normal text-[var(--text-muted)]">{t.recommendedPresets}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -248,29 +219,29 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
               onClick={() => handleApplyPreset('balanced')}
               className="px-2.5 py-1 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition cursor-pointer font-normal"
             >
-              초고속 균형형
+              {t.presetFastLabel}
             </button>
             <button
               type="button"
               onClick={() => handleApplyPreset('deep')}
               className="px-2.5 py-1 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition cursor-pointer font-normal"
             >
-              심층 추론 특화형
+              {t.presetDeepLabel}
             </button>
             <button
               type="button"
               onClick={() => handleApplyPreset('local')}
               className="px-2.5 py-1 rounded text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition cursor-pointer font-normal"
             >
-              로컬 독립형
+              {t.presetLocalLabel}
             </button>
             <button
               type="button"
               onClick={handleReset}
               className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] rounded transition cursor-pointer font-normal"
-              title="기본 설정으로 초기화"
+              title={t.resetTitle}
             >
-              초기화
+              {t.reset}
             </button>
           </div>
         </div>
@@ -280,7 +251,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
           ref={dropdownRef}
           className="flex-1 overflow-y-auto px-5 py-4 bg-[var(--bg-editor)] min-h-0 divide-y divide-white/[0.07] pb-16"
         >
-          {ROLE_METAS.map((meta, index) => {
+          {roleMetas.map((meta, index) => {
             const currentModelId = localRoles[meta.key] || DEFAULT_AI_ROLE_MODELS[meta.key];
             const isDropdownOpen = openDropdownKey === meta.key;
             const openUpward = index >= 3;
@@ -324,11 +295,11 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
                     <div
                       className={`absolute right-0 ${
                         openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-                      } w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 max-h-56 overflow-y-auto`}
+                      } w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] max-h-56 overflow-y-auto`}
                     >
                       {/* 클라우드 모델 섹션 */}
                       <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
-                        클라우드 모델
+                        {t.cloudModels}
                       </div>
                       <div className="space-y-0.5">
                         {cloudModels.map((m) => {
@@ -361,7 +332,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
                       {localModels.length > 0 && (
                         <div className="mt-1 pt-1 border-t border-white/[0.07]">
                           <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
-                            로컬 AI
+                            {t.localAi}
                           </div>
                           <div className="space-y-0.5">
                             {localModels.map((m) => {
@@ -402,7 +373,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-white/[0.07] bg-[var(--bg-surface)]/90 shrink-0">
           <div className="text-[11px] text-[var(--text-muted)] hidden sm:block font-normal">
-            지정된 모델은 각 기능 실행 시 자동으로 호출됩니다.
+            {t.footerNote}
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -411,18 +382,17 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
               onClick={onClose}
               className="px-3 py-1.5 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition cursor-pointer font-normal"
             >
-              취소
+              {t.cancel}
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-3.5 py-1.5 rounded-md text-xs font-medium text-[#0F172A] bg-[#F1F5F9] hover:bg-white transition cursor-pointer shadow-xs"
+              className="px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--btn-primary-fg)] bg-[var(--btn-primary-bg)] hover:bg-white transition cursor-pointer shadow-xs"
             >
-              역할 모델 저장
+              {t.saveRoles}
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

@@ -5,7 +5,7 @@ import { getDocModalsTranslations, type DocModalsTranslations } from '../locales
 import {
   HelpCircle,
   X,
-  Sparkles,
+  Bot,
   Heading,
   Bold,
   Italic,
@@ -259,7 +259,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[99999] pointer-events-auto"
+      className="fixed inset-0 z-[var(--z-floating-menu)] pointer-events-auto"
       onWheel={(e) => e.stopPropagation()}
     >
       {/* Invisible backdrop to capture outside clicks and close popover */}
@@ -283,7 +283,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
           left: `${coords.left}px`,
           maxWidth: 'min(480px, calc(100vw - 24px))'
         }}
-        className="w-[480px] max-h-[520px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[100000] text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 overflow-hidden season-shell"
+        className="w-[480px] max-h-[520px] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[var(--z-floating-menu)] text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 overflow-hidden season-shell"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}
@@ -339,7 +339,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
                   onClick={() => setActiveTab(idx)}
                   className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[0.6875rem] font-medium whitespace-nowrap transition cursor-pointer ${
                     isActive
-                      ? 'bg-[#F1F5F9] text-[#0F172A] shadow-xs'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] shadow-xs'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
                   }`}
                 >
@@ -389,7 +389,7 @@ export const MarkdownHelpPopover: React.FC<MarkdownHelpPopoverProps> = ({
                             <button
                               type="button"
                               onClick={() => handleInsert(item.exampleSnippet)}
-                              className="p-1 px-1.5 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[0.625rem] font-medium transition flex items-center gap-1 cursor-pointer"
+                              className="p-1 px-1.5 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-[0.625rem] font-medium transition flex items-center gap-1 cursor-pointer"
                               title={t.insertTitle}
                             >
                               <Plus className="w-3 h-3" />

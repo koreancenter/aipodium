@@ -10,6 +10,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchOllamaTags, DEFAULT_FALLBACK_MODELS, getModelDisplayName } from '../config/models.config';
 import { useAuth } from '../context/AuthContext';
+import { useTranslation } from '../context/LanguageContext';
+import { getSettingsTranslations } from '../locales/settingsLocale';
+import { getActiveLanguage } from '../locales/language';
 import {
   getModelSelectorLabel,
   isModelSelected,
@@ -45,9 +48,11 @@ export interface InlineModelSelectorProps {
   localEndpoint?: string;
   onSelectDefaultLocalTag?: (tag: string) => void;
   apiKeys?: Record<string, string>;
+  onOpenChange?: (isOpen: boolean) => void;
+  onAfterSingleSelect?: () => void;
 }
 
-export type LuxuryModelPickerPopoverProps = InlineModelSelectorProps;
+export type ModelPickerPopoverProps = InlineModelSelectorProps;
 
 const DEFAULT_PINNED_MODELS = ['gemini-2.5-flash'];
 
@@ -97,22 +102,11 @@ export const getModelTierBadge = (m: ModelOptionItem): string | null => {
 
 export const getModelDescription = (m: ModelOptionItem): string => {
   const id = m.id.toLowerCase();
-  if (id === 'gemini-2.5-flash') return '일상 대화 및 빠른 요약 전용';
-  if (id === 'gemini-2.5-pro') return '복잡한 코드 분석 및 심층 논리 추론';
-  if (id === 'gemini-2.5-flash-lite') return '초경량 초고속 실시간 응답';
-  if (id === 'gpt-4o') return '플래그십 멀티모달 고성능 추론';
-  if (id === 'gpt-4o-mini') return '경제적인 고속 경량화 추론';
-  if (id === 'o3-mini') return '수학 및 과학 심층 논리 추론';
-  if (id === 'claude-3.5-sonnet') return '고난도 코딩 및 시스템 아키텍처 분석';
-  if (id === 'claude-3.5-haiku') return '초고속 실시간 응답 및 텍스트 처리';
-  if (id === 'deepseek-chat') return '오픈 아키텍처 범용 코딩 및 대화';
-  if (id === 'deepseek-reasoner') return '단계별 강화학습 심층 추론';
-  if (id === 'llama-3.3-70b-versatile') return 'Groq LPU 초고속 하드웨어 가속 추론';
-  if (id === 'llama-3.1-8b-instant') return 'Groq 초경량 즉각 응답 추론';
-  if (id === 'qwen2.5-0.5b-instruct') return 'WebGPU 브라우저 내장 인메모리 실행';
+  const t = getSettingsTranslations(getActiveLanguage()).modelPicker;
+  if (t.descriptions[id]) return t.descriptions[id];
   if (m.desc) return m.desc;
-  if (m.group === 'local') return '로컬 설치 및 브라우저 오프라인 추론';
-  return '클라우드 인텔리전스 모델';
+  if (m.group === 'local') return t.localDescription;
+  return t.cloudDescription;
 };
 
 interface NavigableModelEntry {
@@ -136,13 +130,24 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   onRefreshOllama,
   localEndpoint = 'http://localhost:11434',
   apiKeys: propsApiKeys,
+  onOpenChange,
+  onAfterSingleSelect,
 }) => {
+  const { t: { settings: { modelPicker: t } } } = useTranslation();
   const auth = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<'all' | 'cloud' | 'local'>('all');
   const [isRefetching, setIsRefetching] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  const setPopoverOpen = useCallback(
+    (nextOpen: boolean) => {
+      setIsOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange]
+  );
 
   const popoverRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -200,10 +205,10 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
     let updated: string[];
     if (pinnedIds.includes(modelId)) {
       updated = pinnedIds.filter((id) => id !== modelId);
-      onShowToast?.('즐겨찾기에서 해제되었습니다.', 'info');
+      onShowToast?.(t.unpinned, 'info');
     } else {
       updated = [...pinnedIds, modelId];
-      onShowToast?.('즐겨찾기에 고정되었습니다.', 'success');
+      onShowToast?.(t.pinned, 'success');
     }
     savePinnedIds(updated);
   };
@@ -218,7 +223,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         buttonRef.current &&
         !buttonRef.current.contains(target)
       ) {
-        setIsOpen(false);
+        setPopoverOpen(false);
       }
     };
 
@@ -228,7 +233,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, setPopoverOpen]);
 
   // Dynamic boundary alignment: ensures popover never overflows chat panel bounds or overlaps resizers
   const [popoverShift, setPopoverShift] = useState<number>(0);
@@ -257,22 +262,23 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         const buttonLeftInContainer = buttonRect.left - containerRect.left;
         const maxRightInContainer = containerRect.width - margin;
         const popoverRightInContainer = buttonLeftInContainer + popoverWidth;
+        const safeLeftEdge = containerRect.left + margin;
+        const minDelta = safeLeftEdge - buttonRect.left;
 
         if (popoverRightInContainer > maxRightInContainer) {
           const delta = maxRightInContainer - popoverRightInContainer;
-          const minDelta = margin - buttonLeftInContainer;
           setPopoverShift(Math.max(delta, minDelta));
         } else {
-          const minDelta = margin - buttonLeftInContainer;
           setPopoverShift(Math.max(0, minDelta));
         }
       } else {
         const rightEdge = buttonRect.left + popoverWidth;
         const maxRight = window.innerWidth - margin;
+        const minDelta = margin - buttonRect.left;
         if (rightEdge > maxRight) {
-          setPopoverShift(maxRight - rightEdge);
+          setPopoverShift(Math.max(maxRight - rightEdge, minDelta));
         } else {
-          setPopoverShift(0);
+          setPopoverShift(Math.max(0, minDelta));
         }
       }
     };
@@ -285,7 +291,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
       buttonRef.current?.closest<HTMLElement>('section');
 
     let ro: ResizeObserver | null = null;
-    if (containerEl && typeof ResizeObserver !== 'undefined') {
+    if (typeof ResizeObserver !== 'undefined' && containerEl) {
       ro = new ResizeObserver(() => {
         alignPopover();
       });
@@ -349,7 +355,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   const activeCount = activeModelIds.length;
   const hasMultipleModels = mode !== 'single' && activeCount >= 2;
 
-  const chipLabel = getModelSelectorLabel(mode, activeCount, primaryModelName);
+  const chipLabel = mode === 'routing' ? t.routingLabel(activeCount) : getModelSelectorLabel(mode, activeCount, primaryModelName);
 
   const isChecked = useCallback((modelId: string): boolean => {
     return isModelSelected(modelId, selectedModel, selectedMultiModels, mode);
@@ -364,7 +370,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
 
     if (currentlyChecked) {
       if (currentSelection.length <= 1) {
-        onShowToast?.('최소 1개 이상의 모델을 선택해야 합니다.', 'warn');
+        onShowToast?.(t.minimum, 'warn');
         return;
       }
       const updated = currentSelection.filter((id) => id !== cleanId && id !== modelId);
@@ -383,7 +389,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         }
       }
     }
-  }, [isChecked, selectedMultiModels, selectedModel, onShowToast, onSelectMultiModels, onSelectModel, auth]);
+  }, [isChecked, selectedMultiModels, selectedModel, onShowToast, onSelectMultiModels, onSelectModel, auth, t]);
 
   const handleModeSelect = (nextMode: ModelSelectionMode) => {
     if (nextMode === 'single') {
@@ -452,13 +458,13 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   }, [allResolvedModels, isModelAvailable]);
 
   const openSettingsPanel = useCallback(() => {
-    setIsOpen(false);
+    setPopoverOpen(false);
     if (onOpenSettings) {
       onOpenSettings('ai-engine');
     } else if (onOpenRoleModal) {
       onOpenRoleModal();
     }
-  }, [onOpenSettings, onOpenRoleModal]);
+  }, [onOpenSettings, onOpenRoleModal, setPopoverOpen]);
 
   const handleRefetchTags = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -470,13 +476,13 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         const ep = (localEndpoint || 'http://localhost:11434').trim().replace(/\/+$/, '');
         const tags = await fetchOllamaTags(ep);
         if (tags && tags.length > 0) {
-          onShowToast?.(`로컬 Ollama 모델 ${tags.length}개가 감지되었습니다.`, 'success');
+          onShowToast?.(t.detected(tags.length), 'success');
         } else {
-          onShowToast?.('감지된 로컬 Ollama 모델이 없습니다.', 'info');
+          onShowToast?.(t.noneDetected, 'info');
         }
       }
     } catch {
-      onShowToast?.('태그 확인 중 오류가 발생했습니다.', 'error');
+      onShowToast?.(t.tagError, 'error');
     } finally {
       setIsRefetching(false);
     }
@@ -497,10 +503,12 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         auth.setDefaultModel(m.id);
       }
       onSelectMultiModels([m.id]);
+      setPopoverOpen(false);
+      onAfterSingleSelect?.();
     } else {
       handleModelToggle(m.id);
     }
-  }, [mode, onSelectModel, auth, onSelectMultiModels, handleModelToggle]);
+  }, [mode, onSelectModel, auth, onSelectMultiModels, setPopoverOpen, onAfterSingleSelect, handleModelToggle]);
 
   // Flat ordered list of visible interactive rows for keyboard navigation
   const navigableEntries = useMemo<NavigableModelEntry[]>(() => {
@@ -577,7 +585,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   const handlePaletteKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      setIsOpen(false);
+      setPopoverOpen(false);
       buttonRef.current?.focus();
       return;
     }
@@ -608,7 +616,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   };
 
   const renderEmptyState = (
-    message: string = '연결된 클라우드 모델이 없습니다',
+    message: string = t.noCloud,
     showSettingsButton: boolean = true
   ) => (
     <div className="py-7 px-3 text-center flex flex-col items-center justify-center space-y-2.5">
@@ -619,7 +627,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
           onClick={openSettingsPanel}
           className="px-3 py-1.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-[var(--text-main)] text-xs font-medium border border-white/[0.08] transition-colors cursor-pointer"
         >
-          API 키 등록하기
+          {t.addKey}
         </button>
       )}
     </div>
@@ -669,7 +677,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
               <div
                 className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
                   checked
-                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[#0F172A]'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--btn-primary-fg)]'
                     : 'border-white/20 group-hover:border-white/35 bg-transparent'
                 }`}
               >
@@ -704,8 +712,8 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                   ? 'text-amber-400/90 opacity-100'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] opacity-0 group-hover:opacity-100'
               }`}
-              title={isPinned ? '즐겨찾기 고정 해제' : '즐겨찾기 고정'}
-              aria-label={isPinned ? '즐겨찾기 고정 해제' : '즐겨찾기 고정'}
+              title={isPinned ? t.unpin : t.pin}
+              aria-label={isPinned ? t.unpin : t.pin}
             >
               <Star className="w-3 h-3 stroke-[1.5]" fill={isPinned ? 'currentColor' : 'none'} />
             </button>
@@ -735,20 +743,20 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
       <div className="mt-1">
         <div className="px-3 pt-2.5 pb-1 flex items-center justify-between select-none">
           <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-            로컬 AI · Ollama
+            {t.localOllama}
           </span>
           <div className="flex items-center gap-1.5">
             {hasDetected && (
               <span className="text-[10.5px] text-[var(--text-tertiary)] tabular-nums">
-                {detectedOllamaModels.length}개 연결됨
+                {t.connected(detectedOllamaModels.length)}
               </span>
             )}
             <button
               type="button"
               onClick={handleRefetchTags}
               className="p-0.5 rounded text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition-colors cursor-pointer"
-              title="로컬 Ollama 모델 새로고침"
-              aria-label="로컬 Ollama 모델 새로고침"
+              title={t.refreshLocal}
+              aria-label={t.refreshLocal}
             >
               <RefreshCw className={`w-3 h-3 ${isRefetching ? 'animate-spin text-[var(--accent-primary)]' : ''}`} />
             </button>
@@ -762,7 +770,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
         ) : (
           <div className="px-3 py-2.5 rounded-lg bg-white/[0.02] border border-white/[0.06] flex items-center justify-between gap-2">
             <span className="text-[11.5px] text-[var(--text-tertiary)] truncate">
-              감지된 로컬 Ollama 모델 없음
+              {t.noLocal}
             </span>
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -771,7 +779,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                 className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
               >
                 <RefreshCw className={`w-2.5 h-2.5 ${isRefetching ? 'animate-spin text-[var(--accent-primary)]' : ''}`} />
-                <span>새로고침</span>
+                <span>{t.refresh}</span>
               </button>
               {(onOpenSettings || onOpenRoleModal) && (
                 <>
@@ -781,7 +789,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                     onClick={openSettingsPanel}
                     className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
                   >
-                    연결 설정
+                    {t.connection}
                   </button>
                 </>
               )}
@@ -798,7 +806,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => setPopoverOpen(!isOpen)}
         className={`h-6 min-w-0 max-w-full md:max-w-[220px] px-2 rounded-md text-[0.6875rem] font-normal flex items-center gap-1.5 transition-colors cursor-pointer ${
           isOpen
             ? 'bg-white/[0.08] text-[var(--accent-primary)]'
@@ -806,7 +814,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
             ? 'text-[var(--accent-primary)] hover:bg-white/[0.06]'
             : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
         }`}
-        title={`AI 모델 선택: ${chipLabel} (클릭하여 열기)`}
+        title={t.select(chipLabel)}
       >
         <span className="truncate text-left font-normal">{chipLabel}</span>
         <ChevronDown
@@ -839,7 +847,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="모델 검색..."
+                placeholder={t.search}
                 className="flex-1 min-w-0 bg-transparent text-[12.5px] font-normal text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] outline-none"
               />
               {searchQuery && (
@@ -851,7 +859,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                   }}
                   className="text-[var(--text-tertiary)] hover:text-[var(--text-main)] text-[10.5px] px-1 cursor-pointer transition-colors shrink-0"
                 >
-                  지우기
+                  {t.clear}
                 </button>
               )}
               {(onOpenSettings || onOpenRoleModal) && (
@@ -859,8 +867,8 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                   type="button"
                   onClick={openSettingsPanel}
                   className="p-1 -mr-1 text-[var(--text-tertiary)] hover:text-[var(--text-main)] hover:bg-white/[0.05] rounded-md transition-colors shrink-0 cursor-pointer"
-                  title="AI 엔진 및 설정 열기"
-                  aria-label="AI 엔진 및 설정 열기"
+                  title={t.settings}
+                  aria-label={t.settings}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                 </button>
@@ -880,7 +888,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
                   }`}
                 >
-                  전체
+                  {t.all}
                 </button>
                 <button
                   type="button"
@@ -891,7 +899,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
                   }`}
                 >
-                  클라우드
+                  {t.cloud}
                 </button>
                 <button
                   type="button"
@@ -901,9 +909,9 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                       ? 'text-[var(--text-main)] font-medium'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
                   }`}
-                  title="로컬 AI 선택 및 새로고침"
+                  title={t.selectLocal}
                 >
-                  <span>로컬 AI</span>
+                  <span>{t.local}</span>
                   {isRefetching && (
                     <RefreshCw className="w-2.5 h-2.5 text-[var(--accent-primary)] animate-spin" />
                   )}
@@ -913,9 +921,9 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
               {/* Right Mode Switcher */}
               <div className="flex items-center gap-0.5 bg-white/[0.03] p-0.5 rounded-md shrink-0">
                 {([
-                  ['single', '단일'],
-                  ['multi', '비교'],
-                  ['routing', '라우팅'],
+                  ['single', t.single],
+                  ['multi', t.compare],
+                  ['routing', t.routing],
                 ] as const).map(([value, label]) => (
                   <button
                     key={value}
@@ -945,7 +953,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                   {query &&
                     pinnedList.filter((m) => m.group === 'local').length === 0 &&
                     remainingLocalList.length === 0 &&
-                    renderEmptyState('일치하는 로컬 모델이 없습니다.', false)}
+                    renderEmptyState(t.noLocalMatch, false)}
                 </div>
               )}
 
@@ -957,8 +965,8 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                   {availableModels.filter((m) => m.group === 'cloud').length === 0 &&
                     renderEmptyState(
                       query && hasAnyConfiguredCloud
-                        ? '일치하는 클라우드 모델이 없습니다.'
-                        : '연결된 클라우드 모델이 없습니다',
+                        ? t.noCloudMatch
+                        : t.noCloud,
                       !query || !hasAnyConfiguredCloud
                     )}
                 </div>
@@ -974,7 +982,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                     <div className="mt-1">
                       <div className="px-3 pt-2.5 pb-1 flex items-center justify-between select-none">
                         <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                          브라우저 내장 AI · WebGPU
+                          {t.browser}
                         </span>
                       </div>
                       <div className="space-y-0.5">
@@ -987,7 +995,7 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
 
                   {availableModels.length === 0 &&
                     renderEmptyState(
-                      query ? '일치하는 모델이 없습니다.' : '연결된 클라우드 모델이 없습니다',
+                      query ? t.noMatch : t.noCloud,
                       !query
                     )}
                 </div>
@@ -1001,10 +1009,9 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
                 onClick={openSettingsPanel}
                 className="text-[11px] text-[var(--text-tertiary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
               >
-                API 키 관리 ↗
-              </button>
+                {t.manageKeys} </button>
               <span className="text-[10px] text-[var(--text-tertiary)] font-mono tabular-nums">
-                ↑↓ · ↵ 선택
+                {t.keyboardHint}
               </span>
             </div>
           </motion.div>
@@ -1014,5 +1021,5 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   );
 };
 
-export const LuxuryModelPickerPopover = InlineModelSelector;
+export const ModelPickerPopover = InlineModelSelector;
 export default InlineModelSelector;

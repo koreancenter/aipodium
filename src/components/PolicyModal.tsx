@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldAlert, FileText, ShieldCheck, Check } from 'lucide-react';
+import { BaseModal } from './ui/BaseModal';
 
 export type PolicyType = 'privacy' | 'terms' | 'disclaimer';
 
@@ -29,12 +30,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
   const isKr = lang === 'KR';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col w-full max-w-2xl max-h-[86vh] overflow-hidden text-[var(--text-main)] font-sans"
-        role="dialog"
-        aria-modal="true"
-      >
+    <BaseModal titleId="policy-modal-title" onClose={onClose} overlayClassName="p-3 sm:p-6" className="flex flex-col w-full max-w-2xl max-h-[86vh] overflow-hidden font-sans">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-[var(--bg-surface)]/90 border-b border-white/[0.07]">
           <div className="flex items-center gap-3">
@@ -42,7 +38,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
               <FileText className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-semibold text-[var(--text-main)] tracking-tight">
+              <h2 id="policy-modal-title" className="text-sm sm:text-base font-semibold text-[var(--text-main)] tracking-tight">
                 {isKr ? 'AI Podium 정책 및 면책 고지' : 'AI Podium Policies & Disclaimers'}
               </h2>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -76,7 +72,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
             <span>{isKr ? '면책 고지' : 'Disclaimer'}</span>
             {activeTab === 'disclaimer' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
 
@@ -92,7 +88,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             <span>{isKr ? '개인정보 처리방침' : 'Privacy Policy'}</span>
             {activeTab === 'privacy' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
 
@@ -108,7 +104,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <FileText className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span>{isKr ? '이용약관' : 'Terms of Use'}</span>
             {activeTab === 'terms' && (
-              <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
+              <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-0.5 rounded-full" />
             )}
           </button>
         </div>
@@ -286,8 +282,7 @@ export const PolicyModal: React.FC<PolicyModalProps> = ({
             <span>{isKr ? '확인' : 'Confirm'}</span>
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };
 

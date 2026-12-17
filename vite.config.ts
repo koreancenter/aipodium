@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    // 💡 저장소(Repository) 이름을 작성합니다. 
+    // 저장소(Repository) 이름을 작성합니다.
     // 예: 레포지토리 주소가 github.com/user/my-app 이라면 '/my-app/'
     base: '/', 
     plugins: [
@@ -151,6 +151,9 @@ export default defineConfig(() => {
     worker: {
       format: 'es',
     },
+    esbuild: {
+      legalComments: 'none' as const,
+    },
     build: {
       target: 'es2020',
       minify: 'esbuild' as const,
@@ -160,7 +163,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks: (id) => {
+            if (id.includes('commonjsHelpers')) return 'vendor-react';
             if (id.includes('node_modules')) {
+              if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/node_modules/scheduler/')) return 'vendor-react';
               if (id.includes('@mlc-ai')) return 'vendor-webllm';
               if (id.includes('katex')) return 'vendor-katex';
               if (id.includes('@tiptap') || id.includes('prosemirror')) return 'vendor-editor';

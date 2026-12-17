@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Loader2 } from 'lucide-react';
+import { BaseModal } from './ui/BaseModal';
 import {
   saveAiEnginePreference,
   AiEngineChoice,
@@ -200,18 +201,18 @@ export const AiEngineOnboardingModal: React.FC<AiEngineOnboardingModalProps> = (
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <BaseModal titleId="ai-engine-onboarding-title" onClose={handleSkip} className="max-w-[420px] w-full">
         <motion.div
           initial={{ opacity: 0, scale: 0.98, y: 6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 6 }}
           transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-          className="relative max-w-[420px] w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col justify-between text-left overflow-hidden before:content-[''] before:absolute before:inset-x-0 before:top-0 before:h-px before:pointer-events-none before:z-10 before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent"
+          className="w-full p-6 flex flex-col justify-between text-left overflow-hidden"
         >
           <div>
             {/* Clean Editorial Header */}
             <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-[14px] font-semibold text-[var(--text-main)] tracking-tight">
+              <h2 id="ai-engine-onboarding-title" className="text-[14px] font-semibold text-[var(--text-main)] tracking-tight">
                 AI 엔진 선택
               </h2>
               <button
@@ -397,7 +398,7 @@ export const AiEngineOnboardingModal: React.FC<AiEngineOnboardingModalProps> = (
             </div>
           </div>
         </motion.div>
-      </div>
+      </BaseModal>
     </AnimatePresence>
   );
 };

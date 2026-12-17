@@ -2,6 +2,42 @@ import type { AppLanguage } from './language';
 
 const SETTINGS_TRANSLATIONS = {
   ko: {
+    modelPicker: {
+      descriptions: {
+        'gemini-2.5-flash': '일상 대화 및 빠른 요약 전용',
+        'gemini-2.5-pro': '복잡한 코드 분석 및 심층 논리 추론',
+        'gemini-2.5-flash-lite': '초경량 초고속 실시간 응답',
+        'gpt-4o': '플래그십 멀티모달 고성능 추론',
+        'gpt-4o-mini': '경제적인 고속 경량화 추론',
+        'o3-mini': '수학 및 과학 심층 논리 추론',
+        'claude-3.5-sonnet': '고난도 코딩 및 시스템 아키텍처 분석',
+        'claude-3.5-haiku': '초고속 실시간 응답 및 텍스트 처리',
+        'deepseek-chat': '오픈 아키텍처 범용 코딩 및 대화',
+        'deepseek-reasoner': '단계별 강화학습 심층 추론',
+        'llama-3.3-70b-versatile': 'Groq LPU 초고속 하드웨어 가속 추론',
+        'llama-3.1-8b-instant': 'Groq 초경량 즉각 응답 추론',
+        'qwen2.5-0.5b-instruct': 'WebGPU 브라우저 내장 인메모리 실행',
+      } as Record<string, string>,
+      localDescription: '로컬 설치 및 브라우저 오프라인 추론',
+      cloudDescription: '클라우드 인텔리전스 모델',
+      unpinned: '즐겨찾기에서 해제되었습니다.', pinned: '즐겨찾기에 고정되었습니다.',
+      minimum: '최소 1개 이상의 모델을 선택해야 합니다.',
+      detected: (count: number) => `로컬 Ollama 모델 ${count}개가 감지되었습니다.`,
+      noneDetected: '감지된 로컬 Ollama 모델이 없습니다.', tagError: '태그 확인 중 오류가 발생했습니다.',
+      noCloud: '연결된 클라우드 모델이 없습니다', addKey: 'API 키 등록하기',
+      unpin: '즐겨찾기 고정 해제', pin: '즐겨찾기 고정',
+      localOllama: '로컬 AI · Ollama', connected: (count: number) => `${count}개 연결됨`,
+      refreshLocal: '로컬 Ollama 모델 새로고침', noLocal: '감지된 로컬 Ollama 모델 없음',
+      refresh: '새로고침', connection: '연결 설정',
+      select: (label: string) => `AI 모델 선택: ${label}`,
+      search: '모델 검색...', clear: '지우기', settings: 'AI 엔진 및 설정 열기',
+      all: '전체', cloud: '클라우드', local: '로컬 AI', selectLocal: '로컬 AI 선택 및 새로고침',
+      single: '단일', compare: '비교', routing: '라우팅',
+      routingLabel: (count: number) => `자동 라우팅 ${count}`,
+      noLocalMatch: '일치하는 로컬 모델이 없습니다.', noCloudMatch: '일치하는 클라우드 모델이 없습니다.',
+      noMatch: '일치하는 모델이 없습니다.', browser: '브라우저 내장 AI · WebGPU',
+      manageKeys: 'API 키 관리', keyboardHint: '↑↓ · ↵ 선택',
+    },
     title: '환경 설정',
     close: '닫기',
     tabs: {
@@ -74,13 +110,13 @@ const SETTINGS_TRANSLATIONS = {
     cors: {
       checking: '로컬 Ollama 엔드포인트에 접속 및 CORS 헤더를 확인하고 있습니다...',
       success: (count: number) => `연결 성공! ${count}개 로컬 모델이 감지되었으며 브라우저 CORS가 정상 허용되어 있습니다.`,
-      successToast: (count: number) => `✓ 로컬 Ollama 정상 연결 확인! (${count}개 모델 감지)`,
+      successToast: (count: number) => `로컬 Ollama 정상 연결 확인! (${count}개 모델 감지)`,
       httpError: (status: number) => `서버는 응답했으나 HTTP ${status} 오류가 발생했습니다. CORS 정책 및 설정을 확인하세요.`,
-      httpToast: (status: number) => `⚠️ HTTP ${status}: CORS 접근이 제한되었습니다.`,
+      httpToast: (status: number) => `HTTP ${status}: CORS 접근이 제한되었습니다.`,
       timeout: '응답 시간 초과 (3.5초). Ollama 프로세스가 실행 중이지 않거나 주소가 다릅니다.',
-      timeoutToast: '⚠️ Ollama 프로세스가 응답하지 않습니다.',
+      timeoutToast: 'Ollama 프로세스가 응답하지 않습니다.',
       blocked: '브라우저 CORS 보안 정책에 의해 직접 연결이 차단되었습니다. OLLAMA_ORIGINS="*" 허용이 필요합니다.',
-      blockedToast: '⚠️ 브라우저 CORS 차단 감지: OLLAMA_ORIGINS="*" 허용이 필요합니다.'
+      blockedToast: '브라우저 CORS 차단 감지: OLLAMA_ORIGINS="*" 허용이 필요합니다.'
     },
     body: {
       engineMode: "엔진 모드",
@@ -209,13 +245,49 @@ const SETTINGS_TRANSLATIONS = {
       groq: { guide: 'Groq 콘솔에서 Llama 3.3 초고속 추론용 무료 API 키를 발급받을 수 있습니다.' }
     },
     toasts: {
-      precise: '🎯 정밀/코딩 모드 적용 (온도 0.20, 토큰 4,096)',
-      creative: '✨ 창의적 모드 적용 (온도 1.20, 토큰 8,192)',
-      balanced: '⚖️ 균형 기본 모드 적용 (온도 0.70, 토큰 4,096)',
-      saved: '✓ 환경 설정 및 AI 엔진 설정이 저장되었습니다.'
+      precise: '정밀/코딩 모드 적용 (온도 0.20, 토큰 4,096)',
+      creative: '창의적 모드 적용 (온도 1.20, 토큰 8,192)',
+      balanced: '균형 기본 모드 적용 (온도 0.70, 토큰 4,096)',
+      saved: '환경 설정 및 AI 엔진 설정이 저장되었습니다.'
     }
   },
   en: {
+    modelPicker: {
+      descriptions: {
+        'gemini-2.5-flash': 'Everyday chat and quick summaries',
+        'gemini-2.5-pro': 'Complex code analysis and deep reasoning',
+        'gemini-2.5-flash-lite': 'Lightweight, fast real-time responses',
+        'gpt-4o': 'High-performance multimodal reasoning',
+        'gpt-4o-mini': 'Efficient lightweight reasoning',
+        'o3-mini': 'Mathematical and scientific reasoning',
+        'claude-3.5-sonnet': 'Advanced coding and architecture analysis',
+        'claude-3.5-haiku': 'Fast responses and text processing',
+        'deepseek-chat': 'Open-architecture coding and chat',
+        'deepseek-reasoner': 'Step-by-step deep reasoning',
+        'llama-3.3-70b-versatile': 'Hardware-accelerated Groq LPU inference',
+        'llama-3.1-8b-instant': 'Lightweight Groq inference',
+        'qwen2.5-0.5b-instruct': 'In-browser WebGPU execution',
+      } as Record<string, string>,
+      localDescription: 'Local or offline browser inference',
+      cloudDescription: 'Cloud AI model',
+      unpinned: 'Removed from favorites.', pinned: 'Added to favorites.',
+      minimum: 'Select at least one model.',
+      detected: (count: number) => `Detected ${count} local Ollama models.`,
+      noneDetected: 'No local Ollama models detected.', tagError: 'Could not check model tags.',
+      noCloud: 'No cloud models connected', addKey: 'Add API key',
+      unpin: 'Remove from favorites', pin: 'Add to favorites',
+      localOllama: 'Local AI · Ollama', connected: (count: number) => `${count} connected`,
+      refreshLocal: 'Refresh local Ollama models', noLocal: 'No local Ollama models detected',
+      refresh: 'Refresh', connection: 'Connection settings',
+      select: (label: string) => `Select AI model: ${label}`,
+      search: 'Search models...', clear: 'Clear', settings: 'Open AI engine settings',
+      all: 'All', cloud: 'Cloud', local: 'Local AI', selectLocal: 'Select and refresh local AI',
+      single: 'Single', compare: 'Compare', routing: 'Routing',
+      routingLabel: (count: number) => `Auto routing ${count}`,
+      noLocalMatch: 'No matching local models.', noCloudMatch: 'No matching cloud models.',
+      noMatch: 'No matching models.', browser: 'Built-in browser AI · WebGPU',
+      manageKeys: 'Manage API keys', keyboardHint: '↑↓ · ↵ Select',
+    },
     title: 'Settings',
     close: 'Close',
     tabs: {
@@ -288,13 +360,13 @@ const SETTINGS_TRANSLATIONS = {
     cors: {
       checking: 'Checking the local Ollama endpoint and CORS headers...',
       success: (count: number) => `Connected. ${count} local models found and browser CORS is allowed.`,
-      successToast: (count: number) => `✓ Local Ollama connected (${count} models found)`,
+      successToast: (count: number) => `Local Ollama connected (${count} models found)`,
       httpError: (status: number) => `The server responded with HTTP ${status}. Check your CORS policy and settings.`,
-      httpToast: (status: number) => `⚠️ HTTP ${status}: CORS access is restricted.`,
+      httpToast: (status: number) => `HTTP ${status}: CORS access is restricted.`,
       timeout: 'Timed out (3.5s). Ollama may not be running, or the address is wrong.',
-      timeoutToast: '⚠️ The Ollama process is not responding.',
+      timeoutToast: 'The Ollama process is not responding.',
       blocked: 'The browser CORS policy blocked the connection. Allow OLLAMA_ORIGINS="*".',
-      blockedToast: '⚠️ Browser CORS block detected: allow OLLAMA_ORIGINS="*".'
+      blockedToast: 'Browser CORS block detected: allow OLLAMA_ORIGINS="*".'
     },
     body: {
       engineMode: "Engine mode",
@@ -423,10 +495,10 @@ const SETTINGS_TRANSLATIONS = {
       groq: { guide: 'Get a free API key for ultra-fast Llama 3.3 inference from the Groq console.' }
     },
     toasts: {
-      precise: '🎯 Precise/coding mode applied (temperature 0.20, 4,096 tokens)',
-      creative: '✨ Creative mode applied (temperature 1.20, 8,192 tokens)',
-      balanced: '⚖️ Balanced default mode applied (temperature 0.70, 4,096 tokens)',
-      saved: '✓ Settings and AI engine settings were saved.'
+      precise: 'Precise/coding mode applied (temperature 0.20, 4,096 tokens)',
+      creative: 'Creative mode applied (temperature 1.20, 8,192 tokens)',
+      balanced: 'Balanced default mode applied (temperature 0.70, 4,096 tokens)',
+      saved: 'Settings and AI engine settings were saved.'
     }
   }
 };

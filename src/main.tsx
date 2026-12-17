@@ -1,6 +1,6 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
+import { AppEntryGate } from './AppEntryGate.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AuthProvider } from './context/AuthContext.tsx';
 import { LanguageProvider } from './context/LanguageContext.tsx';
@@ -53,7 +53,7 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <LanguageProvider>
           <EditorEventBusProvider>
-            <App />
+            <AppEntryGate />
           </EditorEventBusProvider>
         </LanguageProvider>
       </AuthProvider>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2, Folder, RotateCcw, X } from 'lucide-react';
 import { ChatSession } from '../../types';
+import { BaseModal } from '../ui/BaseModal';
 
 export interface TrashModalProps {
   isOpen: boolean;
@@ -22,12 +23,11 @@ export const TrashModal: React.FC<TrashModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-[var(--bg-main)]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-lg w-full p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col max-h-[80vh] space-y-4 font-sans">
+    <BaseModal titleId="trash-modal-title" onClose={onClose} className="max-w-lg w-full p-5 flex flex-col max-h-[80vh] space-y-4 font-sans">
         <div className="flex items-center justify-between pb-3 border-b border-white/[0.07]">
           <div className="flex items-center gap-2">
             <Trash2 className="w-4 h-4 text-rose-400" />
-            <h3 className="text-sm font-semibold text-[var(--text-main)]">휴지통</h3>
+            <h3 id="trash-modal-title" className="text-sm font-semibold text-[var(--text-main)]">휴지통</h3>
             <span className="text-xs text-[var(--accent-primary)] font-mono font-medium">
               · {trashSessions.length}개 항목
             </span>
@@ -47,6 +47,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
               onClick={onClose}
               className="p-1.5 rounded-lg hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -81,7 +82,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onRestoreSession(session.id)}
-                    className="px-2.5 py-1 rounded-lg bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-semibold transition flex items-center gap-1 cursor-pointer"
                     title="프로젝트, 대화, 메모, 폴더 복구"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -111,7 +112,6 @@ export const TrashModal: React.FC<TrashModalProps> = ({
             닫기
           </button>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

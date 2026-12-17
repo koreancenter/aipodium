@@ -6,7 +6,7 @@ import {
   AlignRight,
   Bold,
   Italic,
-  Sparkles,
+  Bot,
   Edit3,
   Plus,
   X,
@@ -17,6 +17,7 @@ import {
   Columns
 } from 'lucide-react';
 import { MarkdownTableInfo } from '../../utils/markdownTableHelper';
+import { useTranslation } from '../../context/LanguageContext';
 
 export interface TableFloatingBubbleMenuProps {
   tableInfo: MarkdownTableInfo;
@@ -51,6 +52,7 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
   onAiEditTable,
   isAiLoading = false
 }) => {
+  const { t: { editor: { tableBubble: t } } } = useTranslation();
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiError, setAiError] = useState<string | null>(null);
@@ -172,7 +174,7 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
         setIsAiOpen(false);
       }
     } catch (err: any) {
-      setAiError(err?.message || 'AI 표 가공 중 오류가 발생했습니다.');
+      setAiError(err?.message || t.error);
     }
   };
 
@@ -198,7 +200,7 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
           e.preventDefault();
         }
       }}
-      className="absolute z-50 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 text-xs text-[var(--text-main)] select-none shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-24px))] season-shell"
+      className="absolute z-[var(--z-floating-menu)] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-1.5 text-xs text-[var(--text-main)] select-none shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-24px))] season-shell"
     >
       {/* 1. Primary Compact Toolbar Row */}
       <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
@@ -212,7 +214,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-white/[0.1] text-[var(--accent-primary)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="현재 열 왼쪽 정렬"
+            title={t.alignLeft}
+            aria-label={t.alignLeft}
           >
             <AlignLeft className="w-3.5 h-3.5" />
           </button>
@@ -224,7 +227,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-white/[0.1] text-[var(--accent-primary)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="현재 열 가운데 정렬"
+            title={t.alignCenter}
+            aria-label={t.alignCenter}
           >
             <AlignCenter className="w-3.5 h-3.5" />
           </button>
@@ -236,7 +240,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-white/[0.1] text-[var(--accent-primary)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="현재 열 오른쪽 정렬"
+            title={t.alignRight}
+            aria-label={t.alignRight}
           >
             <AlignRight className="w-3.5 h-3.5" />
           </button>
@@ -258,7 +263,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-white/[0.1] text-[var(--accent-primary)] font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="굵게 서식 적용 또는 해제"
+            title={t.bold}
+            aria-label={t.bold}
           >
             <Bold className="w-3.5 h-3.5 font-bold" />
           </button>
@@ -273,7 +279,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-white/[0.1] text-[var(--accent-primary)] italic font-bold'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="기울임 서식 적용 또는 해제"
+            title={t.italic}
+            aria-label={t.italic}
           >
             <Italic className="w-3.5 h-3.5" />
           </button>
@@ -288,7 +295,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
             type="button"
             onClick={() => onInsertRow('below')}
             className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
-            title="아래에 행 삽입"
+            title={t.insertRow}
+            aria-label={t.insertRow}
           >
             <div className="relative flex items-center justify-center">
               <Rows className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />
@@ -304,7 +312,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'opacity-30 cursor-not-allowed text-[var(--text-tertiary)]'
                 : 'hover:bg-rose-500/20 text-rose-400 hover:text-rose-300'
             }`}
-            title={isHeaderRow || isSeparatorRow ? '헤더 및 구분선 행은 삭제할 수 없습니다' : '현재 행 삭제'}
+            title={isHeaderRow || isSeparatorRow ? t.protectedRow : t.deleteRow}
+            aria-label={t.deleteRow}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -319,7 +328,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
             type="button"
             onClick={() => onInsertCol('right')}
             className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
-            title="오른쪽에 열 삽입"
+            title={t.insertColumn}
+            aria-label={t.insertColumn}
           >
             <div className="relative flex items-center justify-center">
               <Columns className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -335,7 +345,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'opacity-30 cursor-not-allowed text-[var(--text-tertiary)]'
                 : 'hover:bg-rose-500/20 text-rose-400 hover:text-rose-300'
             }`}
-            title={tableInfo.totalCols <= 1 ? '마지막 남은 열은 삭제할 수 없습니다' : '현재 열 삭제'}
+            title={tableInfo.totalCols <= 1 ? t.lastColumn : t.deleteColumn}
+            aria-label={t.deleteColumn}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -350,7 +361,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
             type="button"
             onClick={onClearSelectedCells}
             className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-amber-300 rounded-md transition cursor-pointer"
-            title="선택한 셀 내용 지우기"
+            title={t.clearCells}
+            aria-label={t.clearCells}
           >
             <Eraser className="w-3.5 h-3.5" />
           </button>
@@ -372,9 +384,10 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
                 ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] border-[var(--border-luminous)]'
                 : 'bg-white/[0.04] hover:bg-white/[0.08] text-[var(--accent-primary)] border-[var(--border-structural)] hover:border-[var(--border-luminous)]'
             }`}
-            title="AI 표 편집 및 요약 프롬프트"
+            title={t.aiTitle}
+            aria-label={t.aiTitle}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Bot className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -384,7 +397,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
             type="button"
             onClick={onFormatTable}
             className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md transition cursor-pointer"
-            title="표 서식 자동 정렬"
+            title={t.format}
+            aria-label={t.format}
           >
             <Wand2 className="w-3.5 h-3.5" />
           </button>
@@ -392,7 +406,8 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
             type="button"
             onClick={onOpenVisualModal}
             className="w-6 h-6 flex items-center justify-center bg-white/[0.04] hover:bg-white/[0.1] hover:text-[var(--text-main)] text-[var(--accent-primary)] rounded-md transition cursor-pointer border border-[var(--border-structural)] hover:border-[var(--border-luminous)]"
-            title="스프레드시트 편집기 열기"
+            title={t.spreadsheet}
+            aria-label={t.spreadsheet}
           >
             <Edit3 className="w-3.5 h-3.5" />
           </button>
@@ -404,14 +419,15 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
         <div className="mt-1.5 pt-2 border-t border-[var(--border-structural)] flex flex-col gap-1.5 w-80 max-w-full text-xs animate-in fade-in slide-in-from-top-1 duration-100">
           <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-main)] px-0.5">
             <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
-              <span>AI 표 편집 및 요약</span>
+              <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
+              <span>{t.aiHeading}</span>
             </span>
             <button
               type="button"
               onClick={() => setIsAiOpen(false)}
               className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-0.5 rounded-md hover:bg-white/[0.06]"
-              title="닫기"
+              title={t.close}
+              aria-label={t.close}
             >
               <X className="w-3 h-3" />
             </button>
@@ -420,10 +436,10 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
           {/* Quick Preset Chips */}
           <div className="flex flex-wrap gap-1">
             {[
-              { label: '📊 데이터 요약', prompt: '이 표의 주요 데이터와 패턴을 분석하여 하단에 핵심 요약 행과 통계를 추가해줘.' },
-              { label: '➕ 합계 및 평균 추가', prompt: '수치 데이터가 있는 각 열에 대해 표 맨 아래에 합계 및 평균 행을 계산하여 추가해줘.' },
-              { label: '🔤 한국어 번역', prompt: '표 안의 모든 영문 텍스트를 자연스러운 비즈니스 한국어로 번역해줘.' },
-              { label: '⚡ 정제 및 정렬', prompt: '데이터의 빈칸을 정리하고, 헤더와 서식을 깔끔하게 정제해줘.' }
+              { label: t.summary, prompt: t.summaryPrompt },
+              { label: t.totals, prompt: t.totalsPrompt },
+              { label: t.translate, prompt: t.translatePrompt },
+              { label: t.tidy, prompt: t.tidyPrompt }
             ].map((chip) => (
               <button
                 key={chip.label}
@@ -443,21 +459,21 @@ export const TableFloatingBubbleMenu: React.FC<TableFloatingBubbleMenuProps> = (
               type="text"
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value)}
-              placeholder="표 수정 또는 요약 지시 입력..."
+              placeholder={t.placeholder}
               disabled={isAiLoading}
               className="min-w-0 flex-1 bg-[var(--bg-surface)] border border-[var(--border-structural)] focus:border-[var(--border-luminous)] rounded-md px-2.5 py-1 text-xs text-[var(--text-main)] outline-none placeholder:text-[var(--text-tertiary)] disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={isAiLoading || !aiPrompt.trim()}
-              className="px-2.5 py-1 bg-[#F1F5F9] hover:bg-white disabled:opacity-40 text-[#0F172A] rounded-md text-xs font-medium flex items-center gap-1 transition shrink-0 cursor-pointer"
+              className="px-2.5 py-1 bg-[var(--btn-primary-bg)] hover:bg-white disabled:opacity-40 text-[var(--btn-primary-fg)] rounded-md text-xs font-medium flex items-center gap-1 transition shrink-0 cursor-pointer"
             >
               {isAiLoading ? (
-                <Loader2 className="w-3 h-3 animate-spin text-[#0F172A]" />
+                <Loader2 className="w-3 h-3 animate-spin text-[var(--btn-primary-fg)]" />
               ) : (
-                <Sparkles className="w-3 h-3 text-[#0F172A]" />
+                <Bot className="w-3 h-3 text-[var(--btn-primary-fg)]" />
               )}
-              <span>{isAiLoading ? '가공 중' : '실행'}</span>
+              <span>{isAiLoading ? t.processing : t.run}</span>
             </button>
           </form>
 

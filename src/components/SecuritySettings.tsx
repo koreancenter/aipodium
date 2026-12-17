@@ -23,6 +23,8 @@ import {
 } from '../utils/securityCrypto';
 import { authService } from '../services/authService';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
+import { useTranslation } from '../context/LanguageContext';
 
 export interface SecurityConfig {
   isEncryptionEnabled: boolean;
@@ -65,6 +67,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
   onToast,
   onWipeAllData
 }) => {
+  const { t: { driveSecurity: { security: t } } } = useTranslation();
   const [isUnlocked, setIsUnlocked] = useState<boolean>(!securityConfig.isEncryptionEnabled);
   const [passcode, setPasscode] = useState<string>('');
   const [confirmPasscode, setConfirmPasscode] = useState<string>('');
@@ -80,7 +83,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
   // Handle Passcode Unlock
   const handleUnlockVault = async () => {
     if (!unlockInput.trim()) {
-      onToast('마스터 PIN을 입력해 주세요.', 'warn');
+      onToast(t.enterPin, 'warn');
       return;
     }
 
@@ -88,7 +91,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       if (securityConfig.passcodeHash) {
         const isValid = await verifyPasscodeHash(unlockInput.trim(), securityConfig.passcodeHash);
         if (!isValid) {
-          onToast('마스터 PIN 번호가 일치하지 않습니다.', 'error');
+          onToast(t.pinMismatch, 'error');
           return;
         }
       }
@@ -128,16 +131,16 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
 
       setIsUnlocked(true);
       setUnlockInput('');
-      onToast('보안 보관함 잠금이 해제되었습니다.', 'success');
+      onToast(t.unlocked, 'success');
     } catch (err: any) {
-      onToast(`잠금 해제 오류: ${err.message || '인증에 실패했습니다.'}`, 'error');
+      onToast(t.unlockError(err.message || t.authFallback), 'error');
     }
   };
 
   // Lock Vault
   const handleLockVault = () => {
     setIsUnlocked(false);
-    onToast('보안 보관함이 잠겼습니다. 메모리 내 키가 보호됩니다.', 'info');
+    onToast(t.locked, 'info');
   };
 
   // Toggle Encryption Setting
@@ -156,7 +159,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       };
       onUpdateSecurityConfig(newConfig);
       setIsUnlocked(true);
-      onToast('AES-256 로컬 암호화 저장이 비활성화되었습니다.', 'info');
+      onToast(t.encryptionOff, 'info');
       return;
     }
 
@@ -165,18 +168,18 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       isEncryptionEnabled: true
     };
     onUpdateSecurityConfig(newConfig);
-    onToast('AES-256 로컬 암호화 저장이 활성화되었습니다.', 'success');
+    onToast(t.encryptionOn, 'success');
   };
 
   // Set or Change Master Passcode
   const handleSaveMasterPasscode = async () => {
     if (!passcode || passcode.length < 4) {
-      onToast('마스터 PIN은 최소 4자리 이상이어야 합니다.', 'warn');
+      onToast(t.pinTooShort, 'warn');
       return;
     }
 
     if (passcode !== confirmPasscode) {
-      onToast('PIN 확인 번호가 일치하지 않습니다.', 'warn');
+      onToast(t.pinConfirmMismatch, 'warn');
       return;
     }
 
@@ -208,16 +211,16 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       setIsSettingPasscode(false);
       setPasscode('');
       setConfirmPasscode('');
-      onToast('마스터 PIN이 설정되었으며 인증 정보가 AES-256으로 암호화되었습니다.', 'success');
+      onToast(t.pinSet, 'success');
     } catch (err: any) {
-      onToast(`마스터 PIN 설정 실패: ${err.message}`, 'error');
+      onToast(t.pinSetFailed(err.message), 'error');
     }
   };
 
   // Danger Zone - Execute Emergency Purge
   const handleExecutePurge = () => {
-    if (purgeConfirmationText.trim() !== '초기화') {
-      onToast('확인을 위해 "초기화"를 정확히 입력해 주세요.', 'warn');
+    if (purgeConfirmationText.trim() !== t.purgeKeyword) {
+      onToast(t.purgeConfirm, 'warn');
       return;
     }
 
@@ -235,7 +238,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       <div className="py-4 space-y-3 first:pt-0">
         <div className="flex items-center justify-between gap-4">
           <div className="text-xs font-medium text-[var(--text-main)] flex items-center gap-2">
-            <span>저장소 암호화</span>
+            <span>{t.storageEncryption}</span>
             {securityConfig.isEncryptionEnabled ? (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-[var(--text-muted)]">
                 <span
@@ -245,25 +248,25 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                       : 'bg-amber-400'
                   }`}
                 />
-                <span>{isUnlocked ? '암호화 활성' : '잠김'}</span>
+                <span>{isUnlocked ? t.encryptionActive : t.lockedBadge}</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-normal text-[var(--text-tertiary)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#475569]" />
-                <span>비활성</span>
+                <span>{t.inactive}</span>
               </span>
             )}
             <HelpTooltip
-              title="저장소 암호화 안내"
-              content="API 키 및 접속 주소를 로컬에 저장할 때 마스터 PIN 기반의 고강도 AES-256 알고리즘으로 안전하게 암호화합니다."
+              title={t.encryptionHelpTitle}
+              content={t.encryptionHelp}
             />
           </div>
 
           <button
             type="button"
             onClick={() => handleToggleEncryption(!securityConfig.isEncryptionEnabled)}
-            title={securityConfig.isEncryptionEnabled ? "암호화 비활성화" : "암호화 활성화"}
-            aria-label={securityConfig.isEncryptionEnabled ? "암호화 비활성화" : "암호화 활성화"}
+            title={securityConfig.isEncryptionEnabled ? t.disableEncryption : t.enableEncryption}
+            aria-label={securityConfig.isEncryptionEnabled ? t.disableEncryption : t.enableEncryption}
             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
               securityConfig.isEncryptionEnabled ? 'bg-[var(--accent-primary)]' : 'bg-white/10'
             }`}
@@ -284,7 +287,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
               value={unlockInput}
               onChange={(e) => setUnlockInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUnlockVault()}
-              placeholder="마스터 PIN 번호 입력"
+              placeholder={t.pinInputPlaceholder}
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
@@ -296,10 +299,10 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
             <button
               type="button"
               onClick={handleUnlockVault}
-              title="보관함 잠금 해제"
+              title={t.unlockVaultTitle}
               className="px-3 py-1.5 rounded-md text-xs text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors cursor-pointer inline-flex items-center justify-center"
             >
-              <span>잠금 해제</span>
+              <span>{t.unlock}</span>
             </button>
           </div>
         )}
@@ -309,24 +312,24 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-1">
             <span className="flex items-center gap-1.5 text-[var(--text-muted)] text-xs font-normal">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" />
-              <span>복호화 완료 · 정상 가동</span>
+              <span>{t.decrypted}</span>
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setIsSettingPasscode(true)}
-                title="PIN 번호 변경"
+                title={t.changePinTitle}
                 className="px-2.5 py-1 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition-colors inline-flex items-center justify-center cursor-pointer"
               >
-                <span>PIN 변경</span>
+                <span>{t.changePin}</span>
               </button>
               <button
                 type="button"
                 onClick={handleLockVault}
-                title="지금 즉시 잠금"
+                title={t.lockNowTitle}
                 className="px-2.5 py-1 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.07] hover:border-white/[0.14] transition-colors inline-flex items-center justify-center cursor-pointer"
               >
-                <span>즉시 잠금</span>
+                <span>{t.lockNow}</span>
               </button>
             </div>
           </div>
@@ -337,12 +340,13 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
           <div className="pt-3 mt-2 border-t border-white/[0.07] bg-[var(--bg-surface)]/60 p-3 rounded-md space-y-2.5 animate-in fade-in">
             <div className="flex items-center justify-between text-xs font-medium text-[var(--text-main)]">
               <span className="flex items-center gap-1.5">
-                <Fingerprint className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> 마스터 PIN 설정
+                <Fingerprint className="w-3.5 h-3.5 text-[var(--accent-primary)]" /> {t.setPinHeading}
               </span>
               <button
                 type="button"
                 onClick={() => setIsSettingPasscode(false)}
-                title="닫기"
+                title={t.close}
+                aria-label={t.close}
                 className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-0.5 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -354,7 +358,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                   type={showPasscode ? 'text' : 'password'}
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="새 PIN 번호 4자리 이상"
+                  placeholder={t.newPinPlaceholder}
                   autoComplete="off"
                   autoCapitalize="off"
                   autoCorrect="off"
@@ -366,7 +370,8 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPasscode(!showPasscode)}
-                  title={showPasscode ? "PIN 숨기기" : "PIN 표시"}
+                  title={showPasscode ? t.hidePin : t.showPin}
+                  aria-label={showPasscode ? t.hidePin : t.showPin}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
                 >
                   {showPasscode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -376,7 +381,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 type={showPasscode ? 'text' : 'password'}
                 value={confirmPasscode}
                 onChange={(e) => setConfirmPasscode(e.target.value)}
-                placeholder="PIN 번호 재입력"
+                placeholder={t.confirmPinPlaceholder}
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -392,7 +397,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 onClick={() => setIsSettingPasscode(false)}
                 className="px-2.5 py-1 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                취소
+                {t.cancel}
               </button>
               <button
                 type="button"
@@ -400,7 +405,7 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#F1F5F9] hover:bg-white text-[#0F172A] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>설정 완료</span>
+                <span>{t.setDone}</span>
               </button>
             </div>
           </div>
@@ -410,10 +415,10 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       {/* Row 2: Lock on Startup (Zero-Trust Startup Gate) */}
       <div className="py-4 flex items-center justify-between gap-4">
         <div className="text-xs font-medium text-[var(--text-main)] flex items-center gap-1.5">
-          <span>접속 시 항상 잠금 화면 표시</span>
+          <span>{t.lockOnLoad}</span>
           <HelpTooltip
-            title="접속 시 잠금 안내"
-            content="브라우저를 새로 열거나 새로고침할 때 이전 세션과 무관하게 항상 마스터 PIN 잠금 화면부터 시작합니다."
+            title={t.lockOnLoadHelpTitle}
+            content={t.lockOnLoadHelp}
           />
         </div>
 
@@ -427,12 +432,13 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
             onUpdateSecurityConfig(updated);
             onToast(
               updated.lockOnStartup
-                ? '페이지 접속 시 잠금 화면이 항상 활성화됩니다.'
-                : '페이지 접속 시 잠금 화면이 비활성화되었습니다.',
+                ? t.lockOnLoadOn
+                : t.lockOnLoadOff,
               'info'
             );
           }}
-          title="접속 시 잠금 토글"
+          title={t.lockOnLoadToggle}
+          aria-label={t.lockOnLoadToggle}
           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
             securityConfig.lockOnStartup !== false ? 'bg-[var(--accent-primary)]' : 'bg-white/10'
           }`}
@@ -448,10 +454,10 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       {/* Row 3: Auto-Lock Inactivity Timeout */}
       <div className="py-4 flex items-center justify-between gap-4">
         <div className="text-xs font-medium text-[var(--text-main)] flex items-center gap-1.5">
-          <span>자동 잠금 대기 시간</span>
+          <span>{t.autoLockWait}</span>
           <HelpTooltip
-            title="자동 잠금 안내"
-            content="사용자 입력이 없을 때 자동으로 작업 화면을 잠그고 메모리 내 데이터를 격리합니다."
+            title={t.autoLockHelpTitle}
+            content={t.autoLockHelp}
           />
         </div>
 
@@ -464,26 +470,26 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
               autoLockMinutes: val
             };
             onUpdateSecurityConfig(updated);
-            onToast(val > 0 ? `자동 잠금이 ${val}분으로 설정되었습니다.` : '자동 잠금이 해제되었습니다.', 'info');
+            onToast(val > 0 ? t.autoLockSet(val) : t.autoLockOff, 'info');
           }}
           className="bg-[var(--bg-surface)] border border-white/[0.07] hover:border-white/[0.14] rounded-md px-2.5 py-1 text-xs text-[var(--text-main)] focus:outline-none focus:border-[rgba(var(--accent-rgb),0.45)] cursor-pointer transition-colors"
         >
-          <option value={1}>1분 후 잠금</option>
-          <option value={3}>3분 후 잠금</option>
-          <option value={5}>5분 후 잠금 (기본값)</option>
-          <option value={10}>10분 후 잠금</option>
-          <option value={30}>30분 후 잠금</option>
-          <option value={0}>사용 안 함</option>
+          <option value={1}>{t.lockAfter(1)}</option>
+          <option value={3}>{t.lockAfter(3)}</option>
+          <option value={5}>{t.lockAfterDefault(5)}</option>
+          <option value={10}>{t.lockAfter(10)}</option>
+          <option value={30}>{t.lockAfter(30)}</option>
+          <option value={0}>{t.disabled}</option>
         </select>
       </div>
 
       {/* Row 4: Clear Session on Browser Close */}
       <div className="py-4 flex items-center justify-between gap-4">
         <div className="text-xs font-medium text-[var(--text-main)] flex items-center gap-1.5">
-          <span>브라우저 종료 시 인증 세션 자동 삭제</span>
+          <span>{t.purgeSession}</span>
           <HelpTooltip
-            title="인증 세션 자동 파기"
-            content="창이나 탭을 닫을 때 로그인 인증 토큰을 즉시 파기하여 재접속 시 전체 재로그인을 요구합니다."
+            title={t.purgeSessionHelpTitle}
+            content={t.purgeSessionHelp}
           />
         </div>
 
@@ -497,12 +503,13 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
             onUpdateSecurityConfig(updated);
             onToast(
               updated.clearSessionOnClose
-                ? '브라우저 종료 시 인증 세션이 자동 삭제됩니다.'
-                : '브라우저 종료 시 인증 세션이 유지됩니다.',
+                ? t.purgeSessionOn
+                : t.purgeSessionOff,
               'info'
             );
           }}
-          title="브라우저 종료 시 세션 삭제 토글"
+          title={t.purgeSessionToggle}
+          aria-label={t.purgeSessionToggle}
           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
             securityConfig.clearSessionOnClose ? 'bg-[var(--accent-primary)]' : 'bg-white/10'
           }`}
@@ -518,10 +525,10 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
       {/* Row 5: Streamlined Danger Zone */}
       <div className="py-4 flex items-center justify-between gap-4">
         <div className="text-xs font-medium text-rose-400 flex items-center gap-1.5">
-          <span>로컬 워크스페이스 데이터 초기화</span>
+          <span>{t.resetData}</span>
           <HelpTooltip
-            title="데이터 초기화 안내"
-            content="로컬에 저장된 문서, 대화 기록 및 암호화 키를 완전히 삭제합니다. 복구할 수 없습니다."
+            title={t.resetHelpTitle}
+            content={t.resetHelp}
           />
         </div>
         <button
@@ -530,39 +537,38 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
             setPurgeConfirmationText('');
             setIsPurgeModalOpen(true);
           }}
-          title="데이터 영구 삭제"
+          title={t.resetPermanentTitle}
           className="px-3 py-1.5 rounded-md text-xs text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span>데이터 초기화</span>
+          <span>{t.resetButton}</span>
         </button>
       </div>
 
       {/* Emergency Purge Confirmation Modal */}
       {isPurgeModalOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-3 bg-black/65 backdrop-blur-xs animate-in fade-in">
-          <div className="relative w-full max-w-sm bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-rose-500/40 rounded-xl p-4 shadow-[0_0_16px_-3px_rgba(244,63,94,0.35)] space-y-3 animate-in zoom-in-95 text-xs text-[var(--text-main)]">
+        <BaseModal titleId="purge-confirmation-title" onClose={() => { if (!isPurging) setIsPurgeModalOpen(false); }} nested overlayClassName="p-3" className="w-full max-w-sm border-rose-500/40 p-4 space-y-3 text-xs">
             <div className="flex items-start gap-2.5">
               <div className="w-8 h-8 rounded-full bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-xs font-bold text-rose-400">로컬 데이터 전체 영구 삭제</h3>
+                <h3 id="purge-confirmation-title" className="text-xs font-bold text-rose-400">{t.purgeHeading}</h3>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  브라우저에 보관된 모든 문서, AI 대화 기록 및 암호화 키가 영구적으로 파기됩니다.
+                  {t.purgeDesc}
                 </p>
               </div>
             </div>
 
             <div className="p-2.5 bg-rose-950/30 border border-rose-500/30 rounded-md space-y-1.5">
               <label className="text-xs text-[var(--text-main)] font-medium block">
-                삭제를 확인하려면 <span className="text-rose-400 font-mono font-bold">초기화</span>를 입력하세요:
+                {t.purgePromptBefore}<span className="text-rose-400 font-mono font-bold">{t.purgeKeyword}</span>{t.purgePromptAfter}
               </label>
               <input
                 type="text"
                 value={purgeConfirmationText}
                 onChange={(e) => setPurgeConfirmationText(e.target.value)}
-                placeholder="초기화"
+                placeholder={t.purgeKeyword}
                 autoFocus
                 className="w-full bg-[var(--bg-surface)] border border-rose-500/50 rounded-md px-2.5 py-1.5 text-xs text-rose-200 font-mono outline-none focus:border-rose-400"
               />
@@ -575,12 +581,12 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 disabled={isPurging}
                 className="px-3 py-1.5 rounded-md text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                취소
+                {t.cancel}
               </button>
               <button
                 type="button"
                 onClick={handleExecutePurge}
-                disabled={isPurging || purgeConfirmationText.trim() !== '초기화'}
+                disabled={isPurging || purgeConfirmationText.trim() !== t.purgeKeyword}
                 className="px-3 py-1.5 rounded-md text-xs font-medium text-rose-200 hover:text-white bg-rose-500/20 hover:bg-rose-600 border border-rose-500/40 transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 {isPurging ? (
@@ -588,13 +594,12 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({
                 ) : (
                   <>
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>영구 삭제 실행</span>
+                    <span>{t.purgeExecute}</span>
                   </>
                 )}
               </button>
             </div>
-          </div>
-        </div>
+        </BaseModal>
       )}
     </div>
   );

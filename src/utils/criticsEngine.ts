@@ -294,7 +294,7 @@ export function evaluateDocumentLocally(content: string): CouncilReviewSummary {
   }
 
   if (appendixItems.length > 0) {
-    revised += `\n\n---\n## 🏛️ 비평가 위원회 종합 보완 부록 (Council Audit Appendix)\n${appendixItems.join('\n\n')}\n`;
+    revised += `\n\n---\n## 비평가 위원회 종합 보완 부록 (Council Audit Appendix)\n${appendixItems.join('\n\n')}\n`;
   }
 
   return {

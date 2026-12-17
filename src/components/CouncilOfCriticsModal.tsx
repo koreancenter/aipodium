@@ -10,7 +10,7 @@ import {
   XCircle,
   Info,
   GitCompare,
-  Sparkles,
+  Bot,
   RefreshCw,
   Copy,
   Check,
@@ -24,6 +24,7 @@ import {
   evaluateDocumentLocally
 } from '../utils/criticsEngine';
 import { GhostDiffModal } from './GhostDiffModal';
+import { BaseModal } from './ui/BaseModal';
 
 export interface CouncilOfCriticsModalProps {
   isOpen: boolean;
@@ -131,22 +132,17 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150">
-        <div
-          className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden text-[var(--text-muted)]"
-          role="dialog"
-          aria-modal="true"
-        >
+      <BaseModal titleId="council-title" onClose={onClose} overlayClassName="p-3 sm:p-6" className="flex flex-col w-full max-w-5xl h-[88vh] overflow-hidden">
           {/* Top Bar Header */}
           <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-surface)] border-b border-white/[0.07]">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-medium text-[var(--text-main)]">
+                <h2 id="council-title" className="text-sm font-medium text-[var(--text-main)]">
                   전문가 위원회 다면 평가
                 </h2>
                 {summary.isAiEnhanced && (
                   <span className="text-[10px] font-sans px-1.5 py-0.5 rounded bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border border-[var(--accent-primary)]/25 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+                    <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
                     인공지능 정밀 분석
                   </span>
                 )}
@@ -162,6 +158,7 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
               onClick={onClose}
               className="p-1.5 rounded-md hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -251,10 +248,10 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
                     }`}
                   >
                     {isSelected && (
-                      <span className="cyber-active-rail hidden md:block left-0 top-1.5 bottom-1.5 w-[2px] rounded-full" />
+                      <span className="nav-active-rail hidden md:block left-0 top-1.5 bottom-1.5 w-[2px] rounded-full" />
                     )}
                     {isSelected && (
-                      <span className="cyber-active-rail md:hidden bottom-0 left-2 right-2 h-[2px] rounded-full" />
+                      <span className="nav-active-rail md:hidden bottom-0 left-2 right-2 h-[2px] rounded-full" />
                     )}
                     <div className="flex items-center gap-2 min-w-0">
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`} />
@@ -413,15 +410,14 @@ export const CouncilOfCriticsModal: React.FC<CouncilOfCriticsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsDiffModalOpen(true)}
-                className="px-4 py-1.5 rounded-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="px-4 py-1.5 rounded-md bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <GitCompare className="w-3.5 h-3.5" />
                 <span>개정안 비교 검토 및 적용</span>
               </button>
             </div>
           </div>
-        </div>
-      </div>
+      </BaseModal>
 
       {/* Ghost Diff Modal */}
       <GhostDiffModal

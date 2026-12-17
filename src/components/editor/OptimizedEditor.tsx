@@ -14,7 +14,7 @@ import {
   Minus,
   Link,
   ImageIcon,
-  Sparkles,
+  Bot,
   Highlighter,
   Eye
 } from 'lucide-react';
@@ -35,7 +35,11 @@ import {
 import { TableFloatingBubbleMenu } from './TableFloatingBubbleMenu';
 import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import { VisualTableModal } from '../VisualTableModal';
-import { TiptapWysiwygEditor, TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import type { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+
+const TiptapWysiwygEditor = React.lazy(() =>
+  import('./TiptapWysiwygEditor').then((module) => ({ default: module.TiptapWysiwygEditor }))
+);
 import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';
 import { sanitizeHtml } from '../../utils/securitySanitizer';
 import { VirtualizedMarkdownPreview } from '../VirtualizedMarkdownPreview';
@@ -140,13 +144,13 @@ const SLASH_COMMANDS: SlashCommandBase[] = [
   },
   {
     id: 'note',
-    icon: <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />,
+    icon: <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />,
     category: 'blocks',
     cursorOffset: 12
   },
   {
     id: 'tip',
-    icon: <Sparkles className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />,
+    icon: <Bot className="w-3.5 h-3.5 text-[var(--secondary-accent)]" />,
     category: 'blocks',
     cursorOffset: 11
   },
@@ -187,6 +191,52 @@ const SLASH_COMMANDS: SlashCommandBase[] = [
     cursorOffset: 2
   }
 ];
+
+const LEAKED_INSTRUCTION_LINE_PATTERNS: RegExp[] = [
+  /사용자의\s*요청에\s*따라\s*수정된\s*결과는\s*다음과\s*같습니다\s*:?/i,
+  /오직\s*가공\/변환된\s*결과\s*텍스트만\s*그대로\s*반환할\s*것/i,
+  /불필요한\s*인사말,\s*따옴표,\s*설명이나\s*부연\s*텍스트/i,
+  /마크다운\s*서식이\s*요청된\s*경우\s*올바른\s*마크다운\s*문법을\s*적용할\s*것/i,
+  /^\[출력\s*지침\]\s*:?\s*$/i,
+];
+
+const LEADING_AI_LABEL_PATTERN =
+  /^(?:수정된\s*텍스트(?:입니다)?|번역된\s*텍스트(?:입니다)?|번역\s*결과|수정\s*결과|translated\s*text|translation)\s*:\s*/i;
+
+export function isTranslationEditPrompt(prompt: string): boolean {
+  return /번역|translate/i.test(prompt);
+}
+
+export function sanitizeAiTextEditReply(rawReply: string, prompt: string): string {
+  let cleaned = rawReply.trim();
+
+  if (cleaned.startsWith('```markdown') && cleaned.endsWith('```')) {
+    cleaned = cleaned.replace(/^```markdown\s*/i, '').replace(/\s*```$/, '');
+  } else if (
+    cleaned.startsWith('```') &&
+    cleaned.endsWith('```') &&
+    !prompt.includes('코드') &&
+    !prompt.toLowerCase().includes('code')
+  ) {
+    cleaned = cleaned.replace(/^```\s*/, '').replace(/\s*```$/, '');
+  }
+
+  cleaned = cleaned
+    .split('\n')
+    .filter((line) => {
+      const trimmedLine = line.trim();
+      if (!trimmedLine) return true;
+      return !LEAKED_INSTRUCTION_LINE_PATTERNS.some((pattern) => pattern.test(trimmedLine));
+    })
+    .join('\n')
+    .trim();
+
+  while (LEADING_AI_LABEL_PATTERN.test(cleaned)) {
+    cleaned = cleaned.replace(LEADING_AI_LABEL_PATTERN, '').trimStart();
+  }
+
+  return cleaned.trim();
+}
 
 export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   value,
@@ -716,7 +766,7 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
         }
       });
       const reply = (result?.fullText || streamed || '').trim();
-      if (!reply || reply.startsWith('⚠️ WebLLM') || reply.startsWith('⚠️ 현재 브라우저가 WebGPU')) {
+      if (!reply || reply.startsWith('WebLLM') || reply.startsWith('현재 브라우저가 WebGPU')) {
         throw new Error(reply || et.errNoReply);
       }
       return reply;
@@ -1366,8 +1416,16 @@ ${tableMarkdown}
 
     setIsAiTextLoading(true);
     try {
-      let reply = await executeAiTask({
-        prompt: `다음 텍스트를 사용자의 요청에 따라 정확하게 수정, 교정, 요약 또는 변환하세요.
+      const isTranslationRequest = isTranslationEditPrompt(prompt);
+      const reply = await executeAiTask(
+        isTranslationRequest
+          ? {
+              prompt: `${prompt}\n\n${targetText}`,
+              systemInstruction:
+                'You are a professional translator. Translate the user text accurately into the requested target language. Output ONLY the translated text with no prefixes, labels, quotes, or explanations.',
+            }
+          : {
+              prompt: `다음 텍스트를 사용자의 요청에 따라 정확하게 수정, 교정, 요약 또는 변환하세요.
 
 [사용자 요청]: ${prompt}
 
@@ -1376,22 +1434,21 @@ ${targetText}
 
 [출력 지침]:
 1. 오직 가공/변환된 결과 텍스트만 그대로 반환할 것.
-2. 불필요한 인사말, 따옴표, 설명이나 부연 텍스트(예: "수정된 텍스트입니다:")는 절대 포함하지 말 것.
+2. 불필요한 인사말, 따옴표, 설명이나 부연 텍스트는 절대 포함하지 말 것.
 3. 마크다운 서식이 요청된 경우 올바른 마크다운 문법을 적용할 것.`,
-        systemInstruction: 'You are an expert Markdown and Text Editor assistant. Output ONLY the edited/transformed text directly. Never output conversational pleasantries, explanations, or meta commentary.'
-      });
+              systemInstruction:
+                'You are an expert Markdown and Text Editor assistant. Output ONLY the edited/transformed text directly. Never output conversational pleasantries, explanations, or meta commentary.',
+            }
+      );
 
       if (!reply.trim()) {
         throw new Error(et.errNoReply);
       }
 
-      if (reply.startsWith('```markdown') && reply.endsWith('```')) {
-        reply = reply.replace(/^```markdown\s*/i, '').replace(/\s*```$/, '');
-      } else if (reply.startsWith('```') && reply.endsWith('```') && !prompt.includes('코드') && !prompt.includes('code')) {
-        reply = reply.replace(/^```\s*/, '').replace(/\s*```$/, '');
+      const trimmedReply = sanitizeAiTextEditReply(reply, prompt);
+      if (!trimmedReply) {
+        throw new Error(et.errNoReply);
       }
-
-      const trimmedReply = reply.trim();
       if (isDirectTextCall) {
         return trimmedReply;
       }
@@ -2205,12 +2262,12 @@ ${targetText}
     <div
       id="slash-autocomplete-menu"
       style={{ top: `${slashPosition.top}px`, left: `${slashPosition.left}px` }}
-      className="absolute z-50 w-72 max-h-72 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
+      className="absolute z-[var(--z-dropdown)] w-72 max-h-72 flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-main)] animate-in fade-in zoom-in-95 duration-100 overflow-hidden"
       onMouseDown={(e) => e.preventDefault()} // Prevent textarea blur on click
     >
       <div className="shrink-0 px-2 py-1 mb-1 border-b border-white/[0.07] flex items-center justify-between text-[0.625rem] text-[var(--text-muted)] font-medium tracking-wider">
         <span className="flex items-center gap-1 text-[var(--accent-primary)]">
-          <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+          <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
           {et.menuTitle}
         </span>
         <span className="font-mono text-[0.5625rem] text-[var(--text-tertiary)]">{et.menuHint}</span>
@@ -2262,47 +2319,55 @@ ${targetText}
 
   if (editorTab === 'wysiwyg') {
     return (
-      <TiptapWysiwygEditor
-        ref={tiptapRef}
-        value={localValue}
-        onChange={(newMd) => {
-          setLocalValue(newMd);
-          onChange(newMd);
-        }}
-        onFocus={onFocus}
-        onSelectionChange={(sel) => {
-          if (sel && sel.text.trim()) {
-            onSelectionChange?.({
-              text: sel.text,
-              from: sel.from,
-              to: sel.to,
-              startOffset: sel.from,
-              endOffset: sel.to,
-              blockType: sel.blockType || 'paragraph',
+      <React.Suspense
+        fallback={
+          <div className="flex-1 min-h-0 flex items-center justify-center text-xs text-[var(--text-tertiary)]">
+            편집기 불러오는 중...
+          </div>
+        }
+      >
+        <TiptapWysiwygEditor
+          ref={tiptapRef}
+          value={localValue}
+          onChange={(newMd) => {
+            setLocalValue(newMd);
+            onChange(newMd);
+          }}
+          onFocus={onFocus}
+          onSelectionChange={(sel) => {
+            if (sel && sel.text.trim()) {
+              onSelectionChange?.({
+                text: sel.text,
+                from: sel.from,
+                to: sel.to,
+                startOffset: sel.from,
+                endOffset: sel.to,
+                blockType: sel.blockType || 'paragraph',
+                mode: 'wysiwyg',
+                updatedAt: Date.now()
+              });
+            } else {
+              onSelectionChange?.(null);
+            }
+          }}
+          onActiveFormatsChange={onActiveFormatsChange}
+          onAiEditText={(prompt, targetText) => handleAiTextEdit(prompt, targetText)}
+          onAiEditApplied={(info) => {
+            eventBus?.emit('editor:rewrite-applied', {
+              ...info,
               mode: 'wysiwyg',
-              updatedAt: Date.now()
+              createdAt: Date.now(),
             });
-          } else {
-            onSelectionChange?.(null);
-          }
-        }}
-        onActiveFormatsChange={onActiveFormatsChange}
-        onAiEditText={(prompt, targetText) => handleAiTextEdit(prompt, targetText)}
-        onAiEditApplied={(info) => {
-          eventBus?.emit('editor:rewrite-applied', {
-            ...info,
-            mode: 'wysiwyg',
-            createdAt: Date.now(),
-          });
-        }}
-        isAiLoading={isAiTextLoading}
-        onToast={onToast}
-        placeholder={placeholder}
-        fontSize={fontSize}
-        fontFamily={fontFamily}
-        lineHeight={lineHeight}
-        canvasWidth={canvasWidth}
-      />
+          }}
+          isAiLoading={isAiTextLoading}
+          onToast={onToast}
+          placeholder={placeholder}
+          fontSize={fontSize}
+          fontFamily={fontFamily}
+          lineHeight={lineHeight}
+          canvasWidth={canvasWidth}
+        />
+      </React.Suspense>
     );
   }
 
@@ -2390,7 +2455,7 @@ ${targetText}
             style={{
               background: 'var(--bg-editor)',
               color: 'var(--text-main)',
-              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+              fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)',
               fontFamily: fontFamily || undefined,
               lineHeight: lineHeight ?? 1.65
             }}
@@ -2542,7 +2607,7 @@ ${targetText}
           style={{
             background: 'var(--bg-editor)',
             color: 'var(--text-main)',
-            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 16px)',
+            fontSize: fontSize ? `${fontSize}px` : 'var(--editor-font-size, 13px)',
             fontFamily: fontFamily || undefined,
             lineHeight: lineHeight ?? 1.65
           }}

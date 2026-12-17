@@ -4,7 +4,6 @@ import {
   Copy,
   GitCompare,
   ArrowRight,
-  Sparkles,
   Key,
   Terminal,
   FileText,
@@ -56,31 +55,18 @@ function prepareStreamingMarkdown(text: string, isStreaming?: boolean): string {
 
 /**
  * Renders markdown HTML with single font size (bold-only headings) and no decorative icons.
- * Injects a real-time smooth breathing caret at the end of the text while streaming.
  */
 function renderAiMessageHtml(text: string, isStreaming?: boolean): string {
-  const cursorHtml = `<span class="stream-caret-pulse" aria-hidden="true"></span>`;
-  
-  if (!text && isStreaming) {
-    return cursorHtml;
+  if (!text) {
+    return '';
   }
-  
+
   // Strip decorative emojis and icons so they never appear in chat or editor
   const cleanText = cleanAiContentText(text);
   const safeText = prepareStreamingMarkdown(cleanText, isStreaming);
   // Render with isChat: true to enforce single font size with bold headings
-  let html = renderMarkdownToHtml(safeText, { isChat: true });
-  
-  if (isStreaming) {
-    // Find the last closing tag to place cursor inline at the end of the last word/line
-    const lastClosingTagMatch = html.match(/(<\/(p|li|h[1-6]|td|pre|code|div|blockquote|span)>)(?!.*<\/(p|li|h[1-6]|td|pre|code|div|blockquote|span)>)/i);
-    if (lastClosingTagMatch && lastClosingTagMatch.index !== undefined) {
-      html = html.slice(0, lastClosingTagMatch.index) + cursorHtml + html.slice(lastClosingTagMatch.index);
-    } else {
-      html += cursorHtml;
-    }
-  }
-  
+  const html = renderMarkdownToHtml(safeText, { isChat: true });
+
   return sanitizeHtml(html);
 }
 
@@ -174,31 +160,20 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
     return renderMarkdownToHtml(cleanAiContentText(activeTranslation), { isChat: true });
   }, [activeTranslation]);
 
+  const activeRenderedHtml = showOnlyTranslation ? renderedTranslatedHtml : renderedHtml;
+
   return (
     <div
-      className={`flex gap-2.5 items-start select-text transition-all duration-200 ease-out ${
+      className={`w-full select-text transition-all duration-200 ease-out ${
         isMounted ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
       }`}
     >
-      {/* Minimalist flat bot icon indicator without bulky box or border */}
-      <div className="w-5 h-5 flex items-center justify-center text-[var(--accent-primary)] text-xs shrink-0 mt-0.5 select-none bg-transparent border-0">
-        <Bot className={`w-4 h-4 ${msg.isStreaming ? 'animate-pulse text-[var(--accent-primary)]' : 'text-[var(--accent-primary)]/80'}`} />
-      </div>
-
-      {/* AI Response Container: completely removed box, border, and background color per user request */}
-      <div className="flex-1 text-xs leading-relaxed space-y-1.5 select-text cursor-text bg-transparent border-0 shadow-none text-[var(--text-main)] py-0.5">
+      {/* AI Response Container: editorial single-column alignment */}
+      <div className="w-full text-xs leading-relaxed space-y-1.5 select-text cursor-text bg-transparent border-0 shadow-none text-[var(--text-main)] py-0.5">
         {/* Model header & action toolbar - flat, borderless design */}
         <div className="flex items-center justify-between pb-1 select-none">
-          <span className="font-semibold text-[var(--accent-primary)] flex items-center text-xs">
-            <span className="text-[0.6875rem] text-[var(--accent-primary)] font-mono font-medium flex items-center gap-1.5">
-              {msg.model || selectedModel}
-              {msg.isStreaming && (
-                <span className="text-[0.625rem] text-[var(--text-muted)] font-sans font-normal flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] animate-ping"></span>
-                  답변 작성 중
-                </span>
-              )}
-            </span>
+          <span className="text-[0.6875rem] text-[var(--accent-primary)] font-mono font-medium">
+            {msg.model || selectedModel}
           </span>
 
           <div className="flex items-center gap-1">
@@ -269,19 +244,22 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
               isThinking={Boolean(msg.isThinking || (msg.isStreaming && !msg.text))}
               thinkingContent={msg.thinking}
               durationSeconds={msg.thinkingDuration}
+              language={language}
             />
           </div>
         )}
 
         {/* Message Markdown Content: Uniform Single Font Size with Bold-Only Headings & Smooth Stream Transition */}
-        <div
-          className={`markdown-chat-content font-sans text-xs leading-relaxed select-text cursor-text ${
-            msg.isStreaming ? 'stream-text-active' : ''
-          }`}
-          dangerouslySetInnerHTML={{
-            __html: sanitizeHtml(showOnlyTranslation ? renderedTranslatedHtml : renderedHtml),
-          }}
-        />
+        {activeRenderedHtml && (
+          <div
+            className={`markdown-chat-content font-sans text-xs leading-relaxed select-text cursor-text ${
+              msg.isStreaming ? 'stream-text-active' : ''
+            }`}
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHtml(activeRenderedHtml),
+            }}
+          />
+        )}
 
         {/* Subtle Inline Edit / Rewrite Footer Controls */}
         {(msg.rewriteHistory || (msg.originalText && msg.rewrittenText)) && !msg.isStreaming && (() => {
@@ -366,7 +344,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
                       className={`h-6 px-2 rounded-md text-[0.6875rem] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
                         isInlineApplied
                           ? 'bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
-                          : 'bg-[#F1F5F9] hover:bg-white text-[#0F172A]'
+                          : 'bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)]'
                       }`}
                     >
                       <Check className="w-3 h-3" />
@@ -443,7 +421,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
         {msg.showOnboardingChips && onActionChipClick && (
           <div className="mt-2.5 pt-2 border-t border-[var(--border-structural)] flex flex-col gap-2 select-none">
             <div className="text-[0.6875rem] font-semibold text-[var(--text-main)] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
               <span>빠른 온보딩 인터랙션 가이드</span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -491,7 +469,7 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
                 }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer active:scale-[0.98] ${
                   btn.actionType === 'insert-editor'
-                    ? 'bg-[#F1F5F9] hover:bg-white text-[#0F172A]'
+                    ? 'bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)]'
                     : 'bg-[var(--bg-editor)] hover:bg-[var(--bg-elevated)] border border-[var(--border-structural)] hover:border-[var(--border-luminous)] text-[var(--text-main)]'
                 }`}
               >
@@ -551,6 +529,11 @@ export const AiMessageBubble: React.FC<AiMessageBubbleProps> = React.memo(({
     prevProps.msg.id === nextProps.msg.id &&
     prevProps.msg.text === nextProps.msg.text &&
     prevProps.msg.isStreaming === nextProps.msg.isStreaming &&
+    prevProps.msg.isThinking === nextProps.msg.isThinking &&
+    prevProps.msg.thinking === nextProps.msg.thinking &&
+    prevProps.msg.thinkingDuration === nextProps.msg.thinkingDuration &&
+    prevProps.msg.model === nextProps.msg.model &&
+    prevProps.msg.translatedText === nextProps.msg.translatedText &&
     prevProps.selectedModel === nextProps.selectedModel &&
     prevProps.language === nextProps.language &&
     prevProps.msg.showOnboardingChips === nextProps.msg.showOnboardingChips &&

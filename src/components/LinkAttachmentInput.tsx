@@ -95,7 +95,7 @@ export const LinkAttachmentInput: React.FC<LinkAttachmentInputProps> = ({
       };
 
       onAddAttachment(completedAttachment);
-      onShowToast(`✓ 링크 콘텐츠가 참조 컨텍스트로 첨부되었습니다 (${result.title})`, 'success');
+      onShowToast(`링크 콘텐츠가 참조 컨텍스트로 첨부되었습니다 (${result.title})`, 'success');
     } catch (err: any) {
       onShowToast(err.message || '링크 콘텐츠 추출 실패', 'error');
       // If error occurs, remove the placeholder attachment
@@ -123,7 +123,7 @@ export const LinkAttachmentInput: React.FC<LinkAttachmentInputProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 4, scale: 0.98 }}
           transition={{ duration: 0.12, ease: 'easeOut' }}
-          className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-50 p-3 text-xs text-[var(--text-main)]"
+          className="absolute bottom-full left-0 mb-2 w-80 sm:w-96 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[var(--z-dropdown)] p-3 text-xs text-[var(--text-main)]"
         >
           <div className="flex items-center justify-between pb-2 border-b border-white/[0.07] mb-2.5">
             <div className="flex items-center gap-1.5 font-medium text-[var(--text-main)] text-xs">

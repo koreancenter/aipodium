@@ -27,6 +27,7 @@ const setupJsdom = () => {
 test('Vibe Canvas Step 1 Part 3 — Editorial Callout Box & Page Break', async (t) => {
   await t.test('TiptapWysiwygEditor registers Callout & PageBreak Slash commands and custom nodes', () => {
     const src = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
+    const pageBreakSrc = readWorkspaceFile('src/components/editor/extensions/pageBreakNode.ts');
     assert.ok(src.includes('TiptapCalloutNode'));
     assert.ok(src.includes("name: 'callout'"));
     assert.ok(src.includes("label: '콜아웃 박스'"));
@@ -36,11 +37,11 @@ test('Vibe Canvas Step 1 Part 3 — Editorial Callout Box & Page Break', async (
     assert.ok(src.includes('border-l-[var(--accent-primary)]'));
 
     assert.ok(src.includes('TiptapPageBreakNode'));
-    assert.ok(src.includes("name: 'pageBreak'"));
+    assert.ok(pageBreakSrc.includes("name: 'pageBreak'"));
     assert.ok(src.includes("label: '페이지 나누기'"));
     assert.ok(src.includes("'페이지'"));
     assert.ok(src.includes("'pagebreak'"));
-    assert.ok(src.includes('--- 다음 페이지 ---'));
+    assert.ok(pageBreakSrc.includes('--- 다음 페이지 ---'));
   });
 
   await t.test('index.css defines @media print { page-break-after: always } for .vibe-page-break', () => {

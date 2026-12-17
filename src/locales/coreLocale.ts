@@ -99,6 +99,8 @@ const CORE_TRANSLATIONS = {
       collapse: '우측 탐색기 접기',
       expand: '우측 탐색기 펼치기',
       title: '파일 탐색기',
+      shortTitle: '탐색기',
+      moreActions: '더보기',
       addFolder: '새 폴더 추가',
       addFile: '새 파일 추가',
       manageWorkspace: '프로젝트 폴더 연결 및 관리',
@@ -119,6 +121,8 @@ const CORE_TRANSLATIONS = {
       newDocument: '새 문서'
     },
     chat: {
+      title: 'AI 어시스턴트',
+      newChat: '새 대화',
       open: '대화창 열기',
       engineActive: 'AI 엔진 활성',
       toggleProjectDrawer: '프로젝트 서랍 열기/접기',
@@ -128,9 +132,10 @@ const CORE_TRANSLATIONS = {
       memoryRecommendation: '권장 메모리: 4GB 이상 · 저장 공간 약 1.5GB',
       startConversation: 'AI 어시스턴트와 대화를 시작하거나 프롬프트를 입력하세요',
       supportedTasks: '질문, 문서 요약, 코드 생성 및 번역 작업을 지원합니다',
+      starterActions: ['현재 문서를 세 줄로 요약해 줘', '문서의 어색한 문장을 다듬어 줘', '선택한 내용을 영어로 번역해 줘'],
       downloading: '모델 내려받는 중',
       onboardingAssistant: 'AI 지식 비서',
-      copySuccess: '✓ AI 답변을 클립보드에 복사했습니다.',
+      copySuccess: 'AI 답변을 클립보드에 복사했습니다.',
       englishPrompt: '영문 프롬프트',
       koreanOriginal: '🇰🇷 한국어 원문:',
       onboardingPreparing: 'AI 지식 비서가 답변을 준비하고 있습니다...',
@@ -143,7 +148,7 @@ const CORE_TRANSLATIONS = {
       folderReference: '폴더',
       noMatchingReferences: (query: string) => `'${query}'에 해당하는 항목이 없습니다.`,
       referenceAdded: (type: 'file' | 'folder', name: string) =>
-        `🔗 워크스페이스 ${type === 'folder' ? '폴더' : '파일'} '${name}' 참조를 추가했습니다.`,
+        `워크스페이스 ${type === 'folder' ? '폴더' : '파일'} '${name}' 참조를 추가했습니다.`,
       koreanPromptRequired: '한국어 질문 또는 개념을 먼저 입력해주세요.',
       koreanPromptPlaceholder: '한국어로 입력 (예: REST API vs GraphQL)... Enter로 영작 생성',
       ghostGenerating: '영문 문장 생성 중...',
@@ -186,7 +191,11 @@ const CORE_TRANSLATIONS = {
       rewriteSourceInline: '인라인 편집',
       rewriteSourceChat: 'AI 대화',
       rewriteHistorySessionHint: '현재 세션 기록',
-      rewriteEmptyHistory: '이번 세션에서 AI로 다시 쓴 기록이 아직 없습니다.'
+      rewriteEmptyHistory: '이번 세션에서 AI로 다시 쓴 기록이 아직 없습니다.',
+      thinkingInProgress: '생각 중',
+      thoughtForSeconds: (seconds: number | string) => `${seconds}초 동안 생각함`,
+      reasoningComplete: '생각 완료',
+      preparingResponse: '응답 준비 중'
     }
   },
   en: {
@@ -287,6 +296,8 @@ const CORE_TRANSLATIONS = {
       collapse: 'Collapse explorer',
       expand: 'Expand explorer',
       title: 'File Explorer',
+      shortTitle: 'Explorer',
+      moreActions: 'More',
       addFolder: 'Add project',
       addFile: 'Add file',
       manageWorkspace: 'Connect and manage workspace',
@@ -307,6 +318,8 @@ const CORE_TRANSLATIONS = {
       newDocument: 'New document'
     },
     chat: {
+      title: 'AI Assistant',
+      newChat: 'New chat',
       open: 'Open chat',
       engineActive: 'AI engine active',
       toggleProjectDrawer: 'Toggle project drawer',
@@ -316,9 +329,10 @@ const CORE_TRANSLATIONS = {
       memoryRecommendation: 'Recommended memory: 4 GB or more · About 1.5 GB storage',
       startConversation: 'Start a conversation with the AI assistant or enter a prompt',
       supportedTasks: 'Ask questions, summarize documents, generate code, or translate text',
+      starterActions: ['Summarize the current document in three lines', 'Polish awkward sentences in the document', 'Translate the selection into Korean'],
       downloading: 'Downloading model',
       onboardingAssistant: 'AI Knowledge Assistant',
-      copySuccess: '✓ AI response copied to clipboard.',
+      copySuccess: 'AI response copied to clipboard.',
       englishPrompt: 'English prompt',
       koreanOriginal: '🇰🇷 Korean original:',
       onboardingPreparing: 'The AI Knowledge Assistant is preparing a response...',
@@ -331,7 +345,7 @@ const CORE_TRANSLATIONS = {
       folderReference: 'Folders',
       noMatchingReferences: (query: string) => `No matching items for '${query}'.`,
       referenceAdded: (type: 'file' | 'folder', name: string) =>
-        `🔗 Added workspace ${type === 'folder' ? 'folder' : 'file'} reference '${name}'.`,
+        `Added workspace ${type === 'folder' ? 'folder' : 'file'} reference '${name}'.`,
       koreanPromptRequired: 'Enter a Korean question or concept first.',
       koreanPromptPlaceholder: 'Enter in Korean (for example, REST API vs GraphQL)... Press Enter to draft in English',
       ghostGenerating: 'Generating English draft...',
@@ -374,7 +388,11 @@ const CORE_TRANSLATIONS = {
       rewriteSourceInline: 'Inline',
       rewriteSourceChat: 'Chat',
       rewriteHistorySessionHint: 'Current session',
-      rewriteEmptyHistory: 'No Rewrite with AI actions in this session yet.'
+      rewriteEmptyHistory: 'No Rewrite with AI actions in this session yet.',
+      thinkingInProgress: 'Thinking',
+      thoughtForSeconds: (seconds: number | string) => `Thought for ${seconds}s`,
+      reasoningComplete: 'Reasoning complete',
+      preparingResponse: 'Generating response'
     }
   }
 } as const;

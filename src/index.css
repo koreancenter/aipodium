@@ -41,7 +41,20 @@ code::selection,
    Design System CSS Custom Properties: Korean Four Seasons + Cool-Slate Default
    ========================================================================== */
 :root {
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-floating-menu: 30;
+  --z-modal: 40;
+  --z-modal-nested: 41;
+  --z-tooltip: 42;
+  --z-toast: 50;
+  --btn-primary-bg: #F1F5F9;
+  --btn-primary-fg: #0F172A;
+  --surface-pill: var(--bg-surface);
   --bg-main: #0D0F14;        /* App Frame / Outer Header */
+  --bg-activity: var(--bg-main);   /* Level 1: darkest rail / app frame */
+  --bg-sidebar: var(--bg-surface); /* Level 2: side panels */
+  --border-hairline: rgba(255, 255, 255, 0.08);
   --bg-surface: #11141B;     /* Left & Right Sidebars */
   --bg-editor: #151922;      /* Main Central Editor Canvas */
   --bg-elevated: #1A1F2B;    /* Elevated Modals & Popovers */
@@ -50,8 +63,8 @@ code::selection,
   --accent-primary: #38BDF8; /* Primary Accent (<3% of UI) */
   --accent-rgb: 56, 189, 248;
   --secondary-accent: #34D399;
-  --border-color: rgba(255, 255, 255, 0.07);
-  --border-structural: rgba(255, 255, 255, 0.07);
+  --border-color: var(--border-hairline);
+  --border-structural: var(--border-hairline);
   --border-luminous: rgba(255, 255, 255, 0.14);
   --rim-glow: none;
   --text-main: #F8FAFC;      /* Tier 1: Pure Luminous Off-White */
@@ -203,7 +216,7 @@ body {
 }
 
 /* Localized Shell Transition (avoids expensive global wildcard repaints) */
-.season-shell {
+:root[data-theme-transition="true"] .season-shell {
   transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -274,9 +287,7 @@ body {
   background: var(--bg-editor, #151922);
 }
 
-.glow-teal-subtle,
-.glow-accent-subtle,
-.glow-active-tab {
+.accent-tint-subtle {
   box-shadow: none !important;
 }
 
@@ -284,11 +295,11 @@ body {
    Obsidian Specular Edge & Active Indicator Utilities
    ========================================================================== */
 @layer components {
-  .cyber-rim-top {
+  .surface-top-edge {
     position: relative;
   }
 
-  .cyber-rim-top::before {
+  .surface-top-edge::before {
     content: "";
     position: absolute;
     top: 0;
@@ -305,7 +316,7 @@ body {
     );
   }
 
-  .cyber-active-rail {
+  .nav-active-rail {
     background: var(--accent-primary, #38BDF8);
     box-shadow: none;
   }
@@ -529,7 +540,7 @@ body,
 .markdown-body {
   font-family: var(--vibe-font-family, 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 16px);
+  font-size: var(--editor-font-size, 13px);
   line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
@@ -679,7 +690,7 @@ body,
   min-height: 550px;
   font-family: var(--vibe-font-family, 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif);
   color: var(--text-main, #F8FAFC);
-  font-size: var(--editor-font-size, 16px);
+  font-size: var(--editor-font-size, 13px);
   line-height: var(--vibe-line-height, 1.7);
   letter-spacing: -0.012em;
   word-break: break-word;
@@ -1006,36 +1017,11 @@ body,
 @keyframes streamTextFadeIn {
   0% {
     opacity: 0.88;
-    filter: blur(0.25px);
+    transform: translateY(2px);
   }
   100% {
     opacity: 1;
-    filter: blur(0);
-  }
-}
-
-/* Real-time typing caret: smooth breathing season accent pulse */
-.stream-caret-pulse {
-  display: inline-block;
-  width: 2px;
-  height: 13px;
-  background-color: var(--accent-primary, #38BDF8);
-  border-radius: 1px;
-  margin-left: 2px;
-  vertical-align: -1.5px;
-  box-shadow: 0 0 8px rgba(var(--accent-rgb, 56, 189, 248), 0.65);
-  animation: streamCaretBreathe 0.85s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: opacity, transform;
-}
-
-@keyframes streamCaretBreathe {
-  0%, 100% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  50% {
-    opacity: 0.2;
-    transform: scaleY(0.85);
+    transform: translateY(0);
   }
 }
 
@@ -1155,6 +1141,61 @@ select option:focus {
     background: none;
     -webkit-text-fill-color: initial;
     color: #a1a1aa;
+  }
+}
+
+/* Soft top/bottom mask fade gradients for expanded reasoning scroll container */
+@property --thinking-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --thinking-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes thinkingRevealFadeTop {
+  to {
+    --thinking-fade-top: 18px;
+  }
+}
+
+@keyframes thinkingHideFadeBottom {
+  from {
+    --thinking-fade-bottom: 18px;
+  }
+}
+
+.thinking-reasoning-scroll {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+@supports (animation-timeline: scroll()) {
+  .thinking-reasoning-scroll {
+    -webkit-mask-image: none;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--thinking-fade-top) no-repeat no-clip,
+      linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--thinking-fade-bottom) no-repeat no-clip;
+    animation: thinkingRevealFadeTop linear both, thinkingHideFadeBottom linear both;
+    animation-timeline: scroll(self block);
+    animation-range: 0 18px, calc(100% - 18px) 100%;
   }
 }
 

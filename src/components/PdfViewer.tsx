@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { BaseModal } from './ui/BaseModal';
 import * as pdfjsLib from 'pdfjs-dist';
 import {
   ChevronLeft,
@@ -11,7 +12,7 @@ import {
   Minimize2,
   RotateCw,
   RotateCcw,
-  Sparkles,
+  Bot,
   Columns2,
   FileText,
   Upload,
@@ -697,7 +698,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
           // Replace matching page section in existing markdown
           updatedMd = updatedMd.replace(pageHeaderRegex, result.markdown + '\n\n');
         } else if (!updatedMd.trim()) {
-          const docHeader = `# 📕 ${fileName.replace(/\.[^/.]+$/, '')}\n\n> **문서 출처**: \`${fileName}\` | [페이지 ${currentPage}/${numPages}] 정밀 레이아웃 파싱 (${result.engineUsed.toUpperCase()})\n\n---\n\n`;
+          const docHeader = `# ${fileName.replace(/\.[^/.]+$/, '')}\n\n> **문서 출처**: \`${fileName}\` | [페이지 ${currentPage}/${numPages}] 정밀 레이아웃 파싱 (${result.engineUsed.toUpperCase()})\n\n---\n\n`;
           updatedMd = docHeader + result.markdown;
         } else {
           // Append page section to document
@@ -1239,7 +1240,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 type="button"
                 onClick={() => handleExtractToMarkdown(extractEngine)}
                 disabled={isExtracting || isLoadingPdf}
-                className="h-6.5 px-2.5 rounded-l-md bg-[#F1F5F9] hover:bg-white active:bg-slate-200 text-[#0F172A] font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 text-xs shadow-xs"
+                className="h-6.5 px-2.5 rounded-l-md bg-[var(--btn-primary-bg)] hover:bg-white active:bg-slate-200 text-[var(--btn-primary-fg)] font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 text-xs shadow-xs"
                 title={t.extractRunTitle(
                   extractScope === 'current' ? t.currentPageLabel(currentPage) : t.wholeDocument,
                   extractEngine === 'fast' ? t.engineShortFast : extractEngine === 'gemini' ? t.engineShortCloud : extractEngine === 'ollama' ? t.engineShortLocal : t.engineShortOcr
@@ -1247,7 +1248,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
               >
                 {isExtracting ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0F172A] shrink-0" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--btn-primary-fg)] shrink-0" />
                     <span className="text-[0.6875rem] max-w-[90px] truncate whitespace-nowrap">
                       {ocrProgress?.status || t.extracting}
                     </span>
@@ -1257,7 +1258,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                     {extractEngine === 'ocr' ? (
                       <ScanText className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+                      <Bot className="w-3.5 h-3.5 text-sky-700 shrink-0" />
                     )}
                     <span className="text-[0.6875rem] font-semibold whitespace-nowrap">
                       {t.extractMarkdown}
@@ -1270,7 +1271,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 type="button"
                 onClick={() => setIsExtractionMenuOpen((prev) => !prev)}
                 disabled={isExtracting || isLoadingPdf}
-                className="h-6.5 px-1.5 rounded-r-md bg-[#F1F5F9] hover:bg-white text-[#0F172A] border-l border-slate-300 flex items-center justify-center transition cursor-pointer disabled:opacity-50"
+                className="h-6.5 px-1.5 rounded-r-md bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] border-l border-slate-300 flex items-center justify-center transition cursor-pointer disabled:opacity-50"
                 title={t.extractSettingsTitle}
               >
                 <ChevronDown className="w-3 h-3" />
@@ -1279,7 +1280,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
 
             {/* Extraction Settings Popover */}
             {isExtractionMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100 text-xs text-[var(--text-muted)]">
+              <div className="absolute right-0 top-full mt-1 w-64 bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-2.5 z-[var(--z-dropdown)] animate-in fade-in zoom-in-95 duration-100 text-xs text-[var(--text-muted)]">
                 <div className="flex items-center justify-between pb-1.5 border-b border-white/[0.07] mb-2">
                   <span className="font-medium text-[var(--text-main)] text-xs flex items-center gap-1.5">
                     <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -1396,9 +1397,9 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                     handleExtractToMarkdown(extractEngine);
                   }}
                   disabled={isExtracting || isLoadingPdf}
-                  className="w-full py-1.5 bg-[#F1F5F9] hover:bg-white text-[#0F172A] rounded-md text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                  className="w-full py-1.5 bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] rounded-md text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Bot className="w-3.5 h-3.5" />
                   <span>{t.applyAndExtract}</span>
                 </button>
               </div>
@@ -1449,7 +1450,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
             </button>
 
             {isMoreMenuOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-muted)] z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-1.5 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1.5 text-xs text-[var(--text-muted)] z-[var(--z-dropdown)] animate-in fade-in zoom-in-95 duration-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -1727,7 +1728,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   <ArrowDownUp className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Edit / Preview Toggle [ ✏️/👁️ ] */}
+                {/* Edit / Preview Toggle [ /] */}
                 <div className="flex items-center bg-[var(--bg-editor)] border border-[var(--border-structural)] rounded-xs p-0.5">
                   <button
                     type="button"
@@ -1758,7 +1759,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   </button>
                 </div>
 
-                {/* Copy Markdown [ 📋 ] */}
+                {/* Copy Markdown [ ] */}
                 <button
                   type="button"
                   onClick={handleCopyMarkdown}
@@ -1834,11 +1835,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
 
       {/* PDF Size Reducer Modal */}
       {showReducerModal && (
-        <div className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div
-            className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full max-w-lg overflow-hidden text-[var(--text-main)] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <BaseModal titleId="pdf-reducer-title" onClose={() => setShowReducerModal(false)} className="w-full max-w-lg overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="h-14 px-5 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
@@ -1846,7 +1843,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   <Minimize2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">PDF 크기 최적화 유틸리티</h3>
+                  <h3 id="pdf-reducer-title" className="text-sm font-semibold text-[var(--text-main)] tracking-tight">PDF 크기 최적화 유틸리티</h3>
                   <p className="text-[0.6875rem] text-[var(--text-muted)]">
                     문서 파싱 단계에서 고해상도 이미지 메타데이터를 제거하여 메모리 점유율을 대폭 낮춥니다.
                   </p>
@@ -1857,6 +1854,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 onClick={() => setShowReducerModal(false)}
                 className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
                 title="닫기"
+                aria-label="닫기"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2001,7 +1999,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                   type="button"
                   onClick={handleApplySizeReduction}
                   disabled={isOptimizingSize || isLoadingPdf}
-                  className="h-8 px-4 rounded-md bg-[#F1F5F9] hover:bg-white active:bg-slate-200 text-[#0F172A] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  className="h-8 px-4 rounded-md bg-[var(--btn-primary-bg)] hover:bg-white active:bg-slate-200 text-[var(--btn-primary-fg)] text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
                 >
                   {isOptimizingSize ? (
                     <>
@@ -2017,8 +2015,7 @@ export const PdfViewer = React.forwardRef<PdfViewerHandle, PdfViewerProps>(({
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+        </BaseModal>
       )}
     </div>
   );

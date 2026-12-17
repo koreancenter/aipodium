@@ -284,26 +284,26 @@ async function startServer() {
 
       const catalogMap: Record<string, Array<{ id: string; name: string; desc: string; tier: string }>> = {
         gemini: [
-          { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Fast · 일상/요약', tier: '⚡ Ultra Fast • 무료 티어' },
-          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Reasoning · 심층/설계', tier: '💎 Premium Depth' },
-          { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite', desc: 'Light · 초고속', tier: '⚡ Lightweight' }
+          { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', desc: 'Fast · 일상/요약', tier: 'Fast' },
+          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', desc: 'Reasoning · 심층/설계', tier: 'Pro' },
+          { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite', desc: 'Light · 초고속', tier: 'Light' }
         ],
         openai: [
-          { id: 'gpt-4o', name: 'GPT-4o', desc: 'Omni · 고성능', tier: '🌟 Flagship Omni' },
-          { id: 'gpt-4o-mini', name: 'GPT-4o mini', desc: 'Fast · 경량화', tier: '⚡ Efficient Fast' },
-          { id: 'o3-mini', name: 'o3-mini', desc: 'Reasoning · 심층 추론', tier: '🧠 Advanced Reasoning' }
+          { id: 'gpt-4o', name: 'GPT-4o', desc: 'Omni · 고성능', tier: 'Flagship' },
+          { id: 'gpt-4o-mini', name: 'GPT-4o mini', desc: 'Fast · 경량화', tier: 'Fast' },
+          { id: 'o3-mini', name: 'o3-mini', desc: 'Reasoning · 심층 추론', tier: 'Reasoning' }
         ],
         anthropic: [
-          { id: 'claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', desc: 'Advanced · 코드/설계', tier: '🎯 Elite Coding' },
-          { id: 'claude-3.5-haiku', name: 'Claude 3.5 Haiku', desc: 'Fast · 초고속 응답', tier: '⚡ Instant Response' }
+          { id: 'claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', desc: 'Advanced · 코드/설계', tier: 'Coding' },
+          { id: 'claude-3.5-haiku', name: 'Claude 3.5 Haiku', desc: 'Fast · 초고속 응답', tier: 'Fast' }
         ],
         deepseek: [
-          { id: 'deepseek-chat', name: 'DeepSeek V3', desc: 'General · 범용/코딩', tier: '🌐 Ultra Cost-Effective' },
-          { id: 'deepseek-reasoner', name: 'DeepSeek R1', desc: 'Reasoning · 심층 추론', tier: '🧠 Open Reasoning' }
+          { id: 'deepseek-chat', name: 'DeepSeek V3', desc: 'General · 범용/코딩', tier: 'Budget' },
+          { id: 'deepseek-reasoner', name: 'DeepSeek R1', desc: 'Reasoning · 심층 추론', tier: 'Reasoning' }
         ],
         groq: [
-          { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (Groq)', desc: 'Ultra Fast · 초고속 LPU', tier: '⚡ LPU Inference' },
-          { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B (Groq)', desc: 'Instant · 즉각 응답', tier: '⚡ Instant LPU' }
+          { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B (Groq)', desc: 'Fast · 초고속 LPU', tier: 'Fast' },
+          { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B (Groq)', desc: 'Instant · 즉각 응답', tier: 'Fast' }
         ]
       };
 
@@ -337,8 +337,8 @@ async function startServer() {
         safeEditorContent = editorContent.slice(0, 250000);
       }
 
-      const formattingRules = `\n\n[CRITICAL OUTPUT RULES - EMOJI & TYPOGRAPHY RESTRICTIONS]:
-1. NO EMOJIS OR ICONS: Strictly DO NOT use any decorative emojis, pictographs, or symbol icons (such as 📌, 📋, 💡, 🚀, 🤖, ✅, 📝, 🎯, 📊, ⚡, 🔍, 🛠️, ⭐, 📄, etc.) anywhere in titles, lists, or body text. The user directly incorporates your answers into documents and should never have to manually delete icons. Use pure, plain text only.
+      const formattingRules = `\n\n[OUTPUT STYLE RULES]:
+1. Use plain text without decorative emoji or icons in titles, lists, or body text.
 2. UNIFORM FONT SIZE & BOLD TITLES: Do NOT use large heading tags (H1, H2, H3, etc.) that increase font scale. Instead, represent all section titles, headers, and topic labels solely using bold text (**제목**) on its own line. Maintain uniform body font size throughout.`;
 
       if (typeof parameters?.systemInstruction === 'string' && parameters.systemInstruction.trim()) {
@@ -515,7 +515,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
 
       if (isQuotaExceeded) {
         const localResponse = generateLocalAssistantResponse(cleanMessage, safeEditorContent, systemInstruction);
-        const quotaNotice = `\n\n> ⚠️ *안내: Gemini 클라우드 API 호출 한도(Quota Exceeded)에 도달하여 워크스페이스 로컬 엔진으로 안전하게 전환되어 응답되었습니다. 잠시 후 다시 시도하거나 [환경설정](Ctrl+,)에서 다른 API 키를 등록하실 수 있습니다.*`;
+        const quotaNotice = `\n\n> *안내: Gemini 클라우드 API 호출 한도(Quota Exceeded)에 도달하여 워크스페이스 로컬 엔진으로 안전하게 전환되어 응답되었습니다. 잠시 후 다시 시도하거나 [환경설정](Ctrl+,)에서 다른 API 키를 등록하실 수 있습니다.*`;
         return res.json({ text: localResponse + quotaNotice });
       }
 
@@ -896,9 +896,33 @@ Sitemap: ${origin}/sitemap.xml
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
     <loc>${origin}/</loc>
-    <lastmod>2026-09-13T10:30:00+00:00</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${origin}/features</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/guide</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/privacy</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>${origin}/terms</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
 </urlset>`
     );

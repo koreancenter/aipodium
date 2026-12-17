@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Settings,
   X,
@@ -17,7 +17,6 @@ import {
   Server,
   Github,
   Cpu,
-  Sparkles,
   PlugZap,
   Eye,
   EyeOff,
@@ -45,6 +44,7 @@ import type { GithubConfig } from './GithubIntegrationModal';
 import { fetchOllamaInstalledModels } from '../services/documentConverterService';
 import { HelpTooltip } from './HelpTooltip';
 import { CustomSelectDropdown } from './CustomSelectDropdown';
+import { BaseModal } from './ui/BaseModal';
 import {
   verifyGeminiApiKey,
   verifyGeminiApiKeyDetailed,
@@ -401,8 +401,17 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
     }
   }, [onUpdateDiscoveredModels]);
 
+  const wasOpenRef = useRef(false);
+  const lastInitialTabRef = useRef(initialTab);
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
-    if (isOpen) {
+    const justOpened = isOpen && !wasOpenRef.current;
+    const initialTabChanged = lastInitialTabRef.current !== initialTab;
+    wasOpenRef.current = isOpen;
+    lastInitialTabRef.current = initialTab;
+    if (!isOpen || !(justOpened || initialTabChanged)) return;
+    {
       const initialApiKeys = {
         gemini: currentApiKey || auth.getApiKey('gemini') || '',
         openai: auth.getApiKey('openai') || '',
@@ -480,7 +489,19 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
       const tokenStat = googleDriveService.getTokenStatus();
       setGoogleTokenStatus(tokenStat);
     }
-  }, [isOpen, initialTab, preferences, provider, currentApiKey, currentEndpoint, selectedModel, aiParameters, fetchLocalModels, googleUser, initialDiscoveredModels]);
+    // Hydrate only on open transitions so async prop updates never reset the active tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (isOpen && initialDiscoveredModels && initialDiscoveredModels.length > 0) {
+      setDiscoveredModels(initialDiscoveredModels);
+    }
+  }, [isOpen, initialDiscoveredModels]);
+
+  useEffect(() => {
+    if (contentScrollRef.current) contentScrollRef.current.scrollTop = 0;
+  }, [activeTab]);
 
   useEffect(() => {
     if (isOpen) {
@@ -674,7 +695,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
       if (selectedVendor === 'gemini') {
         if (!isValidGeminiKeyFormat(sanitizedKey)) {
-          onToast('⚠️ 올바른 Gemini API 키 형식을 입력해 주세요.', 'warn');
+          onToast('올바른 Gemini API 키 형식을 입력해 주세요.', 'warn');
           return;
         }
         try {
@@ -682,12 +703,12 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           if (!diag.valid) {
             const errDetail = diag.errorMessage || (diag.statusCode ? `HTTP ${diag.statusCode}` : '인증 실패');
             console.error(`Gemini verification error: ${errDetail}`);
-            onToast(`⚠️ API 검증 실패: ${errDetail}`, 'error');
+            onToast(`API 검증 실패: ${errDetail}`, 'error');
             return;
           }
         } catch (err: any) {
           console.error('Gemini Key verification failed:', err);
-          onToast(`⚠️ API 검증 실패: ${err?.message || '네트워크 오류'}`, 'error');
+          onToast(`API 검증 실패: ${err?.message || '네트워크 오류'}`, 'error');
           return;
         }
       }
@@ -790,10 +811,12 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div
-        id="preferences-modal-overlay"
-        className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-xs text-xs"
-        onClick={onClose}
+      <BaseModal
+        overlayId="preferences-modal-overlay"
+        titleId="preferences-modal-title"
+        onClose={onClose}
+        overlayClassName="p-0 sm:p-4"
+        className="w-full sm:max-w-4xl h-full sm:h-[630px] sm:max-h-[92vh] border-0 sm:border rounded-none sm:rounded-lg text-xs"
       >
         <motion.div
           id="preferences-modal-container"
@@ -801,14 +824,13 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 6 }}
           transition={{ duration: 0.15 }}
-          className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border-0 sm:border border-white/[0.08] rounded-none sm:rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full sm:max-w-4xl h-full sm:h-[630px] sm:max-h-[92vh] flex flex-col overflow-hidden text-[var(--text-main)]"
-          onClick={(e) => e.stopPropagation()}
+          className="w-full h-full flex flex-col overflow-hidden rounded-none sm:rounded-lg text-[var(--text-main)]"
         >
           {/* Header */}
           <div className="px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)]/90 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <Settings className="w-4 h-4 text-[var(--text-secondary)]" />
-              <h2 className="font-medium text-xs text-[var(--text-main)] tracking-wide">
+              <h2 id="preferences-modal-title" className="font-medium text-xs text-[var(--text-main)] tracking-wide">
                 {st.title}
               </h2>
             </div>
@@ -840,13 +862,12 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                   }`}
                 >
                   {isActive && (
-                    <span className="cyber-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
+                    <span className="nav-active-rail absolute bottom-0 left-2 right-2 h-[2px] rounded-full pointer-events-none" />
                   )}
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'}`} />
                   <span>{tab.label}</span>
                   {tab.badge && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--text-secondary)] font-normal">
-                      <span className={`w-1.5 h-1.5 rounded-full ${tab.badge === 'OFF' ? 'bg-[#64748B]' : 'bg-[var(--secondary-accent)]'}`} />
                       <span>{tab.badge}</span>
                     </span>
                   )}
@@ -858,7 +879,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
           {/* Main Body */}
           <div className="flex flex-1 overflow-hidden min-h-0">
             {/* Desktop Sidebar Tabs (visible on sm and up) */}
-            <div className="hidden sm:flex sm:w-52 bg-[var(--bg-surface)] border-r border-white/[0.07] p-2.5 flex-col gap-1 shrink-0 select-none overflow-y-auto min-h-0">
+            <div className="hidden sm:flex sm:w-48 bg-[var(--bg-sidebar)] border-r border-[var(--border-hairline)] py-2 flex-col gap-0 shrink-0 select-none overflow-y-auto min-h-0">
               {tabItems.map((tab) => {
                 const isActive = activeTab === tab.id || (tab.id === 'ai' && activeTab === 'ai-engine');
                 const Icon = tab.icon;
@@ -867,14 +888,14 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative w-full flex items-center justify-between text-left text-xs px-3 py-2 rounded-md transition-colors cursor-pointer ${
+                    className={`relative w-full flex items-center justify-between text-left text-[13px] px-4 py-1.5 rounded-none transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-white/[0.06] text-[var(--text-main)] font-medium'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04]'
                     }`}
                   >
                     {isActive && (
-                      <span className="cyber-active-rail absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full pointer-events-none" />
+                      <span className="nav-active-rail absolute left-0 top-0 bottom-0 w-[2px] pointer-events-none" />
                     )}
                     <span className="flex items-center gap-2 truncate">
                       <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'}`} />
@@ -882,7 +903,6 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                     </span>
                     {tab.badge && (
                       <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-[var(--text-secondary)] shrink-0 ml-1 font-normal">
-                        <span className={`w-1.5 h-1.5 rounded-full ${tab.badge === 'OFF' ? 'bg-[#64748B]' : 'bg-[var(--secondary-accent)]'}`} />
                         <span>{tab.badge}</span>
                       </span>
                     )}
@@ -907,7 +927,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
             </div>
 
             {/* Tab Content Area */}
-            <div className="flex-1 min-w-0 overflow-y-auto p-5 sm:p-7 bg-[var(--bg-editor)]">
+            <div ref={contentScrollRef} className="flex-1 min-w-0 overflow-y-auto p-5 sm:p-7 bg-[var(--bg-editor)]">
               {/* TAB: Appearance & Four Seasons Themes */}
               {activeTab === 'appearance' && (() => {
                 const selectedSeason: SeasonThemeId = localPrefs.seasonTheme || 'default';
@@ -1215,7 +1235,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
                               }`}
                             >
                               {isSelected && (
-                                <span className="cyber-active-rail absolute bottom-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
+                                <span className="nav-active-rail absolute bottom-0 left-3 right-3 h-[2px] rounded-full pointer-events-none" />
                               )}
                               <div className="flex items-center gap-1.5 text-xs font-normal">
                                 <span>{vendorShort}</span>
@@ -2276,7 +2296,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-[#F1F5F9] hover:bg-white text-[#0F172A] shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{st.body.saveApply}</span>
@@ -2284,7 +2304,7 @@ export const PreferencesModal: React.FC<PreferencesModalProps> = ({
             </div>
           </div>
         </motion.div>
-      </div>
+      </BaseModal>
     </AnimatePresence>
   );
 };

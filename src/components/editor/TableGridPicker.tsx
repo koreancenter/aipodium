@@ -82,7 +82,7 @@ export const TableGridPicker: React.FC<TableGridPickerProps> = ({
 
   const content = (
     <div
-      className="fixed inset-0 z-[99999] pointer-events-auto"
+      className="fixed inset-0 z-[var(--z-floating-menu)] pointer-events-auto"
       onWheel={(e) => e.stopPropagation()}
     >
       {/* Invisible backdrop to capture outside clicks and close popover */}
@@ -106,7 +106,7 @@ export const TableGridPicker: React.FC<TableGridPickerProps> = ({
           top: `${coords.top}px`,
           left: `${coords.left}px`,
         }}
-        className="w-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[100000] p-3 text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 season-shell"
+        className="w-72 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] z-[var(--z-floating-menu)] p-3 text-[var(--text-main)] text-xs animate-in fade-in zoom-in-95 duration-100 season-shell"
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
         onWheel={(e) => e.stopPropagation()}

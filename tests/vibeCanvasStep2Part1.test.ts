@@ -51,15 +51,16 @@ test('Vibe Canvas Step 2 Part 1 — Interactive Vector Shape & Diagram Canvas No
 
   await t.test('TiptapWysiwygEditor registers TiptapDiagramNode (diagramBlock) and Slash command', () => {
     const src = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
-    assert.ok(src.includes("name: 'diagramBlock'"));
-    assert.ok(src.includes('ReactNodeViewRenderer(InteractiveDiagramBlock)'));
+    const diagramSrc = readWorkspaceFile('src/components/editor/extensions/diagramBlockNode.ts');
+    assert.ok(diagramSrc.includes("name: 'diagramBlock'"));
+    assert.ok(diagramSrc.includes('ReactNodeViewRenderer(InteractiveDiagramBlock)'));
     assert.ok(src.includes("id: 'diagram'"));
     assert.ok(src.includes("label: '도형 캔버스'"));
     assert.ok(src.includes("'도형'"));
     assert.ok(src.includes("'diagram'"));
     assert.ok(src.includes("'shape'"));
     assert.ok(src.includes('TiptapDiagramNode'));
-    assert.ok(src.includes('language-diagram'));
+    assert.ok(diagramSrc.includes('language-diagram'));
   });
 
   await t.test('normalizeDiagramPayload sanitizes shapes, clamps height 220..600, and supports w/h shorthand', () => {

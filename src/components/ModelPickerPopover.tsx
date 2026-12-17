@@ -1,6 +1,6 @@
 import {
   InlineModelSelector,
-  LuxuryModelPickerPopoverProps,
+  ModelPickerPopoverProps,
   InlineModelSelectorProps,
   ModelOptionItem,
   getVendorForModel,
@@ -10,7 +10,7 @@ import {
 } from './InlineModelSelector';
 
 export type {
-  LuxuryModelPickerPopoverProps,
+  ModelPickerPopoverProps,
   InlineModelSelectorProps,
   ModelOptionItem,
 };
@@ -23,5 +23,5 @@ export {
   InlineModelSelector,
 };
 
-export const LuxuryModelPickerPopover = InlineModelSelector;
-export default LuxuryModelPickerPopover;
+export const ModelPickerPopover = InlineModelSelector;
+export default ModelPickerPopover;

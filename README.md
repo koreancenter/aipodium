@@ -1,4 +1,4 @@
-# 🚀 Welcome to AI Podium (Guest Mode)
+# Welcome to AI Podium (Guest Mode)
 
 안녕하세요! **AI Podium**에 게스트 모드로 오신 것을 환영합니다.
 
@@ -6,7 +6,7 @@ AI Podium은 파편화된 정보와 지식을 모아 **단일 진실 공급원(S
 
 ---
 
-## 🛡️ 게스트 모드(Guest Mode) 보안 및 동작 방식
+## 게스트 모드(Guest Mode) 보안 및 동작 방식
 
 - **100% 브라우저 로컬 격리 (Client-Side Only)**:
   - 게스트 세션의 모든 마크다운 파일, 프로젝트 폴더, 대화 기록은 사용자의 브라우저 로컬 스토리지(`IndexedDB` & `localStorage`)에만 안전하게 보관됩니다.
@@ -18,7 +18,7 @@ AI Podium은 파편화된 정보와 지식을 모아 **단일 진실 공급원(S
 
 ---
 
-## ⚡ 빠른 시작 가이드
+## 빠른 시작 가이드
 
 1. **3-Pane 인터페이스 둘러보기**:
    - **좌측 패널 (AI Chat)**: AI 어시스턴트와 실시간 대화 및 브레인스토밍
@@ -31,9 +31,9 @@ AI Podium은 파편화된 정보와 지식을 모아 **단일 진실 공급원(S
 
 ---
 
-*💡 게스트 모드에서 작업한 모든 내용은 상단 프로필을 통해 계정을 생성하거나 로그인 시 그대로 보존되어 계정에 연동됩니다.*
+*게스트 모드에서 작업한 모든 내용은 상단 프로필을 통해 계정을 생성하거나 로그인 시 그대로 보존되어 계정에 연동됩니다.*
 
-# 🚀 Welcome to AI Podium (Guest Mode)
+# Welcome to AI Podium (Guest Mode)
 
 Hello! Welcome to **AI Podium** in Guest Mode.
 
@@ -41,7 +41,7 @@ AI Podium is a **next-generation knowledge engineering & AI orchestration worksp
 
 ---
 
-## 🛡️ Guest Mode: Security & How It Works
+## Guest Mode: Security & How It Works
 
 - **100% Browser-Based Isolation (Client-Side Only)**:
 - All Markdown files, project folders, and conversation logs from your guest session are securely stored solely within your browser's local storage (`IndexedDB` & `localStorage`). 
@@ -51,7 +51,7 @@ AI Podium is a **next-generation knowledge engineering & AI orchestration worksp
 - **Zero Server Costs & Complete Privacy**:
 - When using local AI models, you can safely perform AI-driven knowledge tasks offline, without requiring an external internet connection. ---
 
-## ⚡ Quick Start Guide
+## Quick Start Guide
 
 1. **Explore the 3-Pane Interface**:
 - **Left Panel (AI Chat)**: Engage in real-time conversations and brainstorming with the AI ​​assistant.
@@ -64,7 +64,7 @@ AI Podium is a **next-generation knowledge engineering & AI orchestration worksp
 
 ---
 
-## 🔧 Operator Setup: Google Drive (one-time)
+## Operator Setup: Google Drive (one-time)
 
 End users never configure this. The deployer sets it once:
 
@@ -84,7 +84,7 @@ The server trusts one reverse proxy hop for client IP resolution. Deploy it behi
 
 ---
 
-*💡 Any work done in Guest Mode will be preserved and linked to your account once you sign up or log in via the profile menu at the top.*
+*Any work done in Guest Mode will be preserved and linked to your account once you sign up or log in via the profile menu at the top.*
 
 ## 언어 설정
 

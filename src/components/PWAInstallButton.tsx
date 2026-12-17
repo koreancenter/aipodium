@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, Share2, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { BaseModal } from './ui/BaseModal';
 
 export const PWAInstallButton: React.FC<{ className?: string }> = ({ className = '' }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -41,25 +42,19 @@ export const PWAInstallButton: React.FC<{ className?: string }> = ({ className =
         </button>
 
         {showIOSGuide && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 font-sans"
-            onClick={() => setShowIOSGuide(false)}
-          >
-            <div
-              className="relative w-full max-w-sm rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] p-5 shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] text-[var(--text-main)] space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <BaseModal titleId="ios-install-title" onClose={() => setShowIOSGuide(false)} className="w-full max-w-sm p-5 space-y-4 font-sans">
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-main)] p-1 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
                 title="닫기"
+                aria-label="닫기"
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div className="space-y-1">
-                <h3 className="text-sm font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                <h3 id="ios-install-title" className="text-sm font-bold text-[var(--text-main)] flex items-center gap-1.5">
                   <Share2 className="w-4 h-4 text-[var(--accent-primary)]" />
                   <span>홈 화면에 앱 추가 방법</span>
                 </h3>
@@ -92,8 +87,7 @@ export const PWAInstallButton: React.FC<{ className?: string }> = ({ className =
                   확인
                 </button>
               </div>
-            </div>
-          </div>
+          </BaseModal>
         )}
       </>
     );

@@ -106,7 +106,7 @@ export const CustomSelectDropdown: React.FC<CustomSelectDropdownProps> = ({
         <div
           className={`absolute ${
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-          } left-0 w-full min-w-[200px] max-h-60 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-50 overflow-y-auto ${menuClassName}`}
+          } left-0 w-full min-w-[200px] max-h-60 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] overflow-y-auto ${menuClassName}`}
         >
           {groups && groups.length > 0 ? (
             groups.map((group, gIdx) => (

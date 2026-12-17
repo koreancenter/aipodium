@@ -1,6 +1,4 @@
 /**
- * ChatPanel Component (Phase 3.1 Layout Deconstruction)
- * Encapsulates:
  * - Real-time streaming AI message list view
  * - Auto-scroll management with user scroll-up lock/release
  * - Bottom-Flush UniversalPromptInput
@@ -16,10 +14,9 @@ import {
   Ghost,
   Globe,
   Loader2,
-  ChevronRight,
   MessageSquare,
   Quote,
-  X
+  SquarePen,
 } from 'lucide-react';
 import type {
   ChatMessage,
@@ -45,7 +42,6 @@ export interface ChatActivityRailProps {
 
 export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
   onOpen,
-  isEngineActive = true,
   className = ''
 }) => {
   const { t: dict } = useTranslation();
@@ -54,7 +50,7 @@ export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
   return (
     <div
       id="chat-activity-rail"
-      className={`w-10 shrink-0 bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col items-center py-3 justify-between z-20 select-none transition-all duration-200 h-full ${className}`}
+      className={`w-10 shrink-0 bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] flex flex-col items-center py-3 z-20 select-none transition-all duration-200 h-full ${className}`}
     >
       {/* Top item: Clean ghost button with MessageSquare */}
       <div className="flex flex-col items-center gap-3">
@@ -69,15 +65,6 @@ export const ChatActivityRail: React.FC<ChatActivityRailProps> = ({
           <MessageSquare className="w-4 h-4" />
         </button>
       </div>
-
-      {/* Bottom item: Active engine status indicator dot */}
-      <div className="flex flex-col items-center gap-2 pb-1" title={t.engineActive}>
-        <span
-          className={`w-2 h-2 rounded-full ${
-            isEngineActive ? 'bg-[var(--secondary-accent)]' : 'bg-[#475569]'
-          }`}
-        />
-      </div>
     </div>
   );
 };
@@ -91,6 +78,7 @@ export interface ChatPanelProps {
   headerLeft?: React.ReactNode;
   headerRight?: React.ReactNode;
   header?: React.ReactNode;
+  onNewChat?: () => void;
 
 
   // Session & Message Data
@@ -142,6 +130,7 @@ export interface ChatPanelProps {
   onSelectDefaultLocalTag?: (tag: string) => void;
   onOpenRoleModal?: () => void;
   apiKeys?: Record<string, string>;
+  onModelSelectorOpenChange?: (isOpen: boolean) => void;
   isOnboardingMode?: boolean;
 
   // WebLLM State
@@ -190,6 +179,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   headerLeft,
   headerRight,
   header,
+  onNewChat,
 
   activeSessionId,
   sessionTitle,
@@ -230,6 +220,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onSelectDefaultLocalTag,
   onOpenRoleModal,
   apiKeys,
+  onModelSelectorOpenChange,
   isOnboardingMode = false,
   webllmProgress,
   onStartWebLlmDownload,
@@ -327,6 +318,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
     }
   }, [messages, isAiLoading, activeSessionId, scrollToChatBottom]);
 
+  useEffect(() => {
+    if (!isProjectDrawerOpen || !onToggleProjectDrawer) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        onToggleProjectDrawer();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isProjectDrawerOpen, onToggleProjectDrawer]);
+
   if (isCollapsed) {
     return (
       <ChatActivityRail
@@ -339,40 +342,39 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
   return (
     <div className={`flex-1 flex flex-col min-w-0 bg-transparent relative overflow-hidden h-full ${className}`}>
-      {/* Top Header: Rendered only when explicit header is provided */}
-      {header !== undefined ? header : null}
-
-      {/* Middle Message Viewport & Confined Project Drawer Flex Container */}
-      <div className="flex-1 min-h-0 relative flex flex-row overflow-hidden">
-        {/* Confined Project Drawer Container / Aside */}
-        <div className="relative shrink-0 h-full z-20 flex">
-          {projectDrawer || children}
-          {/* Bookmark tab protruding from the drawer's right edge: always visible */}
-          {projectDrawer && onToggleProjectDrawer && (
+      {/* Static Top Header: 36px (h-9) aligned across all 3 workbench panes */}
+      {header !== undefined ? header : (
+        <div className="h-9 border-b border-[var(--border-hairline)] bg-[var(--bg-sidebar)] season-shell px-3 flex items-center justify-between shrink-0 select-none">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {headerLeft}
+            <span className="text-[13px] font-medium text-[var(--text-main)] truncate">
+              {t.title}
+            </span>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {headerRight}
             <button
               type="button"
-              id="project-drawer-edge-tab"
-              onClick={onToggleProjectDrawer}
-              className={`absolute left-full top-3 w-4 h-12 flex items-center justify-center rounded-r-md border border-l-0 transition-colors duration-200 cursor-pointer hover:w-5 ${
-                isProjectDrawerOpen
-                  ? 'bg-[var(--bg-editor)] border-white/[0.08] text-[var(--accent-primary)]'
-                  : 'bg-[var(--bg-elevated)] border-white/[0.07] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-white/[0.14]'
-              }`}
-              title={t.toggleProjectDrawer}
-              aria-label={t.toggleProjectDrawer}
-              aria-pressed={!!isProjectDrawerOpen}
+              id="chat-new-session-btn"
+              onClick={() => onNewChat?.()}
+              className="p-1 rounded-md hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer"
+              title={t.newChat}
+              aria-label={t.newChat}
             >
-              <ChevronRight className={`w-3 h-3 transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isProjectDrawerOpen ? 'rotate-180' : 'rotate-0'}`} />
+              <SquarePen className="w-3.5 h-3.5" />
             </button>
-          )}
+          </div>
         </div>
+      )}
 
+      {/* Upper Conversation Viewport: Full-width messages + Confined Overlay Project Drawer */}
+      <div className="flex-1 min-h-0 relative overflow-hidden">
         {/* Scrollable Message List View */}
         <div
           id="chat-messages"
           ref={chatContainerRef}
           onScroll={handleChatScroll}
-          className="flex-1 min-w-0 h-full overflow-y-auto p-3 select-text custom-scrollbar"
+          className="w-full h-full overflow-y-auto px-4 py-3 flex flex-col select-text custom-scrollbar"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -381,21 +383,21 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="space-y-3 select-text max-w-3xl mx-auto w-full"
+              className="flex-1 min-h-full w-full flex flex-col select-text"
             >
               {messages.length === 0 ? (
                 webllmProgress?.isLoading ? (
                   <div
                     id="webllm-chat-download-progress"
-                    className="flex flex-col items-center justify-center min-h-[360px] h-full text-center px-6 py-12 select-none max-w-md mx-auto w-full animate-in fade-in duration-200"
+                    className="w-full max-w-md mx-auto my-auto flex flex-col items-center justify-center text-center px-0 py-8 select-none animate-in fade-in duration-200"
                   >
                     <div className="w-12 h-12 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mb-4 text-[var(--accent-primary)]">
                       <Loader2 className="w-6 h-6 animate-spin text-[var(--accent-primary)]" />
                     </div>
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] mb-1">
+                    <h3 className="text-[13px] font-semibold text-[var(--text-main)] mb-1">
                       {t.downloadTitle}
                     </h3>
-                    <p className="text-xs text-[var(--text-secondary)] mb-5 leading-relaxed break-keep">
+                    <p className="text-[13px] text-[var(--text-secondary)] mb-5 leading-relaxed break-keep">
                       {t.downloadDescription}
                     </p>
 
@@ -407,30 +409,39 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                       />
                     </div>
 
-                    <div className="flex items-center justify-between w-full text-xs text-[var(--text-secondary)] font-mono">
+                    <div className="flex items-center justify-between w-full text-[11px] text-[var(--text-secondary)] font-mono tabular-nums">
                       <span className="truncate max-w-[75%] text-left text-[11px]" title={webllmProgress.progressText}>
                         {webllmProgress.progressText || t.downloadProgress}
                       </span>
-                      <span className="font-bold text-[var(--accent-primary)] text-xs shrink-0">
+                      <span className="font-bold text-[var(--accent-primary)] text-[11px] shrink-0">
                         {webllmProgress.progressPercent ?? 0}%
                       </span>
                     </div>
-                    <div className="mt-3 text-[10px] text-[var(--text-muted)] font-mono">
+                    <div className="mt-3 text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
                       {t.memoryRecommendation}
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center min-h-[360px] h-full text-center px-4 py-16 select-none">
-                    <p className="text-sm font-medium text-[var(--text-main)]">
-                      {t.startConversation}
-                    </p>
-                    <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-xs leading-relaxed">
-                      {t.supportedTasks}
-                    </p>
+                  <div className="w-full max-w-md mx-auto my-auto flex flex-col justify-center px-0 py-8 select-none">
+                    <p className="w-full text-[13px] font-semibold text-[var(--text-main)] break-keep">{t.startConversation}</p>
+                    <p className="w-full text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed break-keep">{t.supportedTasks}</p>
+                    <ul className="w-full mt-5 border-t border-white/[0.06]">
+                      {t.starterActions.map((action: string) => (
+                        <li key={action} className="w-full border-b border-white/[0.06]">
+                          <button
+                            type="button"
+                            onClick={() => onSendMessage(action)}
+                            className="w-full text-left py-2 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.04] transition cursor-pointer break-keep"
+                          >
+                            {action}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )
               ) : (
-                <>
+                <div className="w-full max-w-2xl mx-auto space-y-3">
                   {webllmProgress?.isLoading && (
                     <div className="p-3 bg-[var(--bg-editor)] border border-white/[0.07] rounded-lg select-none mb-3">
                       <div className="flex items-center justify-between text-xs mb-1.5">
@@ -480,7 +491,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   ) : (
                     <div key={msg.id} id={`chat-msg-${msg.id}`} className="flex gap-2.5 items-start select-text justify-end">
-                      <div className="min-w-0 rounded-lg p-3 text-xs leading-relaxed space-y-2 select-text cursor-text bg-[var(--bg-elevated)] border border-white/[0.07] text-[var(--text-main)] max-w-[85%]">
+                      <div className="min-w-0 rounded-lg p-3 text-[13px] leading-relaxed space-y-2 select-text cursor-text bg-[var(--bg-elevated)] border border-white/[0.07] text-[var(--text-main)] max-w-[85%]">
                         {/* Attachment Rendering */}
                         {msg.attachments && msg.attachments.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-0.5 border-b border-white/[0.07] pb-1.5 select-none">
@@ -563,13 +574,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     </div>
                   )
                 )}
-              </>
-            )}
+                  {/* Minimalist AI Thinking State (Zero decorative icons, subtle shimmer) */}
+                  {isAiLoading && !messages.some((m) => m.isStreaming) && (
+                    <div className="py-1 select-none">
+                      <AIThinkingIndicator isThinking={true} language={language} />
+                    </div>
+                  )}
+                </div>
+              )}
 
-              {/* Minimalist AI Thinking State (Zero decorative icons, subtle shimmer) */}
-              {isAiLoading && !messages.some((m) => m.isStreaming) && (
-                <div className="py-1 px-1 select-none">
-                  <AIThinkingIndicator isThinking={true} />
+              {/* Thinking indicator when starting a conversation from empty state */}
+              {messages.length === 0 && isAiLoading && (
+                <div className="w-full max-w-2xl mx-auto py-1 select-none">
+                  <AIThinkingIndicator isThinking={true} language={language} />
                 </div>
               )}
             </motion.div>
@@ -585,58 +602,87 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               setIsScrolledUp(false);
               scrollToChatBottom(true);
             }}
-            className="absolute bottom-4 right-6 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.8)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
+            className="absolute bottom-4 right-6 z-[5] flex items-center gap-1.5 px-3 h-7 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] text-[0.6875rem] text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors cursor-pointer group select-none"
           >
             <ArrowDown className="w-3 h-3 text-[var(--accent-primary)] group-hover:translate-y-0.5 transition-transform" />
             <span>{t.scrollDown}</span>
           </button>
         )}
+
+        {/* Clickable Backdrop Scrim inside Upper Conversation Viewport */}
+        {(projectDrawer || children) && (
+          <div
+            id="project-drawer-backdrop"
+            aria-hidden="true"
+            onClick={() => onToggleProjectDrawer?.()}
+            className={`absolute inset-0 z-10 bg-black/25 transition-opacity duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isProjectDrawerOpen
+                ? 'opacity-100 pointer-events-auto'
+                : 'opacity-0 pointer-events-none'
+            }`}
+          />
+        )}
+
+        {/* Confined Project Drawer Overlay Layer (Strictly above UniversalPromptInput) */}
+        {(projectDrawer || children) && (
+          <div
+            id="project-drawer-overlay"
+            className={`absolute inset-y-0 left-0 z-20 flex h-full transform transition-transform duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              isProjectDrawerOpen
+                ? 'translate-x-0 pointer-events-auto'
+                : '-translate-x-full pointer-events-none'
+            }`}
+          >
+            {projectDrawer || children}
+          </div>
+        )}
       </div>
 
-      {/* Persistently Mounted Bottom UniversalPromptInput across the Full Width */}
+      {/* Persistently Mounted Full-Width Bottom Omnibar (UniversalPromptInput) */}
       <UniversalPromptInput
-        className="w-full shrink-0 border-t border-white/[0.07]"
-        chatInput={chatInput}
-        onChatInputChange={onChatInputChange}
-        chatAttachments={chatAttachments}
-        onRemoveAttachment={onRemoveAttachment}
-        onAddAttachment={onAddAttachment}
-        onAddFiles={onAddFiles}
-        onSendMessage={onSendMessage}
-        isAiLoading={isAiLoading}
-        selectedContext={selectedContext}
-        editorSelection={editorSelection}
-        onClearEditorSelection={onClearEditorSelection}
-        allMentionItems={allMentionItems}
-        selectedModel={selectedModel}
-        onSelectModel={onSelectModel}
-        selectedMultiModels={selectedMultiModels}
-        onSelectMultiModels={onSelectMultiModels}
-        mode={mode}
-        onModeChange={onModeChange}
-        availableChatModels={availableChatModels}
-        provider={provider}
-        onSelectProvider={onSelectProvider}
-        onRefreshOllama={onRefreshOllama}
-        localEndpointAddress={localEndpointAddress}
-        onSelectDefaultLocalTag={onSelectDefaultLocalTag}
-        onOpenRoleModal={onOpenRoleModal}
-        onOpenSettings={onOpenSettings}
-        apiKeys={apiKeys}
-        ghostWriterLevel={ghostWriterLevel}
-        ghostTargetEnglish={ghostTargetEnglish}
-        ghostTemplateText={ghostTemplateText}
-        ghostUserInput={ghostUserInput}
-        ghostShowFullAnswer={ghostShowFullAnswer}
-        isGhostLoading={isGhostLoading}
-        onGenerateGhostText={onGenerateGhostText}
-        onGhostUserInputChange={onGhostUserInputChange}
-        onGhostInputKeyDown={onGhostInputKeyDown}
-        onSendGhostMessage={onSendGhostMessage}
-        onSetGhostTargetEnglish={onSetGhostTargetEnglish}
-        onSetGhostTemplateText={onSetGhostTemplateText}
-        onSetGhostUserInput={onSetGhostUserInput}
-        onSetGhostShowFullAnswer={onSetGhostShowFullAnswer}
+        className="w-full shrink-0 relative z-30 border-t border-white/[0.07]"
+          chatInput={chatInput}
+          onChatInputChange={onChatInputChange}
+          chatAttachments={chatAttachments}
+          onRemoveAttachment={onRemoveAttachment}
+          onAddAttachment={onAddAttachment}
+          onAddFiles={onAddFiles}
+          onSendMessage={onSendMessage}
+          isAiLoading={isAiLoading}
+          selectedContext={selectedContext}
+          editorSelection={editorSelection}
+          onClearEditorSelection={onClearEditorSelection}
+          allMentionItems={allMentionItems}
+          selectedModel={selectedModel}
+          onSelectModel={onSelectModel}
+          selectedMultiModels={selectedMultiModels}
+          onSelectMultiModels={onSelectMultiModels}
+          mode={mode}
+          onModeChange={onModeChange}
+          availableChatModels={availableChatModels}
+          provider={provider}
+          onSelectProvider={onSelectProvider}
+          onRefreshOllama={onRefreshOllama}
+          localEndpointAddress={localEndpointAddress}
+          onSelectDefaultLocalTag={onSelectDefaultLocalTag}
+          onOpenRoleModal={onOpenRoleModal}
+          onOpenSettings={onOpenSettings}
+          apiKeys={apiKeys}
+          onModelSelectorOpenChange={onModelSelectorOpenChange}
+          ghostWriterLevel={ghostWriterLevel}
+          ghostTargetEnglish={ghostTargetEnglish}
+          ghostTemplateText={ghostTemplateText}
+          ghostUserInput={ghostUserInput}
+          ghostShowFullAnswer={ghostShowFullAnswer}
+          isGhostLoading={isGhostLoading}
+          onGenerateGhostText={onGenerateGhostText}
+          onGhostUserInputChange={onGhostUserInputChange}
+          onGhostInputKeyDown={onGhostInputKeyDown}
+          onSendGhostMessage={onSendGhostMessage}
+          onSetGhostTargetEnglish={onSetGhostTargetEnglish}
+          onSetGhostTemplateText={onSetGhostTemplateText}
+          onSetGhostUserInput={onSetGhostUserInput}
+          onSetGhostShowFullAnswer={onSetGhostShowFullAnswer}
         onToast={onToast}
         onFocus={onInputFocus}
         chatInputRef={chatInputRef}

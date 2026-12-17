@@ -30,7 +30,7 @@ test('2. FileTreeContextMenu applies obsidian dark theme tokens and sharp 1px bo
   assert.match(fileContent, /bg-\[var\(--bg-elevated\)\]/);
   assert.match(fileContent, /border-white\/\[0\.08\]/);
   assert.match(fileContent, /border-white\/\[0\.07\]/);
-  assert.doesNotMatch(fileContent, /cyber-rim-top|shadow-\[var\(--rim-glow\)\]/);
+  assert.doesNotMatch(fileContent, /surface-top-edge|shadow-\[var\(--rim-glow\)\]/);
   assert.match(fileContent, /hover:bg-white\/\[0\.06\]/);
 });
 

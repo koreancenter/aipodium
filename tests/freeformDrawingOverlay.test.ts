@@ -125,10 +125,10 @@ test('FreeformDrawingOverlay unit tests', async (t) => {
     assert.ok(src.includes('dotPx: 7'));
     assert.ok(src.includes('dotPx: 11'));
     assert.ok(toolbarSlice.includes('w-6 h-6'));
-    assert.ok(toolbarSlice.includes('title="캔버스 배경 전환"'));
+    assert.ok(toolbarSlice.includes('title={t.background}'));
     assert.ok(toolbarSlice.includes('flex-wrap'));
-    assert.ok(toolbarSlice.includes('<span>삽입</span>'));
-    assert.ok(toolbarSlice.includes('title="닫기"'));
+    assert.ok(toolbarSlice.includes('<span>{t.insert}</span>'));
+    assert.ok(toolbarSlice.includes('title={t.close}'));
   });
 
   await t.test('TiptapWysiwygEditor supports Image nodes with sketch styling, markdown serialization, and unwraps figure/markdown-body wrappers', () => {

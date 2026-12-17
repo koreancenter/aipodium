@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { sanitizeHtml } from '../utils/securitySanitizer';
+import { BaseModal } from './ui/BaseModal';
 import {
   FileText,
   FileSpreadsheet,
@@ -10,7 +11,7 @@ import {
   Code,
   Folder,
   ArrowRight,
-  Sparkles,
+  Bot,
   AlertCircle,
   FileCheck,
   Layers,
@@ -234,23 +235,16 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
   }, [editedMarkdown, renderMarkdownToHtml]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-[var(--bg-main)]/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6"
-      onClick={onClose}
-    >
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-4xl w-full max-h-[92vh] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-[var(--text-muted)] animate-in fade-in zoom-in-95 duration-100 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal titleId="document-converter-title" onClose={onClose} overlayClassName="p-3 md:p-6" className="max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden font-sans">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.07] bg-[var(--bg-surface)] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="p-1.5 rounded-md bg-[var(--accent-primary)]/15 border border-white/[0.08] text-[var(--accent-primary)]">
-              <Sparkles className="w-4 h-4" />
+              <Bot className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-[var(--text-main)] truncate">
+                <h2 id="document-converter-title" className="text-sm font-bold text-[var(--text-main)] truncate">
                   {t.title}
                 </h2>
                 {getFormatBadge()}
@@ -267,6 +261,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
               onClick={onClose}
               className="text-[var(--text-muted)] hover:text-[var(--text-main)] p-1.5 rounded-md hover:bg-white/[0.06] transition cursor-pointer"
               title={t.close}
+              aria-label={t.close}
             >
               <X className="w-4 h-4" />
             </button>
@@ -279,17 +274,17 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             <span className="text-[var(--text-tertiary)]">{t.statsLabel}</span>
             {stats.pageCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--accent-primary)] border border-[var(--border-structural)]">
-                📄 {t.pages(stats.pageCount)}
+                {t.pages(stats.pageCount)}
               </span>
             )}
             {stats.sheetCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--secondary-accent)] border border-[var(--border-structural)]">
-                📊 {t.sheets(stats.sheetCount)}
+                {t.sheets(stats.sheetCount)}
               </span>
             )}
             {stats.slideCount !== undefined && (
               <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-amber-300 border border-[var(--border-structural)]">
-                📽️ {t.slides(stats.slideCount)}
+                {t.slides(stats.slideCount)}
               </span>
             )}
             <span className="bg-white/[0.04] px-2 py-0.5 rounded-sm text-[var(--text-muted)] border border-[var(--border-structural)]">
@@ -335,7 +330,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
               >
                 {uniqueFolders.map((f) => (
                   <option key={f} value={f}>
-                    📁 {f === 'root' ? t.rootFolder : f}
+                    {f === 'root' ? t.rootFolder : f}
                   </option>
                 ))}
               </select>
@@ -387,7 +382,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
-                  <Sparkles className="w-3 h-3 text-[var(--accent-primary)]" />
+                  <Bot className="w-3 h-3 text-[var(--accent-primary)]" />
                   <span>{t.engineCloud}</span>
                 </button>
 
@@ -462,7 +457,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                       type="button"
                       onClick={() => handleReconvertPdf('ollama', customOllamaModel)}
                       disabled={isReconverting || !customOllamaModel.trim()}
-                      className="px-2 py-1 rounded bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-xs font-semibold transition cursor-pointer"
+                      className="px-2 py-1 rounded bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-xs font-semibold transition cursor-pointer"
                     >
                       {t.apply}
                     </button>
@@ -526,7 +521,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                 <Eye className="w-3.5 h-3.5" />
                 <span>{t.tabPreview}</span>
                 {activeTab === 'preview' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
 
@@ -542,7 +537,7 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
                 <Code className="w-3.5 h-3.5" />
                 <span>{t.tabSource}</span>
                 {activeTab === 'source' && (
-                  <span className="cyber-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
+                  <span className="nav-active-rail absolute bottom-0 left-0 right-0 h-[2px] rounded-full" />
                 )}
               </button>
             </div>
@@ -616,14 +611,13 @@ export const DocumentConverterModal: React.FC<DocumentConverterModalProps> = ({
             <button
               type="button"
               onClick={() => handleSaveAndOpen(false)}
-              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[#F1F5F9] hover:bg-white text-[#0F172A] transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] transition cursor-pointer flex items-center gap-1.5 shadow-xs"
             >
               <Check className="w-3.5 h-3.5" />
               <span>{t.saveAndOpen}</span>
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

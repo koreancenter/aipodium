@@ -1,10 +1,9 @@
 /**
- * UnifiedEditor Component
  * Consolidates Tiptap WYSIWYG, Markdown source editor, Table helpers, and Freeform drawing overlay
- * into a single controlled component adhering to Phase 2 modularization.
+ * into a single controlled component.
  */
 
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo, Suspense } from 'react';
 import {
   Undo2,
   Redo2,
@@ -21,7 +20,7 @@ import {
   Quote,
   Table as TableIcon,
   Minus,
-  Sparkles,
+  Bot,
   MoveHorizontal,
   PenLine,
   BookOpen,
@@ -41,17 +40,21 @@ import {
   Shapes,
   ImagePlus
 } from 'lucide-react';
-import { OptimizedEditor } from './OptimizedEditor';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
-import { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
-import { DEFAULT_DIAGRAM_SHAPES, DIAGRAM_DEFAULT_HEIGHT } from './InteractiveDiagramBlock';
+import type { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
 import type { EditorSelectionContext } from '../../types';
+import { DOCUMENT_SKY_COLOR } from '../../config/documentColors';
+
+const OptimizedEditor = React.lazy(() =>
+  import('./OptimizedEditor').then((module) => ({ default: module.OptimizedEditor }))
+);
 
 export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
 
@@ -79,7 +82,7 @@ export const VIBE_FONT_PRESETS: VibeFontPreset[] = [
   },
 ];
 
-export const VIBE_FONT_SIZES = [14, 16, 18, 20] as const;
+export const VIBE_FONT_SIZES = [13, 14, 16, 18, 20] as const;
 
 export const VIBE_LINE_HEIGHT_PRESETS = [
   { value: 1.45, label: '조밀' },
@@ -100,7 +103,7 @@ export interface VibeColorSwatch {
 export const VIBE_TEXT_COLORS: VibeColorSwatch[] = [
   { id: 'default', label: '기본', value: 'inherit' },
   { id: 'slate', label: '슬레이트', value: '#94A3B8' },
-  { id: 'sky', label: '스카이', value: '#38BDF8' },
+  { id: 'sky', label: '스카이', value: DOCUMENT_SKY_COLOR },
   { id: 'emerald', label: '에메랄드', value: '#34D399' },
   { id: 'amber', label: '앰버', value: '#FBBF24' },
   { id: 'rose', label: '로즈', value: '#FB7185' },
@@ -119,7 +122,7 @@ function normalizeCssColorForCompare(raw: string | null | undefined): string {
   const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '');
   const hexMap: Record<string, string> = {
     '#94a3b8': 'rgb(148,163,184)',
-    '#38bdf8': 'rgb(56,189,248)',
+    [DOCUMENT_SKY_COLOR.toLowerCase()]: 'rgb(56,189,248)',
     '#34d399': 'rgb(52,211,153)',
     '#fbbf24': 'rgb(251,191,36)',
     '#fb7185': 'rgb(251,113,133)',
@@ -251,11 +254,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     mode,
     onModeChange,
     readOnly = false,
-    fontSize = 14,
+    fontSize = 13,
     theme,
     onSave,
     onCursorActivity,
-    placeholder = et.defaultPlaceholder,
+    placeholder = et.defaultPlaceholder || "내용을 입력하거나 '/'를 눌러 블록을 추가하세요...",
     renderMarkdownToHtml = defaultRenderMarkdownToHtml,
     onFocus,
     onSelectionChange,
@@ -295,15 +298,23 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   });
   const [vibeFontSize, setVibeFontSize] = useState<number>(() => {
     try {
+      const migrated = localStorage.getItem('aipodium_vibe_font_size_migrated');
       const saved = localStorage.getItem(VIBE_FONT_SIZE_STORAGE_KEY);
+      if (migrated !== '13') {
+        localStorage.setItem('aipodium_vibe_font_size_migrated', '13');
+        if (!saved || Number(saved) === 16) {
+          localStorage.setItem(VIBE_FONT_SIZE_STORAGE_KEY, '13');
+          return 13;
+        }
+      }
       if (saved) {
         const parsed = Number(saved);
-        if (parsed === 14 || parsed === 16 || parsed === 18 || parsed === 20) {
+        if (parsed === 13 || parsed === 14 || parsed === 16 || parsed === 18 || parsed === 20) {
           return parsed;
         }
       }
     } catch {}
-    return 16;
+    return 13;
   });
   const [vibeLineHeight, setVibeLineHeight] = useState<number>(() => {
     try {
@@ -438,6 +449,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     try {
       localStorage.setItem(VIBE_FONT_FAMILY_STORAGE_KEY, vibeFontFamily);
     } catch {}
+    if (vibeFontFamily === 'serif' && typeof document !== 'undefined') {
+      const existing = document.getElementById('vibe-noto-serif-kr-font');
+      if (!existing) {
+        const link = document.createElement('link');
+        link.id = 'vibe-noto-serif-kr-font';
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap';
+        document.head.appendChild(link);
+      }
+    }
   }, [vibeFontFamily]);
 
   useEffect(() => {
@@ -974,7 +995,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         const defaultPayload = JSON.stringify({
           height: DIAGRAM_DEFAULT_HEIGHT,
           showGrid: true,
-          shapes: DEFAULT_DIAGRAM_SHAPES,
+          shapes: getDefaultDiagramShapes(language),
         });
         const diagramBlockMd = `\n\`\`\`diagram\n${defaultPayload}\n\`\`\`\n`;
         newText = currentVal.slice(0, start) + diagramBlockMd + currentVal.slice(end);
@@ -998,7 +1019,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         }
       }, 10);
     },
-    [isRichTextMode, internalTiptapRef, activeEditorRef, value, onChange, et]
+    [isRichTextMode, internalTiptapRef, activeEditorRef, value, onChange, et, language]
   );
 
   const handleApplyFormat = applyFormat;
@@ -1156,7 +1177,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       spellCheck={false}
       className={`${
         shouldUseOverlayFullscreen
-          ? 'fixed inset-0 z-50 bg-[var(--bg-editor)] season-shell flex flex-col'
+          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
           : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
       } ${className}`}
       style={{
@@ -1171,7 +1192,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
       <div
         id="unified-editor-top-toolbar"
-        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-white/[0.07] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
+        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
       >
         {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
         <div className="flex items-center shrink-0 flex-nowrap">
@@ -1612,7 +1633,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 title="AI 초안 작성 (/)"
                 aria-label="AI Draft"
               >
-                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
             </>
           )}
@@ -1741,7 +1762,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-family-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-44 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-44 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_PRESETS.map((preset) => {
@@ -1785,7 +1806,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-size-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_FONT_SIZES.map((sz) => {
@@ -1821,7 +1842,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-line-height-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-36 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-36 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
           role="menu"
         >
           {VIBE_LINE_HEIGHT_PRESETS.map((lh) => {
@@ -1861,7 +1882,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-color-highlight-popover"
           style={{ top: `${colorPopoverPos.top}px`, left: `${colorPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-50 w-56 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl p-2.5 shadow-2xl space-y-2.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-56 bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-2.5 space-y-2.5 select-none"
           role="dialog"
           aria-label="글자 색상 및 배경 강조"
         >
@@ -1946,35 +1967,43 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       )}
 
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <OptimizedEditor
-          value={value}
-          onChange={(val) => {
-            if (!readOnly) {
-              onChange(val);
-            }
-          }}
-          onFocus={() => {
-            onFocus?.();
-            handleCursorActivity();
-          }}
-          onSelectionChange={handleSelectionUpdate}
-          onActiveFormatsChange={setActiveFormats}
-          editorRef={activeEditorRef}
-          tiptapRef={handleTiptapRef}
-          placeholder={placeholder}
-          editorTab={mappedEditorTab}
-          renderMarkdownToHtml={renderMarkdownToHtml}
-          fontSize={vibeFontSize}
-          fontFamily={activeFontPreset.stack}
-          lineHeight={vibeLineHeight}
-          canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
-          onToast={onToast}
-          activeProvider={activeProvider}
-          localEndpoint={localEndpoint}
-          selectedModel={selectedModel}
-          cloudApiKey={cloudApiKey}
-          apiKeys={apiKeys}
-        />
+        <Suspense
+          fallback={
+            <div className="flex-1 min-h-0 flex items-center justify-center text-xs text-[var(--text-tertiary)]">
+              편집기 불러오는 중...
+            </div>
+          }
+        >
+          <OptimizedEditor
+            value={value}
+            onChange={(val) => {
+              if (!readOnly) {
+                onChange(val);
+              }
+            }}
+            onFocus={() => {
+              onFocus?.();
+              handleCursorActivity();
+            }}
+            onSelectionChange={handleSelectionUpdate}
+            onActiveFormatsChange={setActiveFormats}
+            editorRef={activeEditorRef}
+            tiptapRef={handleTiptapRef}
+            placeholder={placeholder}
+            editorTab={mappedEditorTab}
+            renderMarkdownToHtml={renderMarkdownToHtml}
+            fontSize={vibeFontSize}
+            fontFamily={activeFontPreset.stack}
+            lineHeight={vibeLineHeight}
+            canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
+            onToast={onToast}
+            activeProvider={activeProvider}
+            localEndpoint={localEndpoint}
+            selectedModel={selectedModel}
+            cloudApiKey={cloudApiKey}
+            apiKeys={apiKeys}
+          />
+        </Suspense>
       </div>
 
       {/* Whisper-quiet Live Character & Word Counter Footer (Vibe Canvas mode only) */}
@@ -1982,7 +2011,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         <footer
           id="vibe-canvas-status-footer"
           aria-label="문서 글자 수 및 읽기 시간"
-          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[10.5px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
         >
           <span>
             공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>

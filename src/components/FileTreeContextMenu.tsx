@@ -5,7 +5,7 @@ import {
   Pencil,
   Trash2,
   Copy,
-  Sparkles,
+  Bot,
   Folder,
   FileText,
 } from 'lucide-react';
@@ -140,7 +140,7 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="fixed z-50 min-w-[170px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] py-1 text-xs text-[var(--text-main)] select-none animate-in fade-in zoom-in-95 duration-75 font-sans season-shell"
+      className="fixed z-[var(--z-dropdown)] min-w-[170px] bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] py-1 text-xs text-[var(--text-main)] select-none animate-in fade-in zoom-in-95 duration-75 font-sans season-shell"
     >
       {/* Target Title Header */}
       <div className="px-2.5 py-1.5 text-[11px] text-[var(--text-muted)] font-mono border-b border-white/[0.07] truncate max-w-[200px] flex items-center gap-1.5">
@@ -228,7 +228,7 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
             onClick={() => handleAction(() => onOpenSSOTGenerator(name))}
             className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] cursor-pointer transition-colors w-full text-left"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>통합 문서 생성</span>
           </button>
         )}

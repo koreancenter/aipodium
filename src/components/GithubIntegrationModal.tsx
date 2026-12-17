@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { HelpTooltip } from './HelpTooltip';
+import { BaseModal } from './ui/BaseModal';
 import {
   pullDocumentsFromGithub,
   sanitizeGithubRepo,
@@ -303,16 +304,7 @@ export const GithubIntegrationModal: React.FC<GithubIntegrationModalProps> = ({
   };
 
   return (
-    <div
-      id="github-integration-modal-overlay"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--bg-main)]/80 backdrop-blur-sm p-4 animate-in fade-in duration-100"
-      onClick={onClose}
-    >
-      <div
-        id="github-integration-modal-content"
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl max-w-lg w-full p-5 space-y-4 text-[var(--text-muted)] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] animate-in fade-in zoom-in-95 duration-100 font-sans max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal overlayId="github-integration-modal-overlay" id="github-integration-modal-content" titleId="github-integration-title" onClose={onClose} nested className="max-w-lg w-full p-5 space-y-4 font-sans max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between pb-3 border-b border-white/[0.07]">
           <div className="flex items-center gap-3">
@@ -321,7 +313,7 @@ export const GithubIntegrationModal: React.FC<GithubIntegrationModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-medium text-[var(--text-main)]">{t.title}</h2>
+                <h2 id="github-integration-title" className="text-sm font-medium text-[var(--text-main)]">{t.title}</h2>
                 {isGithubConnected ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--secondary-accent)]">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)] shadow-[0_0_6px_rgba(52,211,153,0.6)]" />
@@ -602,7 +594,6 @@ export const GithubIntegrationModal: React.FC<GithubIntegrationModalProps> = ({
             </div>
           </div>
         </form>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

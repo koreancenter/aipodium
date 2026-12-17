@@ -8,11 +8,12 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Sparkles,
+  Bot,
   CheckSquare,
   Merge
 } from 'lucide-react';
 import { MarkdownTableInfo, formatMarkdownTable } from '../utils/markdownTableHelper';
+import { BaseModal } from './ui/BaseModal';
 
 interface VisualTableModalProps {
   tableInfo: MarkdownTableInfo;
@@ -166,15 +167,7 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
   };
 
   return (
-    <div
-      id="visual-table-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-main)]/80 backdrop-blur-sm animate-in fade-in duration-150"
-      onClick={onClose}
-    >
-      <div
-        className="relative bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-white/[0.08] rounded-xl shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <BaseModal overlayId="visual-table-modal" titleId="visual-table-title" onClose={onClose} className="w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-4 py-3 bg-[var(--bg-surface)] border-b border-white/[0.07] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
@@ -182,7 +175,7 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
               <TableIcon className="w-4 h-4 text-[var(--accent-primary)]" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-[var(--text-main)]">표 편집기</h3>
+              <h3 id="visual-table-title" className="text-sm font-semibold text-[var(--text-main)]">표 편집기</h3>
               <p className="text-[0.6875rem] text-[var(--text-muted)]">
                 스프레드시트처럼 셀 내용을 편집하고 행과 열을 구성할 수 있습니다.
               </p>
@@ -195,6 +188,7 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
               onClick={onClose}
               className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)] rounded-md hover:bg-white/[0.06] transition cursor-pointer"
               title="닫기"
+              aria-label="닫기"
             >
               <X className="w-4 h-4" />
             </button>
@@ -450,7 +444,7 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
         {/* Footer */}
         <div className="px-4 py-3 bg-[var(--bg-surface)] border-t border-[var(--border-structural)] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+            <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             <span>반영 시 열 너비와 파이프가 자동으로 깔끔하게 정렬됩니다.</span>
           </div>
 
@@ -465,14 +459,13 @@ export const VisualTableModal: React.FC<VisualTableModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-1.5 bg-[#F1F5F9] hover:bg-white text-[#0F172A] rounded-md text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
+              className="px-4 py-1.5 bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] rounded-md text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Check className="w-3.5 h-3.5" />
               <span>본문에 반영</span>
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </BaseModal>
   );
 };

@@ -1,4 +1,4 @@
-# 🏛️ AI Podium UI/UX 디자인 헌법 (Design System & Guidelines v2.1)
+# AI Podium UI/UX 디자인 헌법 (Design System & Guidelines v2.1)
 
 본 문서는 AI Podium의 모든 프론트엔드 컴포넌트, 레이아웃, 모달, 팝오버, 스타일링을 관통하는 최상위 원칙이다[cite: 17]. 모든 신규 기능 개발 및 UI 리팩터링 시 아래 규칙을 절대적으로 준수하여 "하나의 원석에서 조각해 낸 듯한 매끄러운 단일 도구"의 완성도를 유지한다[cite: 17].
 

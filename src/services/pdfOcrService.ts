@@ -144,8 +144,8 @@ export function formatLayoutItemsToMarkdown(
     }
 
     // List items
-    if (trimmed.startsWith('•') || trimmed.startsWith('▪') || trimmed.startsWith('-') || trimmed.startsWith('·')) {
-      md += `- ${trimmed.replace(/^[•▪\-·]\s*/, '')}\n`;
+    if (trimmed.startsWith('•') || trimmed.startsWith('') || trimmed.startsWith('-') || trimmed.startsWith('·')) {
+      md += `- ${trimmed.replace(/^[•\-·]\s*/, '')}\n`;
       continue;
     }
 
@@ -273,7 +273,7 @@ export async function extractCurrentPageToMarkdown(
   // 2. Google Gemini Cloud Multimodal Vision Parser
   if (engine === 'gemini') {
     try {
-      onProgress?.({ status: `⚡ Google Gemini Flash AI로 페이지 ${pageNumber} 분석 중...`, progress: 30 });
+      onProgress?.({ status: `Google Gemini Flash AI로 페이지 ${pageNumber} 분석 중...`, progress: 30 });
       let imageBase64: string | undefined;
       if (canvas && canvas.width > 20) {
         imageBase64 = canvas.toDataURL('image/jpeg', 0.85);
@@ -316,7 +316,7 @@ export async function extractCurrentPageToMarkdown(
   // 3. Ollama Local AI Parser with Smart CORS / Mixed Content Proxy Failover
   if (engine === 'ollama' && canvas) {
     try {
-      onProgress?.({ status: `🤖 Local AI (${ollamaModel || 'vision'})로 페이지 이미지 전송 중...`, progress: 20 });
+      onProgress?.({ status: `Local AI (${ollamaModel || 'vision'})로 페이지 이미지 전송 중...`, progress: 20 });
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       const base64Data = dataUrl.replace(/^data:image\/jpeg;base64,/, '');
 

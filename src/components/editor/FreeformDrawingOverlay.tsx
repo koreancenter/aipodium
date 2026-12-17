@@ -14,6 +14,8 @@ import {
   Square,
   Check,
 } from 'lucide-react';
+import { DOCUMENT_SKY_COLOR } from '../../config/documentColors';
+import { useTranslation } from '../../context/LanguageContext';
 
 export interface FreeformDrawingOverlayProps {
   isOpen: boolean;
@@ -46,19 +48,19 @@ export interface CroppedBounds {
 }
 
 const COLOR_PALETTE = [
-  { id: 'sky', value: '#38BDF8', label: '아이스 블루' },
-  { id: 'white', value: '#f8fafc', label: '화이트' },
-  { id: 'amber', value: '#fbbf24', label: '옐로우' },
-  { id: 'emerald', value: '#34D399', label: '소프트 민트' },
-  { id: 'rose', value: '#f43f5e', label: '레드' },
-  { id: 'violet', value: '#94A3B8', label: '슬레이트' },
-];
+  { id: 'sky', value: DOCUMENT_SKY_COLOR },
+  { id: 'white', value: '#f8fafc' },
+  { id: 'amber', value: '#fbbf24' },
+  { id: 'emerald', value: '#34D399' },
+  { id: 'rose', value: '#f43f5e' },
+  { id: 'violet', value: '#94A3B8' },
+] as const;
 
 const SIZE_PRESETS = [
-  { id: 'thin', size: 2, dotPx: 4, label: '얇게' },
-  { id: 'medium', size: 4, dotPx: 7, label: '보통' },
-  { id: 'thick', size: 8, dotPx: 11, label: '두껍게' },
-];
+  { id: 'thin', size: 2, dotPx: 4 },
+  { id: 'medium', size: 4, dotPx: 7 },
+  { id: 'thick', size: 8, dotPx: 11 },
+] as const;
 
 /**
  * Computes a tight bounding box across all visible pen and highlighter strokes
@@ -248,12 +250,13 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
   onInsertImageToEditor,
   onToast,
 }) => {
+  const { t: { editor: { drawing: t } } } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Drawing tools state
   const [tool, setTool] = useState<'pen' | 'highlighter' | 'eraser'>('pen');
-  const [color, setColor] = useState<string>('#38BDF8');
+  const [color, setColor] = useState<string>(DOCUMENT_SKY_COLOR);
   const [size, setSize] = useState<number>(3);
   const [bgMode, setBgMode] = useState<'transparent' | 'grid' | 'dark'>('transparent');
 
@@ -463,7 +466,7 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
     setRedoStack([]);
     currentStrokeRef.current = null;
     isDrawingRef.current = false;
-    onToast('전체 메모가 지워졌습니다.');
+    onToast(t.cleared);
   };
 
   // Export tight bounding-box auto-cropped PNG data URL around all visible strokes
@@ -492,30 +495,30 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
   const handleDownloadImage = () => {
     const dataUrl = exportCroppedDrawingDataUrl();
     if (!dataUrl) {
-      onToast('저장할 메모나 그림이 없습니다.', 'warn');
+      onToast(t.nothingToSave, 'warn');
       return;
     }
 
     const link = document.createElement('a');
-    link.download = `자유_형식_메모_${Date.now()}.png`;
+    link.download = `${t.fileName}_${Date.now()}.png`;
     link.href = dataUrl;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    onToast('✓ 메모 이미지가 다운로드되었습니다.', 'success');
+    onToast(t.downloaded, 'success');
   };
 
   // Insert tightly cropped drawing directly into current editor document and close overlay
   const handleInsertToEditor = () => {
     const dataUrl = exportCroppedDrawingDataUrl();
     if (!dataUrl) {
-      onToast('삽입할 메모나 그림이 없습니다.', 'warn');
+      onToast(t.nothingToInsert, 'warn');
       return;
     }
 
     if (onInsertImageToEditor) {
       onInsertImageToEditor(dataUrl);
-      onToast('✓ 자유 형식 메모 다이어그램이 문서에 삽입되었습니다.', 'success');
+      onToast(t.inserted, 'success');
       onClose();
     }
   };
@@ -547,8 +550,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
                 ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="펜"
-            aria-label="펜"
+            title={t.pen}
+            aria-label={t.pen}
           >
             <PenTool className="w-3.5 h-3.5" />
           </button>
@@ -560,8 +563,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
                 ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="형광펜"
-            aria-label="형광펜"
+            title={t.highlighter}
+            aria-label={t.highlighter}
           >
             <Highlighter className="w-3.5 h-3.5" />
           </button>
@@ -573,8 +576,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
                 ? 'bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
             }`}
-            title="지우개"
-            aria-label="지우개"
+            title={t.eraser}
+            aria-label={t.eraser}
           >
             <Eraser className="w-3.5 h-3.5" />
           </button>
@@ -597,8 +600,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
                   : 'hover:scale-110'
               }`}
               style={{ backgroundColor: c.value }}
-              title={c.label}
-              aria-label={c.label}
+              title={t.colors[c.id]}
+              aria-label={t.colors[c.id]}
             >
               {color === c.value && <Check className="w-2 h-2 text-black stroke-[3]" />}
             </button>
@@ -619,8 +622,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
                     ? 'bg-white/[0.09] text-[var(--text-main)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
                 }`}
-                title={p.label}
-                aria-label={p.label}
+                title={t.sizes[p.id]}
+                aria-label={t.sizes[p.id]}
               >
                 <span
                   className={`rounded-full block transition-colors ${
@@ -641,8 +644,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
               setBgMode((prev) => (prev === 'transparent' ? 'grid' : prev === 'grid' ? 'dark' : 'transparent'))
             }
             className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-white/[0.06] text-[var(--text-muted)] hover:text-[var(--text-main)] transition cursor-pointer"
-            title="캔버스 배경 전환"
-            aria-label="캔버스 배경 전환"
+            title={t.background}
+            aria-label={t.background}
           >
             {bgMode === 'transparent' ? (
               <Eye className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
@@ -661,8 +664,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             onClick={handleUndo}
             disabled={strokes.length === 0}
             className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-            title="실행 취소"
-            aria-label="실행 취소"
+            title={t.undo}
+            aria-label={t.undo}
           >
             <Undo2 className="w-3.5 h-3.5" />
           </button>
@@ -671,8 +674,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             onClick={handleRedo}
             disabled={redoStack.length === 0}
             className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-            title="다시 실행"
-            aria-label="다시 실행"
+            title={t.redo}
+            aria-label={t.redo}
           >
             <Redo2 className="w-3.5 h-3.5" />
           </button>
@@ -681,8 +684,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             onClick={handleClear}
             disabled={strokes.length === 0}
             className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-            title="모두 지우기"
-            aria-label="모두 지우기"
+            title={t.clear}
+            aria-label={t.clear}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -695,11 +698,11 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
               type="button"
               onClick={handleInsertToEditor}
               disabled={!hasVisibleStrokes}
-              className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[#F1F5F9] hover:bg-white text-[#0F172A] text-[11px] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer whitespace-nowrap"
-              title="에디터 문서에 그림 삽입"
+              className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[var(--btn-primary-bg)] hover:bg-white text-[var(--btn-primary-fg)] text-[11px] font-semibold transition disabled:opacity-35 disabled:pointer-events-none cursor-pointer whitespace-nowrap"
+              title={t.insertTitle}
             >
               <FileDown className="w-3.5 h-3.5" />
-              <span>삽입</span>
+              <span>{t.insert}</span>
             </button>
           )}
 
@@ -708,8 +711,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             onClick={handleDownloadImage}
             disabled={!hasVisibleStrokes}
             className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition disabled:opacity-30 disabled:pointer-events-none cursor-pointer flex items-center justify-center"
-            title="이미지 저장"
-            aria-label="이미지 저장"
+            title={t.save}
+            aria-label={t.save}
           >
             <Download className="w-3.5 h-3.5" />
           </button>
@@ -718,8 +721,8 @@ export const FreeformDrawingOverlay: React.FC<FreeformDrawingOverlayProps> = ({
             type="button"
             onClick={onClose}
             className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer flex items-center justify-center"
-            title="닫기"
-            aria-label="닫기"
+            title={t.close}
+            aria-label={t.close}
           >
             <X className="w-3.5 h-3.5" />
           </button>
