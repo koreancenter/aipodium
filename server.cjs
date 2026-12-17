@@ -284,26 +284,26 @@ async function startServer() {
       const trimmedKey = typeof clientApiKey === "string" ? clientApiKey.trim() : "";
       const catalogMap = {
         gemini: [
-          { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", desc: "Fast \xB7 \uC77C\uC0C1/\uC694\uC57D", tier: "\u26A1 Ultra Fast \u2022 \uBB34\uB8CC \uD2F0\uC5B4" },
-          { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", desc: "Reasoning \xB7 \uC2EC\uCE35/\uC124\uACC4", tier: "\u{1F48E} Premium Depth" },
-          { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", desc: "Light \xB7 \uCD08\uACE0\uC18D", tier: "\u26A1 Lightweight" }
+          { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", desc: "Fast \xB7 \uC77C\uC0C1/\uC694\uC57D", tier: "Fast" },
+          { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro", desc: "Reasoning \xB7 \uC2EC\uCE35/\uC124\uACC4", tier: "Pro" },
+          { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", desc: "Light \xB7 \uCD08\uACE0\uC18D", tier: "Light" }
         ],
         openai: [
-          { id: "gpt-4o", name: "GPT-4o", desc: "Omni \xB7 \uACE0\uC131\uB2A5", tier: "\u{1F31F} Flagship Omni" },
-          { id: "gpt-4o-mini", name: "GPT-4o mini", desc: "Fast \xB7 \uACBD\uB7C9\uD654", tier: "\u26A1 Efficient Fast" },
-          { id: "o3-mini", name: "o3-mini", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} Advanced Reasoning" }
+          { id: "gpt-4o", name: "GPT-4o", desc: "Omni \xB7 \uACE0\uC131\uB2A5", tier: "Flagship" },
+          { id: "gpt-4o-mini", name: "GPT-4o mini", desc: "Fast \xB7 \uACBD\uB7C9\uD654", tier: "Fast" },
+          { id: "o3-mini", name: "o3-mini", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "Reasoning" }
         ],
         anthropic: [
-          { id: "claude-3.5-sonnet", name: "Claude 3.5 Sonnet", desc: "Advanced \xB7 \uCF54\uB4DC/\uC124\uACC4", tier: "\u{1F3AF} Elite Coding" },
-          { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", desc: "Fast \xB7 \uCD08\uACE0\uC18D \uC751\uB2F5", tier: "\u26A1 Instant Response" }
+          { id: "claude-3.5-sonnet", name: "Claude 3.5 Sonnet", desc: "Advanced \xB7 \uCF54\uB4DC/\uC124\uACC4", tier: "Coding" },
+          { id: "claude-3.5-haiku", name: "Claude 3.5 Haiku", desc: "Fast \xB7 \uCD08\uACE0\uC18D \uC751\uB2F5", tier: "Fast" }
         ],
         deepseek: [
-          { id: "deepseek-chat", name: "DeepSeek V3", desc: "General \xB7 \uBC94\uC6A9/\uCF54\uB529", tier: "\u{1F310} Ultra Cost-Effective" },
-          { id: "deepseek-reasoner", name: "DeepSeek R1", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "\u{1F9E0} Open Reasoning" }
+          { id: "deepseek-chat", name: "DeepSeek V3", desc: "General \xB7 \uBC94\uC6A9/\uCF54\uB529", tier: "Budget" },
+          { id: "deepseek-reasoner", name: "DeepSeek R1", desc: "Reasoning \xB7 \uC2EC\uCE35 \uCD94\uB860", tier: "Reasoning" }
         ],
         groq: [
-          { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B (Groq)", desc: "Ultra Fast \xB7 \uCD08\uACE0\uC18D LPU", tier: "\u26A1 LPU Inference" },
-          { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B (Groq)", desc: "Instant \xB7 \uC989\uAC01 \uC751\uB2F5", tier: "\u26A1 Instant LPU" }
+          { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B (Groq)", desc: "Fast \xB7 \uCD08\uACE0\uC18D LPU", tier: "Fast" },
+          { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B (Groq)", desc: "Instant \xB7 \uC989\uAC01 \uC751\uB2F5", tier: "Fast" }
         ]
       };
       const models = catalogMap[vendor] || catalogMap.gemini;
@@ -328,8 +328,8 @@ async function startServer() {
       }
       const formattingRules = `
 
-[CRITICAL OUTPUT RULES - EMOJI & TYPOGRAPHY RESTRICTIONS]:
-1. NO EMOJIS OR ICONS: Strictly DO NOT use any decorative emojis, pictographs, or symbol icons (such as \u{1F4CC}, \u{1F4CB}, \u{1F4A1}, \u{1F680}, \u{1F916}, \u2705, \u{1F4DD}, \u{1F3AF}, \u{1F4CA}, \u26A1, \u{1F50D}, \u{1F6E0}\uFE0F, \u2B50, \u{1F4C4}, etc.) anywhere in titles, lists, or body text. The user directly incorporates your answers into documents and should never have to manually delete icons. Use pure, plain text only.
+[OUTPUT STYLE RULES]:
+1. Use plain text without decorative emoji or icons in titles, lists, or body text.
 2. UNIFORM FONT SIZE & BOLD TITLES: Do NOT use large heading tags (H1, H2, H3, etc.) that increase font scale. Instead, represent all section titles, headers, and topic labels solely using bold text (**\uC81C\uBAA9**) on its own line. Maintain uniform body font size throughout.`;
       if (typeof parameters?.systemInstruction === "string" && parameters.systemInstruction.trim()) {
         systemInstruction = parameters.systemInstruction.trim().slice(0, 1e4) + formattingRules;
@@ -482,7 +482,7 @@ Please provide a helpful, concise response. If the user asks for suggestions or 
         const localResponse = generateLocalAssistantResponse(cleanMessage, safeEditorContent, systemInstruction);
         const quotaNotice = `
 
-> \u26A0\uFE0F *\uC548\uB0B4: Gemini \uD074\uB77C\uC6B0\uB4DC API \uD638\uCD9C \uD55C\uB3C4(Quota Exceeded)\uC5D0 \uB3C4\uB2EC\uD558\uC5EC \uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uB85C\uCEEC \uC5D4\uC9C4\uC73C\uB85C \uC548\uC804\uD558\uAC8C \uC804\uD658\uB418\uC5B4 \uC751\uB2F5\uB418\uC5C8\uC2B5\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uAC70\uB098 [\uD658\uACBD\uC124\uC815](Ctrl+,)\uC5D0\uC11C \uB2E4\uB978 API \uD0A4\uB97C \uB4F1\uB85D\uD558\uC2E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4.*`;
+> *\uC548\uB0B4: Gemini \uD074\uB77C\uC6B0\uB4DC API \uD638\uCD9C \uD55C\uB3C4(Quota Exceeded)\uC5D0 \uB3C4\uB2EC\uD558\uC5EC \uC6CC\uD06C\uC2A4\uD398\uC774\uC2A4 \uB85C\uCEEC \uC5D4\uC9C4\uC73C\uB85C \uC548\uC804\uD558\uAC8C \uC804\uD658\uB418\uC5B4 \uC751\uB2F5\uB418\uC5C8\uC2B5\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD558\uAC70\uB098 [\uD658\uACBD\uC124\uC815](Ctrl+,)\uC5D0\uC11C \uB2E4\uB978 API \uD0A4\uB97C \uB4F1\uB85D\uD558\uC2E4 \uC218 \uC788\uC2B5\uB2C8\uB2E4.*`;
         return res.json({ text: localResponse + quotaNotice });
       }
       const statusCode = err?.status || err?.statusCode || 500;
@@ -814,9 +814,33 @@ Sitemap: ${origin}/sitemap.xml
         http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
     <loc>${origin}/</loc>
-    <lastmod>2026-09-13T10:30:00+00:00</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${origin}/features</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/guide</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${origin}/privacy</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>${origin}/terms</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
 </urlset>`
     );
