@@ -307,9 +307,17 @@ export const InlineModelSelector: React.FC<InlineModelSelectorProps> = ({
   // Base unified model list
   const allResolvedModels = useMemo<ModelOptionItem[]>(() => {
     const list: ModelOptionItem[] = [...availableChatModels];
+    const cloudVendorsInAvailable = new Set(
+      availableChatModels
+        .filter((m) => m.group === 'cloud')
+        .map((m) => (m.vendor || getVendorForModel(m.id)) as string)
+    );
     DEFAULT_FALLBACK_MODELS.forEach((dm) => {
+      const v = (dm.vendor || getVendorForModel(dm.id)) as ModelOptionItem['vendor'];
+      if (dm.group === 'cloud' && v && cloudVendorsInAvailable.has(v)) {
+        return;
+      }
       if (!list.some((m) => m.id === dm.id)) {
-        const v = (dm.vendor || getVendorForModel(dm.id)) as ModelOptionItem['vendor'];
         const hasKey = dm.group === 'cloud'
           ? Boolean(effectiveApiKeys[v || '']?.trim())
           : true;

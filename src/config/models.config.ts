@@ -322,6 +322,143 @@ export async function fetchOllamaTags(endpoint = 'http://localhost:11434'): Prom
   }
 }
 
+export interface GeminiApiModelEntry {
+  name?: string;
+  displayName?: string;
+  description?: string;
+  inputTokenLimit?: number;
+  supportedGenerationMethods?: string[];
+}
+
+const GEMINI_NON_CHAT_MODEL_PATTERN =
+  /(?:embedding|imagen|veo|tts|native-audio|audio|robotics|aqa|image-generation|image-preview|computer-use|deep-research|bisociative|tuning)/i;
+
+function extractGeminiVersionScore(id: string): number {
+  const match = id.match(/^gemini-(\d+)(?:\.(\d+))?/i);
+  if (!match) return 0;
+  const major = parseInt(match[1], 10) || 0;
+  const minor = parseInt(match[2] || '0', 10) || 0;
+  return major * 100 + minor;
+}
+
+function getGeminiVariantRank(id: string): number {
+  const lower = id.toLowerCase();
+  if (lower.includes('flash-lite')) return 2;
+  if (lower.includes('flash')) return 0;
+  if (lower.includes('pro')) return 1;
+  return 3;
+}
+
+function isGeminiSnapshotOrExperimental(id: string): boolean {
+  return /(?:preview|exp|experimental|-\d{3}$|-\d{2}-\d{2}|-\d{4}$)/i.test(id);
+}
+
+function deriveGeminiTier(id: string): string {
+  const lower = id.toLowerCase();
+  if (lower.includes('flash-lite')) return 'Light';
+  if (lower.includes('pro')) return 'Pro';
+  if (lower.includes('flash')) return 'Fast';
+  return 'API';
+}
+
+function formatContextLimit(inputTokenLimit?: number): string {
+  if (!inputTokenLimit || inputTokenLimit <= 0) return '';
+  if (inputTokenLimit >= 1_000_000) {
+    const millions = Math.round((inputTokenLimit / 1_000_000) * 10) / 10;
+    return `${millions}M 토큰`;
+  }
+  if (inputTokenLimit >= 1_000) {
+    return `${Math.round(inputTokenLimit / 1_000)}K 토큰`;
+  }
+  return `${inputTokenLimit} 토큰`;
+}
+
+/**
+ * Google Gemini `/v1beta/models` 응답에서 채팅(generateContent) 가능한 모델 목록 추출 및 정렬
+ */
+export function parseGeminiModelsResponse(rawModels: unknown): ModelItem[] {
+  if (!Array.isArray(rawModels)) return [];
+
+  const seen = new Set<string>();
+  const parsed: ModelItem[] = [];
+
+  for (const entry of rawModels as GeminiApiModelEntry[]) {
+    const rawName = typeof entry?.name === 'string' ? entry.name.trim() : '';
+    const id = rawName.replace(/^models\//i, '');
+    if (!id || seen.has(id)) continue;
+    if (!id.toLowerCase().startsWith('gemini-')) continue;
+    if (GEMINI_NON_CHAT_MODEL_PATTERN.test(id)) continue;
+
+    if (
+      Array.isArray(entry?.supportedGenerationMethods) &&
+      !entry.supportedGenerationMethods.includes('generateContent')
+    ) {
+      continue;
+    }
+
+    seen.add(id);
+    const tier = deriveGeminiTier(id);
+    const ctx = formatContextLimit(entry?.inputTokenLimit);
+    const displayName =
+      (typeof entry?.displayName === 'string' && entry.displayName.trim()) ||
+      MODEL_DISPLAY_NAMES[id] ||
+      id;
+
+    parsed.push({
+      id,
+      name: displayName,
+      desc: ctx ? `${tier} · ${ctx}` : `${tier} · Gemini API`,
+      group: 'cloud',
+      vendor: 'gemini',
+      tier,
+      contextWindow: ctx || undefined,
+    });
+  }
+
+  parsed.sort((a, b) => {
+    const verDiff = extractGeminiVersionScore(b.id) - extractGeminiVersionScore(a.id);
+    if (verDiff !== 0) return verDiff;
+
+    const stableDiff =
+      Number(isGeminiSnapshotOrExperimental(a.id)) - Number(isGeminiSnapshotOrExperimental(b.id));
+    if (stableDiff !== 0) return stableDiff;
+
+    const variantDiff = getGeminiVariantRank(a.id) - getGeminiVariantRank(b.id);
+    if (variantDiff !== 0) return variantDiff;
+
+    return a.id.localeCompare(b.id);
+  });
+
+  return parsed;
+}
+
+/**
+ * 브라우저/클라이언트에서 직접 Google Gemini `/v1beta/models` 조회
+ */
+export async function fetchGeminiModelsDirect(apiKey: string): Promise<ModelItem[]> {
+  const trimmedKey = (apiKey || '').trim();
+  if (!trimmedKey) return [];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(trimmedKey)}`,
+      {
+        method: 'GET',
+        signal: controller.signal,
+      }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return parseGeminiModelsResponse(data?.models);
+  } catch {
+    clearTimeout(timer);
+    return [];
+  }
+}
+
 /**
  * Provider 및 API 키 등록 상태에 따른 동적 활성 모델 목록 취합
  */
@@ -329,7 +466,8 @@ export async function fetchProviderActiveModels(
   vendor: string,
   apiKey: string
 ): Promise<ModelItem[]> {
-  if (!apiKey || !apiKey.trim()) {
+  const trimmedKey = (apiKey || '').trim();
+  if (!trimmedKey) {
     return [];
   }
 
@@ -337,11 +475,12 @@ export async function fetchProviderActiveModels(
     const res = await fetch('/api/models', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vendor, apiKey: apiKey.trim() }),
+      body: JSON.stringify({ vendor, apiKey: trimmedKey }),
     });
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data?.models) && data.models.length > 0) {
+      const isLiveOrNonGemini = vendor !== 'gemini' || data?.source === 'live';
+      if (isLiveOrNonGemini && Array.isArray(data?.models) && data.models.length > 0) {
         return data.models.map((m: any) => ({
           id: m.id,
           name: m.name || m.id,
@@ -353,6 +492,13 @@ export async function fetchProviderActiveModels(
       }
     }
   } catch {}
+
+  if (vendor === 'gemini') {
+    const liveModels = await fetchGeminiModelsDirect(trimmedKey);
+    if (liveModels.length > 0) {
+      return liveModels;
+    }
+  }
 
   const catalog = VENDOR_ACTIVE_MODELS[vendor] || DEFAULT_CLOUD_MODELS_BY_VENDOR[vendor] || [];
   return catalog.map((m) => ({

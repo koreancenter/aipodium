@@ -769,11 +769,47 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
   });
 
   // Dynamic models discovered/fetched from active providers
-  const [dynamicProviderModels, setDynamicProviderModels] = useState<Record<string, { id: string; name: string }[]>>({});
+  const [dynamicProviderModels, setDynamicProviderModels] = useState<
+    Record<string, { id: string; name: string; desc?: string; tier?: string }[]>
+  >({});
+
+  // Automatically fetch live Gemini models whenever a Gemini API key is configured
+  useEffect(() => {
+    const geminiKey = (apiKeys?.gemini || cloudApiKey || '').trim();
+    if (!geminiKey) {
+      setDynamicProviderModels((prev) => {
+        if (!prev.gemini) return prev;
+        const next = { ...prev };
+        delete next.gemini;
+        return next;
+      });
+      return;
+    }
+
+    let cancelled = false;
+    fetchProviderActiveModels('gemini', geminiKey)
+      .then((models) => {
+        if (cancelled || !models || models.length === 0) return;
+        setDynamicProviderModels((prev) => ({
+          ...prev,
+          gemini: models.map((m) => ({
+            id: m.id,
+            name: m.name,
+            desc: m.desc,
+            tier: m.tier,
+          })),
+        }));
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [apiKeys?.gemini, cloudApiKey]);
 
   // Unified available models for chat panel (Single, Routing, Multi)
   const availableChatModels = useMemo(() => {
-    const cloudModels: { id: string; name: string; desc: string; group: 'cloud' | 'local'; vendor?: any; hasApiKey?: boolean }[] = [];
+    const cloudModels: { id: string; name: string; desc: string; group: 'cloud' | 'local'; vendor?: any; tier?: string; hasApiKey?: boolean }[] = [];
 
     // 1. Include dynamically fetched active vendor models
     Object.entries(dynamicProviderModels).forEach(([vendor, models]) => {
@@ -782,26 +818,31 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
           cloudModels.push({
             id: m.id,
             name: m.name,
-            desc: (m as any).desc || translateMessage('mActiveProvider'),
+            desc: m.desc || translateMessage('mActiveProvider'),
             group: 'cloud',
             vendor: vendor as any,
-            hasApiKey: Boolean(apiKeys[vendor]?.trim())
+            tier: m.tier,
+            hasApiKey: Boolean(apiKeys[vendor]?.trim() || (vendor === 'gemini' && cloudApiKey?.trim()))
           });
         }
       });
     });
 
-    // 2. Include default fallback cloud models with vendor & hasApiKey metadata
+    // 2. Include default fallback cloud models for vendors without dynamically fetched models
     DEFAULT_FALLBACK_MODELS.filter((m) => m.group === 'cloud').forEach((m) => {
+      const v = m.vendor || 'gemini';
+      if (dynamicProviderModels[v] && dynamicProviderModels[v].length > 0) {
+        return;
+      }
       if (!cloudModels.some((cm) => cm.id === m.id)) {
-        const v = m.vendor || 'gemini';
-        const hasKey = Boolean(apiKeys[v]?.trim());
+        const hasKey = Boolean(apiKeys[v]?.trim() || (v === 'gemini' && cloudApiKey?.trim()));
         cloudModels.push({
           id: m.id,
           name: m.name,
           desc: m.desc || '',
           group: 'cloud',
           vendor: v,
+          tier: m.tier,
           hasApiKey: hasKey
         });
       }
@@ -847,7 +888,7 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     }
 
     return all;
-  }, [dynamicProviderModels, discoveredLocalModels, selectedModel, provider, webllmProgress.isReady, apiKeys]);
+  }, [dynamicProviderModels, discoveredLocalModels, selectedModel, provider, webllmProgress.isReady, apiKeys, cloudApiKey]);
 
   // Dynamic model options for Ghost Writer synchronized strictly with connected models (API Key, Local AI, WebLLM)
   const ghostWriterModelOptions = useMemo(() => {
@@ -6379,7 +6420,12 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
             try {
               const models = await fetchProviderActiveModels(activeVendor, activeKey);
               if (models && models.length > 0) {
-                const simplified = models.map((m) => ({ id: m.id, name: m.name }));
+                const simplified = models.map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  desc: m.desc,
+                  tier: m.tier,
+                }));
                 setDynamicProviderModels((prev) => ({
                   ...prev,
                   [activeVendor]: simplified
