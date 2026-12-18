@@ -515,7 +515,7 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
       path: item.path,
       status: 'connected',
       lastSynced: '방금',
-      fileCount: Object.keys(currentFiles).length,
+      fileCount: item.fileCount ?? 0,
     };
     onSelectWorkspace(newWs);
     saveRecentItem({ ...item, timestamp: Date.now() });

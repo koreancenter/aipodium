@@ -1246,45 +1246,76 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     loadedFolders?: Record<string, string>
   ) => {
     setActiveWorkspace(newWorkspace);
-    if (loadedFiles && Object.keys(loadedFiles).length > 0) {
-      setFiles(loadedFiles);
-      if (loadedFolders) {
-        setFileFolders(loadedFolders);
-      }
-      const firstF = Object.keys(loadedFiles)[0];
+
+    const hasLoadedFiles = Boolean(loadedFiles && Object.keys(loadedFiles).length > 0);
+    const projectName = (newWorkspace.name || 'Local Project').trim() || 'Local Project';
+    const firstF = hasLoadedFiles && loadedFiles ? Object.keys(loadedFiles)[0] : undefined;
+
+    if (hasLoadedFiles && loadedFiles) {
+      const normalizedLoadedFolders: Record<string, string> = {};
+      Object.keys(loadedFiles).forEach((filePath) => {
+        normalizedLoadedFolders[filePath] = loadedFolders?.[filePath] || projectName;
+      });
+
+      setFiles((prev) => ({ ...prev, ...loadedFiles }));
+      setFileFolders((prev) => ({ ...prev, ...normalizedLoadedFolders }));
+
       if (firstF) {
         setCurrentActiveFile(firstF);
         setFileName(firstF);
         setEditorContent(loadedFiles[firstF] || '');
       }
+    }
 
-      // Folder-to-Project Mapping:
-      // When importing a local folder, automatically ensure a Project node exists under PROJECTS
-      const projectName = newWorkspace.name || 'Local Project';
+    // Folder-to-Project Mapping:
+    // Always ensure a Project/Folder node exists in the explorer panel when connecting a local or vault folder,
+    // even when the folder currently has 0 supported document files.
+    const shouldMountFolderNode =
+      hasLoadedFiles || newWorkspace.type === 'local' || newWorkspace.type === 'indexeddb';
+
+    if (shouldMountFolderNode) {
       const defaultProjectMemo = `${projectName}.md`;
-      const targetFileName = loadedFiles[defaultProjectMemo] !== undefined ? defaultProjectMemo : firstF;
+      const targetFileName =
+        hasLoadedFiles && loadedFiles
+          ? loadedFiles[defaultProjectMemo] !== undefined
+            ? defaultProjectMemo
+            : firstF
+          : undefined;
 
-      setSessions((prevSessions) => {
-        const existingSession = prevSessions.find((s) => s.title === projectName);
-        if (existingSession) {
-          setActiveSessionId(existingSession.id);
-          return prevSessions;
-        }
-
+      const existingSession = sessions.find((s) => s.title === projectName);
+      if (existingSession) {
+        setActiveSessionId(existingSession.id);
+      } else {
+        const newSessionId = `session-local-${Date.now()}`;
         const newSession: ChatSession = {
-          id: `session-local-${Date.now()}`,
+          id: newSessionId,
           title: projectName,
           createdAt: '방금',
           messages: [],
           fileName: targetFileName,
-          editorContent: loadedFiles[targetFileName] || `# ${projectName}\n\n로컬 프로젝트 문서입니다.`,
+          editorContent:
+            (targetFileName && loadedFiles?.[targetFileName]) ||
+            `# ${projectName}\n\n로컬 프로젝트 문서입니다.`,
           editorTab: 'wysiwyg',
         };
+        setSessions((prevSessions) => {
+          if (prevSessions.some((s) => s.title === projectName)) {
+            return prevSessions;
+          }
+          return [newSession, ...prevSessions];
+        });
+        setActiveSessionId(newSessionId);
+      }
 
-        setActiveSessionId(newSession.id);
-        return [newSession, ...prevSessions];
-      });
+      setOpenFolders((prev) => ({
+        ...prev,
+        [projectName]: true,
+      }));
+      if (!isRightPanelVisible) {
+        setIsRightPanelVisible(true);
+      }
     }
+
     if (newWorkspace.type === 'local') {
       setWorkspaceRootType('local');
     } else if (newWorkspace.type === 'gdrive') {
