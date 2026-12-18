@@ -86,34 +86,82 @@ export function detectSelectionContextType(text: string): SelectionContentKind {
     .map((line) => line.trim())
     .filter(Boolean);
 
-  const hasPipeOrTab = trimmed.includes('\t') || /\|[^|\n]+\|/.test(trimmed);
-  const delimitedLineCount = lines.filter((line) => /[,;\t|]/.test(line)).length;
-  const listLineCount = lines.filter((line) => /^([-*•]|\d+[.)])\s+/.test(line)).length;
-  const metricTokens =
-    trimmed.match(
-      /\d+(?:[.,]\d+)?(?:\s*(?:%|원|만원|억원|달러|\$|건|명|개|회|배|시간|분|초|kg|km|MB|GB|KRW|USD))?/g
-    ) || [];
+  // Strip URLs so colons/slashes in links don't trigger false-positive tabular or non-Korean detection
+  const withoutUrls = trimmed.replace(/https?:\/\/\S+/gi, ' ');
+
+  // 1. Explicit Markdown pipe tables or tab-separated values
+  const hasPipeTable = lines.filter((line) => /\|[^|\n]+\|/.test(line)).length >= 2 || /\|[^|\n]+\|[^|\n]+\|/.test(trimmed);
+  const hasTabSeparated = lines.some((line) => line.includes('\t'));
+
+  // 2. Strict CSV / semicolon tabular rows (multi-line with consistent column counts and short cell tokens, not prose sentences)
+  const proseEndingRegex = /(?:다\.|요\.|까\?|[.!?])$/;
+  const isCsvLike = (() => {
+    if (lines.length < 2) return false;
+    for (const delim of [',', ';']) {
+      const colCounts = lines.map((line) => line.split(delim).length);
+      if (colCounts.every((c) => c >= 3) && Math.max(...colCounts) - Math.min(...colCounts) <= 1) {
+        const proseLines = lines.filter((line) => proseEndingRegex.test(line)).length;
+        const avgCellLen =
+          lines.reduce((acc, line) => acc + line.length / Math.max(1, line.split(delim).length), 0) /
+          lines.length;
+        if (proseLines === 0 && avgCellLen <= 28) {
+          return true;
+        }
+      }
+    }
+    return false;
+  })();
+
+  // 3. Structured key: value lines (multi-line, ignoring URLs)
+  const keyValueLineCount = lines.filter((line) => {
+    const cleanLine = line.replace(/https?:\/\/\S+/gi, '').replace(/^([-*•]|\d+[.)])\s+/, '').trim();
+    return /^[^:：]{1,32}[:：]\s*\S+/.test(cleanLine) && !proseEndingRegex.test(cleanLine);
+  }).length;
+  const isKeyValueList =
+    lines.length >= 2 && keyValueLineCount >= 2 && keyValueLineCount / lines.length >= 0.6;
+
+  // 4. Inline key: value or unit-bearing metric series (e.g. "매출: 1,200만원, 비용: 850만원, 성장률: 24%")
+  const unitMetricPattern =
+    /\d+(?:[.,]\d+)?\s*(?:%|원|만원|억원|조원|달러|\$|건|명|개|회|배|시간|분|초|kg|km|MB|GB|TB|KRW|USD|EUR|JPY)/i;
+  const inlineSegments = withoutUrls
+    .split(/[,;/]/)
+    .map((seg) => seg.trim())
+    .filter(Boolean);
+  const inlineKeyValueCount = inlineSegments.filter((seg) =>
+    /^[^:：]{1,24}[:：]\s*\S+/.test(seg)
+  ).length;
+  const inlineUnitMetricCount = inlineSegments.filter((seg) =>
+    unitMetricPattern.test(seg)
+  ).length;
+  const isInlineMetricSeries =
+    inlineSegments.length >= 3 &&
+    (inlineKeyValueCount >= 2 || inlineUnitMetricCount >= 3);
+
+  // 5. Bullet/numbered list with unit-bearing numeric metrics on at least 2 lines
+  const listLines = lines.filter((line) => /^([-*•]|\d+[.)])\s+/.test(line));
+  const metricListLineCount = listLines.filter((line) => unitMetricPattern.test(line)).length;
+  const isMetricList = listLines.length >= 2 && metricListLineCount >= 2;
 
   const isTabular =
-    hasPipeOrTab ||
-    (lines.length >= 2 && delimitedLineCount >= 2) ||
-    (lines.length >= 2 &&
-      listLineCount >= 2 &&
-      (metricTokens.length >= 2 || lines.some((line) => /[:：]/.test(line)))) ||
-    (metricTokens.length >= 3 && (lines.length >= 2 || /[,;/|:]/.test(trimmed)));
+    hasPipeTable ||
+    hasTabSeparated ||
+    isCsvLike ||
+    isKeyValueList ||
+    isInlineMetricSeries ||
+    isMetricList;
 
   if (isTabular) {
     return 'tabular';
   }
 
-  const hangulCount = (trimmed.match(/[가-힣]/g) || []).length;
+  const hangulCount = (withoutUrls.match(/[가-힣]/g) || []).length;
   const nonKoreanLetterCount = (
-    trimmed.match(/[A-Za-z\u3040-\u30ff\u4e00-\u9faf\u0400-\u04ff]/g) || []
+    withoutUrls.match(/[A-Za-z\u3040-\u30ff\u4e00-\u9faf\u0400-\u04ff]/g) || []
   ).length;
 
   if (
     nonKoreanLetterCount > 0 &&
-    (hangulCount === 0 || nonKoreanLetterCount > hangulCount * 2)
+    (hangulCount === 0 || nonKoreanLetterCount > hangulCount * 2.5)
   ) {
     return 'non-korean';
   }
@@ -304,11 +352,21 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     'w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg transition-colors cursor-pointer shrink-0';
 
   const renderContextAiActions = () => {
+    const refinePrompt =
+      contentKind === 'non-korean'
+        ? 'Refine and polish the selected text for clarity, grammar, and natural flow. Keep the exact same language as the original text.'
+        : bt.quickRefinePrompt;
+
+    const summarizePrompt =
+      contentKind === 'non-korean'
+        ? 'Summarize the key points of the selected text concisely. Keep the exact same language as the original text.'
+        : bt.quickSummarizePrompt;
+
     const polishButton = (
       <button
         type="button"
         disabled={isBusy}
-        onClick={() => executeAiPrompt(bt.quickRefinePrompt, 'refine')}
+        onClick={() => executeAiPrompt(refinePrompt, 'refine')}
         className={actionBtnClass}
         title={bt.quickRefineTitle}
         aria-label={bt.quickRefine}
@@ -346,7 +404,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           <button
             type="button"
             disabled={isBusy}
-            onClick={() => executeAiPrompt(bt.quickSummarizePrompt, 'summarize')}
+            onClick={() => executeAiPrompt(summarizePrompt, 'summarize')}
             className={actionBtnClass}
             title={bt.quickSummarizeTitle}
             aria-label={bt.quickSummarize}

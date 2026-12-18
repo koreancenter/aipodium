@@ -195,6 +195,7 @@ const SLASH_COMMANDS: SlashCommandBase[] = [
 
 const LEAKED_INSTRUCTION_LINE_PATTERNS: RegExp[] = [
   /사용자의\s*요청에\s*따라\s*수정된\s*결과는\s*다음과\s*같습니다\s*:?/i,
+  /반드시\s*\[?대상\s*텍스트\]?의\s*원래\s*언어를\s*그대로\s*유지할\s*것/i,
   /오직\s*가공\/변환된\s*결과\s*텍스트만\s*그대로\s*반환할\s*것/i,
   /불필요한\s*인사말,\s*따옴표,\s*설명이나\s*부연\s*텍스트/i,
   /마크다운\s*서식이\s*요청된\s*경우\s*올바른\s*마크다운\s*문법을\s*적용할\s*것/i,
@@ -205,6 +206,9 @@ const LEADING_AI_LABEL_PATTERN =
   /^(?:수정된\s*텍스트(?:입니다)?|번역된\s*텍스트(?:입니다)?|번역\s*결과|수정\s*결과|translated\s*text|translation)\s*:\s*/i;
 
 export function isTranslationEditPrompt(prompt: string): boolean {
+  if (/(?:do\s+not|don't|never)\s+translate|번역하지/i.test(prompt)) {
+    return false;
+  }
   return /번역|translate/i.test(prompt);
 }
 
@@ -1435,11 +1439,12 @@ ${tableMarkdown}
 ${targetText}
 
 [출력 지침]:
-1. 오직 가공/변환된 결과 텍스트만 그대로 반환할 것.
-2. 불필요한 인사말, 따옴표, 설명이나 부연 텍스트는 절대 포함하지 말 것.
-3. 마크다운 서식이 요청된 경우 올바른 마크다운 문법을 적용할 것.`,
+1. 반드시 [대상 텍스트]의 원래 언어를 그대로 유지할 것 (영문은 영문으로, 한국어는 한국어로 출력하며 원문 언어를 변경하지 말 것).
+2. 오직 가공/변환된 결과 텍스트만 그대로 반환할 것.
+3. 불필요한 인사말, 따옴표, 설명이나 부연 텍스트는 절대 포함하지 말 것.
+4. 마크다운 서식이 요청된 경우 올바른 마크다운 문법을 적용할 것.`,
               systemInstruction:
-                'You are an expert Markdown and Text Editor assistant. Output ONLY the edited/transformed text directly. Never output conversational pleasantries, explanations, or meta commentary.',
+                'You are an expert Markdown and Text Editor assistant. Output ONLY the edited, refined, or summarized text directly. CRITICAL: Always keep the EXACT SAME language as the target text (e.g., if the target text is English, output in English; if Korean, output in Korean). NEVER translate the target text into another language unless the user explicitly asks to translate. Never output conversational pleasantries, explanations, or meta commentary.',
             }
       );
 

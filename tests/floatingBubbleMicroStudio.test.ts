@@ -45,6 +45,34 @@ test('1. detectSelectionContextType accurately classifies non-Korean, tabular/me
     detectSelectionContextType('이번 프로젝트에서는 사용자 경험을 가장 우선으로 고려하여 설계했습니다.'),
     'korean-prose'
   );
+
+  // Regression: Multi-line prose with commas, dates, URLs, or plain bullets must NOT misclassify as tabular
+  assert.equal(
+    detectSelectionContextType(
+      'AI Podium은 로컬 우선 환경에서, 외부 유출 걱정 없이 문서를 작성합니다.\n또한, 다양한 AI 모델을 자유롭게 전환할 수 있습니다.'
+    ),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType(
+      'In 2026, we launched 3 new features, including offline support.\nHowever, users still asked for better performance, stability, and speed.'
+    ),
+    'non-korean'
+  );
+  assert.equal(
+    detectSelectionContextType('2026년 12월 19일, 회의에서 1차 검토를 마쳤습니다.'),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType(
+      '- 첫 번째 문단에서는 배경을 설명합니다.\n- 두 번째 문단에서는 해결 방안을 제시합니다.'
+    ),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType('https://aipodium.net/guide에서 사용 방법을 확인하세요.'),
+    'korean-prose'
+  );
 });
 
 test('2. TextFloatingBubbleMenu removes redundant block buttons and keeps only 3 essential inline marks', () => {
