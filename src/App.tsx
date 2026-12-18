@@ -115,7 +115,7 @@ import type {
   RewriteHistoryMetadata,
   SessionRewriteHistoryItem
 } from './types';
-import { DEFAULT_AI_ROLE_MODELS } from './types';
+import { DEFAULT_AI_ROLE_MODELS, resolveInlineAssistModel } from './types';
 import { useToast } from './hooks/useToast';
 import { useAppModals } from './hooks/useAppModals';
 import { useWorkspaceDocuments } from './hooks/useWorkspaceDocuments';
@@ -633,24 +633,36 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     return DEFAULT_AI_PARAMETERS;
   });
   const [ghostWriterModel, setGhostWriterModel] = useState<string>(() => {
-    return roleModels.ghostWriter || DEFAULT_FALLBACK_MODELS[0]?.id || 'gemini-2.5-flash';
+    return resolveInlineAssistModel(roleModels, selectedModel);
   });
+
+  // Effective model for editor inline AI actions (translate, refine, shorten, expand, summarize, custom)
+  // Defaults to the currently selected chat model unless the user assigns a dedicated inline assist model.
+  const effectiveInlineModel = useMemo(
+    () => resolveInlineAssistModel(roleModels, selectedModel),
+    [roleModels, selectedModel]
+  );
+
+  useEffect(() => {
+    setGhostWriterModel(effectiveInlineModel);
+  }, [effectiveInlineModel]);
 
   const handleSaveRoleModels = useCallback((newRoles: AiRoleModels) => {
     setRoleModels(newRoles);
     setSelectedModel(newRoles.chat);
-    setGhostWriterModel(newRoles.ghostWriter);
+    const resolvedInline = resolveInlineAssistModel(newRoles, newRoles.chat);
+    setGhostWriterModel(resolvedInline);
     const updated: UserPreferences = {
       ...preferences,
       defaultModel: newRoles.chat,
-      ghostWriterModel: newRoles.ghostWriter,
+      ghostWriterModel: resolvedInline,
       roleModels: newRoles
     };
     setPreferences(updated);
     saveSafePreferences(updated);
     try {
       localStorage.setItem('aipodium_ai_role_models', JSON.stringify(newRoles));
-      localStorage.setItem('aipodium_ghost_writer_model', newRoles.ghostWriter);
+      localStorage.setItem('aipodium_ghost_writer_model', resolvedInline);
     } catch {}
     showToast(translateMessage('m001'), 'success');
   }, [preferences, showToast]);
@@ -10406,16 +10418,17 @@ ${projectEvents
                           }}
                           onToast={showToast}
                           activeProvider={
-                            selectedModel === WEB_LLM_MODEL_ID
+                            effectiveInlineModel === WEB_LLM_MODEL_ID
                               ? 'webllm'
-                              : isLocalOllamaModelId(selectedModel, availableChatModels) ||
+                              : isLocalOllamaModelId(effectiveInlineModel, availableChatModels) ||
                                 ((provider === 'local-pc' || provider === 'local-server') &&
-                                  availableChatModels.find((m) => m.id === selectedModel)?.group !== 'cloud')
+                                  availableChatModels.find((m) => m.id === effectiveInlineModel)?.group !== 'cloud')
                               ? 'local-pc'
                               : 'cloud'
                           }
                           localEndpoint={localEndpointAddress}
-                          selectedModel={selectedModel}
+                          selectedModel={effectiveInlineModel}
+                          onOpenInlineModelSettings={() => setIsAiRoleModalOpen(true)}
                           cloudApiKey={cloudApiKey}
                           apiKeys={apiKeys}
                         />

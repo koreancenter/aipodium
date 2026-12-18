@@ -44,7 +44,7 @@ import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';
 import { sanitizeHtml } from '../../utils/securitySanitizer';
 import { VirtualizedMarkdownPreview } from '../VirtualizedMarkdownPreview';
 import { getEphemeralDecryptedApiKey, getAiEnginePreference, aiClient } from '../../services/aiPodiumIntegration';
-import { isLocalOllamaModelId } from '../../config/models.config';
+import { isLocalOllamaModelId, getModelDisplayName } from '../../config/models.config';
 import { WEB_LLM_MODEL_ID } from '../../utils/webllmService';
 import type { EditorSelectionBlockType, EditorSelectionContext } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
@@ -69,6 +69,7 @@ export interface OptimizedEditorProps {
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
+  onOpenInlineModelSettings?: () => void;
   cloudApiKey?: string;
   apiKeys?: Record<string, string>;
   onToast?: (message: string, type?: 'info' | 'warn' | 'error' | 'success') => void;
@@ -256,6 +257,7 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
+  onOpenInlineModelSettings,
   cloudApiKey: propCloudApiKey,
   apiKeys: propApiKeys,
   onToast
@@ -2360,6 +2362,8 @@ ${targetText}
             });
           }}
           isAiLoading={isAiTextLoading}
+          activeModelLabel={getModelDisplayName(propSelectedModel || 'gemini-2.5-flash')}
+          onOpenModelSettings={onOpenInlineModelSettings}
           onToast={onToast}
           placeholder={placeholder}
           fontSize={fontSize}
@@ -2496,6 +2500,8 @@ ${targetText}
               onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
               onToast={onToast}
               isAiLoading={isAiTextLoading}
+              activeModelLabel={getModelDisplayName(propSelectedModel || 'gemini-2.5-flash')}
+              onOpenModelSettings={onOpenInlineModelSettings}
             />
           )}
         </div>
@@ -2648,6 +2654,8 @@ ${targetText}
             onAiEditText={(prompt) => handleAiTextEdit(prompt).then((r) => r !== false)}
             onToast={onToast}
             isAiLoading={isAiTextLoading}
+            activeModelLabel={getModelDisplayName(propSelectedModel || 'gemini-2.5-flash')}
+            onOpenModelSettings={onOpenInlineModelSettings}
           />
         )}
       </div>

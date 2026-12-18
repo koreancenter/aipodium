@@ -65,6 +65,8 @@ export interface TextFloatingBubbleMenuProps {
     italic?: boolean;
     code?: boolean;
   };
+  activeModelLabel?: string;
+  onOpenModelSettings?: () => void;
   reviewState?: InlineRewriteReviewInfo | null;
   onAcceptReview?: () => void;
   onRegenerateReview?: () => Promise<boolean | void> | void;
@@ -128,6 +130,8 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
   onToast,
   isAiLoading = false,
   activeMarks,
+  activeModelLabel,
+  onOpenModelSettings,
   reviewState = null,
   onAcceptReview,
   onRegenerateReview,
@@ -670,6 +674,16 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
                   <CornerDownLeft className="w-[13px] h-[13px] text-[var(--accent-primary)]" />
                 )}
               </button>
+              {activeModelLabel && onOpenModelSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenModelSettings}
+                  className="h-7 px-2 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-[10.5px] font-mono text-[var(--text-tertiary)] hover:text-[var(--text-main)] transition-colors cursor-pointer shrink-0 max-w-[120px] truncate"
+                  title={`인라인 보조 모델 설정: ${activeModelLabel}`}
+                >
+                  {activeModelLabel}
+                </button>
+              )}
             </form>
           )}
         </>

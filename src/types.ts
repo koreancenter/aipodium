@@ -167,6 +167,8 @@ export interface RecentAiChange {
   preview: string;
 }
 
+export const FOLLOW_CHAT_MODEL_ID = '__follow_chat__';
+
 export interface AiRoleModels {
   chat: string;        // 대화 및 질의
   ghostWriter: string; // 인라인 보조
@@ -177,11 +179,22 @@ export interface AiRoleModels {
 
 export const DEFAULT_AI_ROLE_MODELS: AiRoleModels = {
   chat: 'gemini-2.5-flash',
-  ghostWriter: 'gemini-2.5-flash',
+  ghostWriter: FOLLOW_CHAT_MODEL_ID,
   architect: 'gemini-2.5-pro',
   ssot: 'gemini-2.5-pro',
   critic: 'gemini-2.5-pro'
 };
+
+export function resolveInlineAssistModel(
+  roleModels: Partial<AiRoleModels> | undefined,
+  chatModel: string
+): string {
+  const configured = (roleModels?.ghostWriter || '').trim();
+  if (!configured || configured === FOLLOW_CHAT_MODEL_ID) {
+    return (chatModel || '').trim() || 'gemini-2.5-flash';
+  }
+  return configured;
+}
 
 // ==========================================
 // Decoupled Storage, Security & Auth Types

@@ -233,6 +233,8 @@ export interface TiptapWysiwygEditorProps {
     endOffset?: number;
   }) => void;
   isAiLoading?: boolean;
+  activeModelLabel?: string;
+  onOpenModelSettings?: () => void;
   onToast?: (message: string, type?: 'info' | 'warn' | 'error' | 'success') => void;
   placeholder?: string;
   className?: string;
@@ -930,7 +932,7 @@ const getInitialContent = (md: string): string => {
 
 export const TiptapWysiwygEditor = memo(
   forwardRef<TiptapWysiwygEditorRef, TiptapWysiwygEditorProps>(
-    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, onToast, placeholder, className, fontSize, fontFamily, lineHeight, canvasWidth = 'standard' }, ref) => {
+    ({ value, onChange, onFocus, onSelectionChange, onActiveFormatsChange, onAiEditText, onAiEditApplied, isAiLoading = false, activeModelLabel, onOpenModelSettings, onToast, placeholder, className, fontSize, fontFamily, lineHeight, canvasWidth = 'standard' }, ref) => {
       const { language } = useLanguage();
       const eventBus = useOptionalEditorEventBus();
       const eventBusRef = useRef(eventBus);
@@ -2258,6 +2260,8 @@ export const TiptapWysiwygEditor = memo(
               onAiEditText={handleBubbleAiEdit}
               onToast={onToast}
               isAiLoading={isAiLoading || isLocalAiLoading}
+              activeModelLabel={activeModelLabel}
+              onOpenModelSettings={onOpenModelSettings}
               activeMarks={{
                 bold: editor.isActive('bold'),
                 italic: editor.isActive('italic'),

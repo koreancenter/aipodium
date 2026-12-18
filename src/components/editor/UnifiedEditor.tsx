@@ -240,6 +240,7 @@ export interface UnifiedEditorProps {
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
+  onOpenInlineModelSettings?: () => void;
   cloudApiKey?: string;
   apiKeys?: Record<string, string>;
 }
@@ -280,6 +281,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     activeProvider,
     localEndpoint,
     selectedModel,
+    onOpenInlineModelSettings,
     cloudApiKey,
     apiKeys,
   } = props;
@@ -2000,6 +2002,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}
             selectedModel={selectedModel}
+            onOpenInlineModelSettings={onOpenInlineModelSettings}
             cloudApiKey={cloudApiKey}
             apiKeys={apiKeys}
           />
