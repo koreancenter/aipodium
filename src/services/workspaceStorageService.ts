@@ -220,6 +220,189 @@ export function isFileSystemAccessSupported(): boolean {
   return typeof window !== 'undefined' && 'showDirectoryPicker' in window;
 }
 
+export type WorkspaceFileKind = 'markdown' | 'code' | 'document' | 'image' | 'audio' | 'video' | 'pdf' | 'binary';
+
+const IGNORED_DIRECTORY_NAMES = new Set([
+  'node_modules',
+  'dist',
+  'build',
+  'out',
+  'target',
+  'coverage',
+  '.git',
+  '__pycache__',
+  '.next',
+  '.cache',
+  '.venv',
+  'venv',
+]);
+
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.ico', '.avif']);
+const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac']);
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.webm', '.mkv', '.avi', '.ogv']);
+const OFFICE_EXTENSIONS = new Set(['.docx', '.xlsx', '.xls', '.pptx']);
+const MARKDOWN_EXTENSIONS = new Set(['.md', '.markdown', '.mdx']);
+const CODE_EXTENSIONS = new Set([
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs',
+  '.py', '.java', '.kt', '.kts', '.go', '.rs',
+  '.c', '.h', '.cpp', '.cc', '.hpp', '.cs',
+  '.rb', '.php', '.swift', '.dart', '.scala', '.lua', '.r',
+  '.sql', '.sh', '.bash', '.zsh', '.ps1', '.bat', '.cmd',
+  '.html', '.htm', '.css', '.scss', '.sass', '.less',
+  '.xml', '.svg', '.yaml', '.yml', '.toml', '.ini', '.conf',
+  '.json', '.jsonc', '.env', '.graphql', '.gql', '.prisma',
+  '.vue', '.svelte', '.astro', '.tex', '.bib', '.dockerfile',
+]);
+const TEXT_DOCUMENT_EXTENSIONS = new Set(['.txt', '.csv', '.tsv', '.log', '.rst']);
+const CODE_BASENAMES = new Set([
+  'dockerfile',
+  'makefile',
+  'cmakelists.txt',
+  'license',
+  'readme',
+  '.gitignore',
+  '.editorconfig',
+  '.prettierrc',
+  '.eslintrc',
+  '.env.example',
+]);
+const SKIPPED_BINARY_EXTENSIONS = new Set([
+  '.exe', '.dll', '.so', '.dylib', '.bin', '.o', '.a', '.pyc', '.class',
+  '.zip', '.tar', '.gz', '.bz2', '.xz', '.7z', '.rar', '.wasm', '.dmg', '.iso',
+]);
+
+export const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024; // 2MB
+export const MAX_MEDIA_FILE_BYTES = 25 * 1024 * 1024; // 25MB
+
+function getLowerExtension(fileName: string): string {
+  const base = fileName.split('/').pop() || fileName;
+  const dotIdx = base.lastIndexOf('.');
+  if (dotIdx <= 0) return '';
+  return base.slice(dotIdx).toLowerCase();
+}
+
+export function classifyWorkspaceFile(fileName: string): WorkspaceFileKind {
+  const base = (fileName.split('/').pop() || fileName).toLowerCase();
+  const ext = getLowerExtension(base);
+
+  if (ext === '.pdf') return 'pdf';
+  if (IMAGE_EXTENSIONS.has(ext)) return 'image';
+  if (AUDIO_EXTENSIONS.has(ext)) return 'audio';
+  if (VIDEO_EXTENSIONS.has(ext)) return 'video';
+  if (MARKDOWN_EXTENSIONS.has(ext)) return 'markdown';
+  if (CODE_EXTENSIONS.has(ext) || CODE_BASENAMES.has(base)) return 'code';
+  if (TEXT_DOCUMENT_EXTENSIONS.has(ext) || OFFICE_EXTENSIONS.has(ext)) return 'document';
+  if (SKIPPED_BINARY_EXTENSIONS.has(ext)) return 'binary';
+  return 'document';
+}
+
+export function isCodeFileName(fileName: string): boolean {
+  return classifyWorkspaceFile(fileName) === 'code';
+}
+
+export function isMediaFileName(fileName: string): boolean {
+  const kind = classifyWorkspaceFile(fileName);
+  return kind === 'image' || kind === 'audio' || kind === 'video';
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error || new Error('Failed to read media file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function readLocalFileForWorkspace(file: File): Promise<{
+  content: string;
+  kind: WorkspaceFileKind;
+  skipped?: boolean;
+}> {
+  const kind = classifyWorkspaceFile(file.name);
+  if (kind === 'binary') {
+    return { content: '', kind, skipped: true };
+  }
+
+  if (kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf') {
+    if (file.size > MAX_MEDIA_FILE_BYTES) {
+      return {
+        content: `[파일 용량 초과: ${(file.size / (1024 * 1024)).toFixed(1)}MB — 최대 25MB까지 미리보기를 지원합니다]`,
+        kind,
+      };
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    return { content: dataUrl, kind };
+  }
+
+  const ext = getLowerExtension(file.name);
+  if (OFFICE_EXTENSIONS.has(ext)) {
+    try {
+      const { convertDocumentToMarkdown } = await import('./documentConverterService');
+      const { markdown } = await convertDocumentToMarkdown(file);
+      return { content: markdown, kind: 'document' };
+    } catch {
+      return {
+        content: `[오피스 문서 변환 대기: ${file.name}]`,
+        kind: 'document',
+      };
+    }
+  }
+
+  if (file.size > MAX_TEXT_FILE_BYTES) {
+    return {
+      content: `[대용량 텍스트 파일: ${(file.size / (1024 * 1024)).toFixed(1)}MB — 최대 2MB까지 에디터에서 열 수 있습니다]`,
+      kind,
+    };
+  }
+
+  const text = await file.text();
+  return { content: text, kind };
+}
+
+async function scanDirectoryHandleRecursive(
+  dirHandle: any,
+  rootName: string
+): Promise<{ files: Record<string, string>; fileFolders: Record<string, string> }> {
+  const scannedFiles: Record<string, string> = {};
+  const scannedFolders: Record<string, string> = {};
+
+  async function scanDirectory(folderHandle: any, currentFolderPath: string) {
+    // @ts-ignore
+    for await (const entry of folderHandle.values()) {
+      if (entry.kind === 'directory') {
+        if (entry.name.startsWith('.') || IGNORED_DIRECTORY_NAMES.has(entry.name)) {
+          continue;
+        }
+        const subFolderPath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
+        await scanDirectory(entry, subFolderPath);
+      } else if (entry.kind === 'file') {
+        const lowerBase = entry.name.toLowerCase();
+        if (entry.name.startsWith('.') && !CODE_BASENAMES.has(lowerBase)) {
+          continue;
+        }
+        const kind = classifyWorkspaceFile(entry.name);
+        if (kind === 'binary') {
+          continue;
+        }
+        try {
+          const file = await entry.getFile();
+          const { content, skipped } = await readLocalFileForWorkspace(file);
+          if (skipped) continue;
+          const relativePath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
+          scannedFiles[relativePath] = content;
+          scannedFolders[relativePath] = rootName;
+        } catch (e) {
+          console.warn(`Failed to read file ${entry.name}:`, e);
+        }
+      }
+    }
+  }
+
+  await scanDirectory(dirHandle, '');
+  return { files: scannedFiles, fileFolders: scannedFolders };
+}
+
 export async function pickLocalDirectory(): Promise<{
   handle: any;
   name: string;
@@ -239,68 +422,14 @@ export async function pickLocalDirectory(): Promise<{
 
   setMemoryDirectoryHandle(dirHandle);
 
-  const scannedFiles: Record<string, string> = {};
-  const scannedFolders: Record<string, string> = {};
   const rootName = dirHandle.name || 'Local Workspace';
-
-  // Recursive scan function
-  async function scanDirectory(folderHandle: any, currentFolderPath: string) {
-    // @ts-ignore
-    for await (const entry of folderHandle.values()) {
-      // Ignore hidden files and system/build/cache directories
-      if (
-        entry.name.startsWith('.') ||
-        entry.name === 'node_modules' ||
-        entry.name === 'dist' ||
-        entry.name === 'build' ||
-        entry.name === 'out' ||
-        entry.name === 'target' ||
-        entry.name === 'coverage' ||
-        entry.name === '.git' ||
-        entry.name === '__pycache__' ||
-        entry.name === '.next' ||
-        entry.name === '.cache'
-      ) {
-        continue;
-      }
-
-      if (entry.kind === 'file') {
-        const lowerName = entry.name.toLowerCase();
-        // Smart Document Filtering: Knowledge & Document files ONLY (.md, .markdown, .txt, .json, .csv)
-        // Explicitly exclude code, scripts, styles, build artifacts (.html, .css, .js, .jsx, .ts, .tsx, .py, etc.)
-        const isSupportedDoc =
-          lowerName.endsWith('.md') ||
-          lowerName.endsWith('.markdown') ||
-          lowerName.endsWith('.txt') ||
-          lowerName.endsWith('.json') ||
-          lowerName.endsWith('.csv');
-
-        if (isSupportedDoc) {
-          try {
-            const file = await entry.getFile();
-            const text = await file.text();
-            // Store with full relative path to preserve tree structure
-            const relativePath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
-            scannedFiles[relativePath] = text;
-            scannedFolders[relativePath] = rootName;
-          } catch (e) {
-            console.warn(`Failed to read file ${entry.name}:`, e);
-          }
-        }
-      } else if (entry.kind === 'directory') {
-        const subFolderPath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
-        await scanDirectory(entry, subFolderPath);
-      }
-    }
-  }
-
-  await scanDirectory(dirHandle, '');
+  const { files, fileFolders } = await scanDirectoryHandleRecursive(dirHandle, rootName);
 
   return {
     handle: dirHandle,
     name: rootName,
-    files: scannedFiles,
-    fileFolders: scannedFolders,
+    files,
+    fileFolders,
   };
 }
 
@@ -312,58 +441,8 @@ export async function rescanLocalDirectory(
     throw new Error('Directory handle is not available');
   }
 
-  const scannedFiles: Record<string, string> = {};
-  const scannedFolders: Record<string, string> = {};
   const rootName = dirHandle.name || 'Local Workspace';
-
-  async function scanDirectory(folderHandle: any, currentFolderPath: string) {
-    // @ts-ignore
-    for await (const entry of folderHandle.values()) {
-      if (
-        entry.name.startsWith('.') ||
-        entry.name === 'node_modules' ||
-        entry.name === 'dist' ||
-        entry.name === 'build' ||
-        entry.name === 'out' ||
-        entry.name === 'target' ||
-        entry.name === 'coverage' ||
-        entry.name === '.git' ||
-        entry.name === '__pycache__' ||
-        entry.name === '.next' ||
-        entry.name === '.cache'
-      ) {
-        continue;
-      }
-
-      if (entry.kind === 'file') {
-        const lowerName = entry.name.toLowerCase();
-        const isSupportedDoc =
-          lowerName.endsWith('.md') ||
-          lowerName.endsWith('.markdown') ||
-          lowerName.endsWith('.txt') ||
-          lowerName.endsWith('.json') ||
-          lowerName.endsWith('.csv');
-
-        if (isSupportedDoc) {
-          try {
-            const file = await entry.getFile();
-            const text = await file.text();
-            const relativePath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
-            scannedFiles[relativePath] = text;
-            scannedFolders[relativePath] = rootName;
-          } catch (e) {
-            console.warn(`Failed to read file ${entry.name}:`, e);
-          }
-        }
-      } else if (entry.kind === 'directory') {
-        const subFolderPath = currentFolderPath ? `${currentFolderPath}/${entry.name}` : entry.name;
-        await scanDirectory(entry, subFolderPath);
-      }
-    }
-  }
-
-  await scanDirectory(dirHandle, '');
-  return { files: scannedFiles, fileFolders: scannedFolders };
+  return scanDirectoryHandleRecursive(dirHandle, rootName);
 }
 
 // Write/Save file to directory handle

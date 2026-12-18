@@ -23,9 +23,10 @@ import {
   listIndexedDBVaults,
   loadVaultFromIndexedDB,
   StoredVaultItem,
+  classifyWorkspaceFile,
+  readLocalFileForWorkspace,
 } from '../services/workspaceStorageService';
 import { googleDriveService } from '../services/googleDriveService';
-import { convertDocumentToMarkdown } from '../services/documentConverterService';
 import type { GithubConfig } from './GithubIntegrationModal';
 import { useLanguage } from '../context/LanguageContext';
 import { getConnectionTranslations } from '../locales/connectionLocale';
@@ -243,37 +244,27 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
     const loadedFolders: Record<string, string> = {};
     let folderName = 'Local Project';
 
-    // Filter for knowledge/document files only
+    // Include code, media, and document files (skip hidden build dirs & unsupported binary archives)
     const validFiles: File[] = [];
     Array.from(fileList).forEach((file: File) => {
       const relPath = (file as any).webkitRelativePath || file.name;
-      const lowerPath = relPath.toLowerCase();
-
-      // Check if it's in an ignored directory
       const parts = relPath.split('/');
-      const isIgnoredDir = parts.some((p: string) =>
+      const dirParts = parts.slice(0, -1);
+      const isIgnoredDir = dirParts.some((p: string) =>
         p.startsWith('.') ||
         p === 'node_modules' ||
         p === 'dist' ||
         p === 'build' ||
         p === 'out' ||
-        p === 'coverage'
+        p === 'target' ||
+        p === 'coverage' ||
+        p === '__pycache__' ||
+        p === '.next' ||
+        p === '.cache'
       );
       if (isIgnoredDir) return;
 
-      const isSupportedDoc =
-        lowerPath.endsWith('.md') ||
-        lowerPath.endsWith('.markdown') ||
-        lowerPath.endsWith('.txt') ||
-        lowerPath.endsWith('.json') ||
-        lowerPath.endsWith('.csv') ||
-        lowerPath.endsWith('.pdf') ||
-        lowerPath.endsWith('.docx') ||
-        lowerPath.endsWith('.xlsx') ||
-        lowerPath.endsWith('.xls') ||
-        lowerPath.endsWith('.pptx');
-
-      if (isSupportedDoc) {
+      if (classifyWorkspaceFile(file.name) !== 'binary') {
         validFiles.push(file);
       }
     });
@@ -292,24 +283,11 @@ export const WorkspaceConnectionModal: React.FC<WorkspaceConnectionModalProps> =
           const fullRelPath = (file as any).webkitRelativePath || file.name;
           const parts = fullRelPath.split('/');
           if (parts.length > 1) folderName = parts[0];
-          let relPath = parts.length > 1 ? parts.slice(1).join('/') : file.name;
+          const relPath = parts.length > 1 ? parts.slice(1).join('/') : file.name;
 
-          const lower = file.name.toLowerCase();
-          const isOfficeOrPdf =
-            lower.endsWith('.pdf') ||
-            lower.endsWith('.docx') ||
-            lower.endsWith('.xlsx') ||
-            lower.endsWith('.xls') ||
-            lower.endsWith('.pptx');
-
-          if (isOfficeOrPdf) {
-            const { markdown } = await convertDocumentToMarkdown(file);
-            relPath = relPath.replace(/\.[^/.]+$/, '') + '.md';
-            loadedFiles[relPath] = markdown;
-          } else {
-            const text = await file.text();
-            loadedFiles[relPath] = text;
-          }
+          const { content, skipped } = await readLocalFileForWorkspace(file);
+          if (skipped) continue;
+          loadedFiles[relPath] = content;
           loadedFolders[relPath] = folderName;
         }
 

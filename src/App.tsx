@@ -33,6 +33,9 @@ import {
   workspaceStorageService,
   createProject,
   generateProjectTitleFromPrompt,
+  classifyWorkspaceFile,
+  isCodeFileName,
+  isMediaFileName,
 } from './services/workspaceStorageService';
 import {
   saveEncryptedGithubPat,
@@ -7993,7 +7996,13 @@ ${projectEvents
         setIsSection1Collapsed(true);
       } else {
         setEditorContent(targetContent);
-        setEditorTab(fname.endsWith('.html') ? 'preview' : 'wysiwyg');
+        if (fname.toLowerCase().endsWith('.html') || fname.toLowerCase().endsWith('.htm')) {
+          setEditorTab('preview');
+        } else if (isCodeFileName(fname)) {
+          setEditorTab('edit');
+        } else {
+          setEditorTab('wysiwyg');
+        }
       }
       showToast(translateMessage('m098', fname));
     }
@@ -10382,6 +10391,92 @@ ${projectEvents
                           hideTopToolbar={true}
                           onViewerStateChange={setPdfViewerState}
                         />
+                      ) : isMediaFileName(currentActiveFile) ? (
+                        (() => {
+                          const mediaKind = classifyWorkspaceFile(currentActiveFile);
+                          const mediaSrc = files[currentActiveFile] || '';
+                          const isDataUrl = mediaSrc.startsWith('data:');
+                          const approxKb = Math.max(1, Math.round((mediaSrc.length * 0.75) / 1024));
+                          const sizeLabel =
+                            approxKb >= 1024
+                              ? `${(approxKb / 1024).toFixed(1)} MB`
+                              : `${approxKb} KB`;
+
+                          return (
+                            <div className="flex-1 min-h-0 flex flex-col bg-[var(--bg-editor)] text-[var(--text-main)] overflow-hidden">
+                              <div className="px-4 py-2.5 border-b border-white/[0.07] bg-[var(--bg-surface)] flex items-center justify-between gap-3 shrink-0">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-xs font-medium text-[var(--text-main)] truncate">
+                                    {currentActiveFile}
+                                  </span>
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-[var(--text-tertiary)] uppercase shrink-0">
+                                    {mediaKind}
+                                  </span>
+                                  {isDataUrl && (
+                                    <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">
+                                      {sizeLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                {isDataUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const base64Data = mediaSrc.includes(',') ? mediaSrc.split(',')[1] : '';
+                                      const mimeMatch = mediaSrc.match(/^data:([^;]+);/);
+                                      const mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                                      setChatAttachments((prev) => [
+                                        ...prev,
+                                        {
+                                          id: `media-${Date.now()}`,
+                                          name: currentActiveFile.split('/').pop() || currentActiveFile,
+                                          type: mediaKind === 'image' ? 'image' : 'file',
+                                          size: sizeLabel,
+                                          url: mediaSrc,
+                                          base64: base64Data,
+                                          mimeType,
+                                        },
+                                      ]);
+                                      setIsLeftPanelVisible(true);
+                                      if (isMobile) setMobileTab('chat');
+                                      showToast(`"${currentActiveFile}" 파일이 AI 채팅에 멀티모달 첨부되었습니다.`, 'success');
+                                    }}
+                                    className="px-2.5 py-1 rounded-md bg-[var(--accent-primary)]/15 hover:bg-[var(--accent-primary)]/25 border border-[var(--accent-primary)]/30 text-[var(--accent-primary)] text-xs font-medium transition-colors cursor-pointer shrink-0"
+                                  >
+                                    AI 채팅에 멀티모달 첨부
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-h-0 overflow-auto p-6 flex items-center justify-center">
+                                {!isDataUrl ? (
+                                  <div className="text-xs text-[var(--text-muted)] font-mono max-w-md text-center">
+                                    {mediaSrc || '미리보기할 미디어 데이터가 없습니다.'}
+                                  </div>
+                                ) : mediaKind === 'image' ? (
+                                  <img
+                                    src={mediaSrc}
+                                    alt={currentActiveFile}
+                                    className="max-w-full max-h-[75vh] object-contain rounded-lg border border-white/[0.08] bg-[var(--bg-main)]"
+                                  />
+                                ) : mediaKind === 'video' ? (
+                                  <video
+                                    src={mediaSrc}
+                                    controls
+                                    className="max-w-full max-h-[75vh] rounded-lg border border-white/[0.08] bg-black"
+                                  />
+                                ) : (
+                                  <div className="w-full max-w-md rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] p-5 space-y-3">
+                                    <div className="text-xs font-medium text-[var(--text-main)] truncate">
+                                      {currentActiveFile}
+                                    </div>
+                                    <audio src={mediaSrc} controls className="w-full" />
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()
                       ) : (
                         <UnifiedEditor
                           ref={unifiedEditorRef}
