@@ -220,15 +220,32 @@ class AuthService {
     return user;
   }
 
+  public loginAsLocalAccount(accountName?: string): AuthUser {
+    const name = accountName?.trim() || '로컬 계정';
+    const user: AuthUser = {
+      id: `local_${Date.now()}`,
+      name,
+      email: 'local@ai-podium.vault',
+      provider: 'local',
+      isGuest: !hasMasterPinConfigured(),
+      role: '로컬 볼트 계정',
+      createdAt: new Date().toISOString()
+    };
+
+    this.currentUser = user;
+    this.saveSession();
+    return user;
+  }
+
   public loginAsGuest(guestName?: string): AuthUser {
-    const name = guestName?.trim() || 'Guest Developer';
+    const name = guestName?.trim() || '게스트';
     const user: AuthUser = {
       id: `guest_${Date.now()}`,
       name,
       email: 'guest@ai-podium.workspace',
       provider: 'guest',
       isGuest: true,
-      role: 'Workspace Explorer',
+      role: '임시 게스트 세션',
       createdAt: new Date().toISOString()
     };
 

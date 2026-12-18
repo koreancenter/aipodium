@@ -27,7 +27,9 @@ import {
   MessageSquare,
   GitCompare,
   WifiOff,
-  FolderOpen
+  FolderOpen,
+  User,
+  UserPlus
 } from 'lucide-react';
 import { authService, AuthUser } from '../services/authService';
 import { PolicyType } from './PolicyModal';
@@ -122,6 +124,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
 
   // Scenario A: First-time / No PIN set state
   const [showSetPinForm, setShowSetPinForm] = useState(false);
+  const [localAccountName, setLocalAccountName] = useState(() => {
+    try {
+      return localStorage.getItem('aipodium_local_account_name') || '';
+    } catch {
+      return '';
+    }
+  });
   const [newPin, setNewPin] = useState('');
   const [confirmNewPin, setConfirmNewPin] = useState('');
   const [showNewPinPassword, setShowNewPinPassword] = useState(false);
@@ -192,16 +201,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
     }
   }, [hasPinConfigured]);
 
-  // 1. Direct Workspace Entry (Scenario A - No PIN set)
-  const handleOpenWorkspaceDirectly = () => {
-    if (!isAllAgreed) return;
-    try {
-      localStorage.setItem('aipodium_disclaimer_accepted', 'true');
-    } catch {}
+  // 1. Ephemeral Guest Mode Entry (No data persisted)
+  const handleEnterGuestMode = (skipAgreementCheck = false) => {
+    if (!skipAgreementCheck && !isAllAgreed) return;
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const user = authService.loginAsGuest('Workspace User');
+      const user = authService.loginAsGuest(lang === 'KR' ? '게스트' : 'Guest');
       onAuthenticated(user);
     } catch (err: any) {
       setErrorMsg(err?.message || t.openWorkspaceError);
@@ -270,6 +276,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
       localStorage.setItem(LOCAL_RECOVERY_KEY_HASH, recHash);
       localStorage.setItem(LOCAL_LOCK_ENABLED_KEY, 'true');
       localStorage.setItem('aipodium_disclaimer_accepted', 'true');
+      const resolvedAccountName = localAccountName.trim() || (lang === 'KR' ? '로컬 계정' : 'Local Account');
+      localStorage.setItem('aipodium_local_account_name', resolvedAccountName);
 
       setStoredPinHash(pendingPinHash);
       setStoredRecoveryHash(recHash);
@@ -277,7 +285,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
       setSuccessMsg(t.pinConfiguredSuccess);
 
       setTimeout(() => {
-        const user = authService.getCurrentUser() || authService.loginAsGuest('Workspace User');
+        const user = authService.loginAsLocalAccount(resolvedAccountName);
         onAuthenticated(user, vaultKey);
       }, 400);
     } catch (err: any) {
@@ -319,7 +327,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
     }
 
     if (!storedPinHash) {
-      handleOpenWorkspaceDirectly();
+      handleEnterGuestMode();
       return;
     }
 
@@ -337,9 +345,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
           localStorage.setItem(LOCAL_VAULT_KEY_PIN_ENC, encByPin);
         }
 
+        const savedAccountName = (() => {
+          try {
+            return localStorage.getItem('aipodium_local_account_name') || '';
+          } catch {
+            return '';
+          }
+        })();
+
         setSuccessMsg(t.unlockedSuccess);
         setTimeout(() => {
-          const user = authService.getCurrentUser() || authService.loginAsGuest('Workspace User');
+          const existing = authService.getCurrentUser();
+          const user =
+            existing && existing.provider !== 'guest'
+              ? existing
+              : authService.loginAsLocalAccount(savedAccountName || (lang === 'KR' ? '로컬 계정' : 'Local Account'));
           onAuthenticated(user, vaultKey || undefined);
         }, 250);
       } else {
@@ -840,25 +860,40 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                   </form>
 
                   {/* Bottom Section */}
-                  <div className="pt-3 sm:pt-4 border-t border-[var(--border-structural)] flex items-center justify-between text-xs gap-2">
+                  <div className="pt-3 sm:pt-4 border-t border-[var(--border-structural)] space-y-2.5 text-xs">
                     <button
                       type="button"
-                      onClick={() => {
-                        setShowRecoveryForm(true);
-                        setErrorMsg(null);
-                      }}
-                      className="text-[var(--accent-primary)] hover:text-sky-300 transition-colors cursor-pointer whitespace-nowrap break-keep text-[11px] sm:text-xs"
+                      onClick={() => handleEnterGuestMode(true)}
+                      disabled={isLoading}
+                      className="w-full py-2 px-3 rounded-lg bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-structural)] text-[var(--text-secondary)] hover:text-[var(--text-main)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      {t.forgotPinPrompt}
+                      <User className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
+                      <span>{lang === 'KR' ? '게스트 모드' : 'Guest Mode'}</span>
+                      <span className="text-[10px] text-[var(--text-tertiary)] font-normal">
+                        · {lang === 'KR' ? '데이터 미저장' : 'Unsaved'}
+                      </span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setShowPurgeModal(true)}
-                      className="text-rose-400 hover:text-rose-300 transition-colors cursor-pointer whitespace-nowrap break-keep text-[11px] sm:text-xs"
-                    >
-                      {t.resetLockPrompt}
-                    </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowRecoveryForm(true);
+                          setErrorMsg(null);
+                        }}
+                        className="text-[var(--accent-primary)] hover:text-sky-300 transition-colors cursor-pointer whitespace-nowrap break-keep text-[11px] sm:text-xs"
+                      >
+                        {t.forgotPinPrompt}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowPurgeModal(true)}
+                        className="text-rose-400 hover:text-rose-300 transition-colors cursor-pointer whitespace-nowrap break-keep text-[11px] sm:text-xs"
+                      >
+                        {t.resetLockPrompt}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1044,30 +1079,52 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           )}
                         </div>
 
-                        {/* Primary Call-to-Action button */}
-                        <button
-                          type="button"
-                          onClick={handleOpenWorkspaceDirectly}
-                          disabled={isLoading || !isAllAgreed}
-                          title={t.openWorkspace}
-                          className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3 sm:py-3.5 lg:py-4 rounded-xl sm:rounded-2xl transition-transform text-sm sm:text-base flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-sm tracking-tight"
-                        >
-                          <span>{t.openWorkspace}</span>
-                        </button>
+                        {/* Dual Explicit Entry CTAs: Local Account Registration vs Ephemeral Guest Mode */}
+                        <div className="space-y-2.5">
+                          <button
+                            type="button"
+                            onClick={handleOpenPinSetup}
+                            disabled={isLoading || !isAllAgreed}
+                            title={lang === 'KR' ? '로컬 계정 등록하기' : 'Register Local Account'}
+                            className="w-full bg-[#F1F5F9] hover:bg-white active:scale-[0.99] text-[#0F172A] font-semibold py-3 sm:py-3.5 rounded-xl transition-transform text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed tracking-tight"
+                          >
+                            <UserPlus className="w-4 h-4 shrink-0" />
+                            <span>{lang === 'KR' ? '로컬 계정 등록하기' : 'Register Local Account'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleEnterGuestMode(false)}
+                            disabled={isLoading || !isAllAgreed}
+                            title={lang === 'KR' ? '게스트 모드' : 'Guest Mode'}
+                            className="w-full bg-white/[0.03] hover:bg-white/[0.07] active:scale-[0.99] text-[var(--text-main)] border border-[var(--border-structural)] hover:border-[var(--border-luminous)] font-medium py-2.5 sm:py-3 rounded-xl transition-colors text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed tracking-tight"
+                          >
+                            <User className="w-4 h-4 text-[var(--text-tertiary)] shrink-0" />
+                            <span>{lang === 'KR' ? '게스트 모드' : 'Guest Mode'}</span>
+                          </button>
+                        </div>
                       </div>
 
-                      {/* Bottom Section: Centered PIN Lock Button (Offline indicator removed per request) */}
-                      <div className="pt-3 sm:pt-4 border-t border-[var(--border-structural)] flex items-center justify-center text-xs">
-                        <button
-                          type="button"
-                          onClick={handleOpenPinSetup}
-                          disabled={isLoading || !isAllAgreed}
-                          title={t.enablePinLock}
-                          className="inline-flex items-center gap-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed tracking-tight whitespace-nowrap break-keep text-xs"
-                        >
-                          <Lock className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
-                          <span>{t.enablePinLock}</span>
-                        </button>
+                      {/* Bottom Section: Clear Storage Policy Contrast */}
+                      <div className="pt-3 sm:pt-4 border-t border-[var(--border-structural)] space-y-1.5 text-[11px] text-[var(--text-muted)]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)] shrink-0" />
+                            <span>{lang === 'KR' ? '로컬 계정' : 'Local Account'}</span>
+                          </span>
+                          <span className="text-[var(--text-tertiary)] text-right">
+                            {lang === 'KR' ? '암호화 볼트에 자동 저장' : 'Auto-saved in encrypted vault'}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-tertiary)] shrink-0" />
+                            <span>{lang === 'KR' ? '게스트 모드' : 'Guest Mode'}</span>
+                          </span>
+                          <span className="text-[var(--text-tertiary)] text-right">
+                            {lang === 'KR' ? '임시 체험 · 데이터 미저장' : 'Temporary · No data saved'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -1076,11 +1133,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       <div className="flex items-center justify-between pb-2 sm:pb-3 border-b border-[var(--border-structural)]">
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 flex items-center justify-center text-[var(--accent-primary)]">
-                            <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                            <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </div>
                           <div>
-                            <h2 className="text-xs sm:text-base font-semibold text-[var(--text-main)] tracking-tight">{t.configurePinTitle}</h2>
-                            <p className="text-[10px] sm:text-xs text-[var(--text-muted)] tracking-tight hidden sm:block">{t.welcomeDesc}</p>
+                            <h2 className="text-xs sm:text-base font-semibold text-[var(--text-main)] tracking-tight">
+                              {lang === 'KR' ? '로컬 계정 등록' : 'Register Local Account'}
+                            </h2>
+                            <p className="text-[10px] sm:text-xs text-[var(--text-muted)] tracking-tight hidden sm:block">
+                              {lang === 'KR' ? '기기 내 암호화 볼트에 문서가 안전하게 저장됩니다' : 'Documents are safely encrypted and stored on this device'}
+                            </p>
                           </div>
                         </div>
                         <button
@@ -1095,7 +1156,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       </div>
 
                       {/* Center Section */}
-                      <div className="py-3 sm:py-5 space-y-2.5 sm:space-y-4">
+                      <div className="py-3 sm:py-4 space-y-2.5 sm:space-y-3.5">
+                        <div className="space-y-1">
+                          <label htmlFor="local-account-name" className="block text-[11px] sm:text-xs font-medium text-[var(--text-muted)]">
+                            {lang === 'KR' ? '계정 이름' : 'Account Name'}
+                          </label>
+                          <div className="relative flex items-center rounded-lg border border-[var(--border-structural)] bg-[var(--bg-surface)] px-2.5 sm:px-3 py-1.5 sm:py-2 transition-colors focus-within:border-[var(--border-luminous)]">
+                            <input
+                              id="local-account-name"
+                              name="aipodium-local-account-name"
+                              type="text"
+                              value={localAccountName}
+                              onChange={(e) => setLocalAccountName(e.target.value)}
+                              placeholder={lang === 'KR' ? '예: 연구 노트 또는 사용자 이름' : 'e.g. Research Vault or Your Name'}
+                              disabled={isLoading}
+                              autoComplete="off"
+                              className="w-full bg-transparent text-[11px] sm:text-xs text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
                         <div className="space-y-1">
                           <label htmlFor="new-pin" className="block text-[11px] sm:text-xs font-medium text-[var(--text-muted)]">
                             {t.newPinLabel}

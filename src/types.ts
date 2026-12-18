@@ -275,7 +275,7 @@ export interface AuthUser {
   name: string;
   email: string;
   avatar?: string;
-  provider: 'google' | 'github' | 'apikey' | 'guest';
+  provider: 'google' | 'github' | 'apikey' | 'local' | 'guest';
   role?: string;
   apiKeyMasked?: string;
   githubRepo?: string;

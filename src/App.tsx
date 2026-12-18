@@ -3423,9 +3423,20 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     prevIsLockedRef.current = isLocked;
   }, [isLocked, handleWipeInMemoryDataOnLock]);
 
+  // Keep persistent storage writes strictly blocked whenever the session is in Guest mode
+  useEffect(() => {
+    if (isGuest) {
+      isStorageWriteBlockedRef.current = true;
+      blockStorageWrites(true);
+    } else if (!isLocked) {
+      isStorageWriteBlockedRef.current = false;
+      blockStorageWrites(false);
+    }
+  }, [isGuest, isLocked]);
+
   useWorkspaceDocuments({
     sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile,
-    fileFolders, openTabs, isLocked, autoSaveTimerRef, isStorageWriteBlockedRef, activeVaultKeyRef,
+    fileFolders, openTabs, isLocked, isGuest, autoSaveTimerRef, isStorageWriteBlockedRef, activeVaultKeyRef,
   });
 
   // Drag and Drop Handlers for Project Folders & Files in Explorer & Sidebar
@@ -9257,8 +9268,8 @@ ${projectEvents
     const isGuestUser = user.provider === 'guest' || user.isGuest === true || !hasMasterPinConfigured();
     if (isGuestUser) {
       cancelPendingAutoSaveTimers();
-      isStorageWriteBlockedRef.current = false;
-      blockStorageWrites(false);
+      isStorageWriteBlockedRef.current = true;
+      blockStorageWrites(true);
 
       setSessions([createInitialEmptySession()]);
       setFiles(getCleanGuestSampleWorkspace());
@@ -9269,11 +9280,9 @@ ${projectEvents
       setUntitledDocs({ 'Untitled-1.md': '' });
       setActiveSessionId('session-default');
       setEditorTab('wysiwyg');
-
-      try {
-        localStorage.setItem('aipodium_guest_init_v2', 'true');
-      } catch {}
     } else {
+      isStorageWriteBlockedRef.current = false;
+      blockStorageWrites(false);
       await reloadSecureWorkspaceData(vaultKey);
     }
     const shouldShowOnboarding = localStorage.getItem('aipodium_engine_dont_show') !== 'true';
@@ -9281,10 +9290,10 @@ ${projectEvents
       setIsEngineOnboardingOpen(true);
     }
     showToast(
-      user.provider === 'guest'
-        ? 'Local-first workspace unlocked'
-        : `Welcome back, ${user.name}! Workspace unlocked.`,
-      'success'
+      isGuestUser
+        ? '게스트 모드로 진입했습니다. 작성한 데이터는 기기에 저장되지 않습니다.'
+        : '로컬 계정이 잠금 해제되었습니다. 모든 변경 사항이 암호화 저장됩니다.',
+      'info'
     );
   }, [applyDefaultPanelsForCurrentDevice, cancelPendingAutoSaveTimers, reloadSecureWorkspaceData, showToast]);
 
@@ -9485,10 +9494,26 @@ ${projectEvents
                     : '로그아웃되었습니다.'
                 );
               }}
-              onLockWorkspace={() => {
-                lockNow();
-                showToast(translateMessage('m114'), 'info');
-              }}
+              onLockWorkspace={
+                isGuest
+                  ? undefined
+                  : () => {
+                      lockNow();
+                      showToast(translateMessage('m114'), 'info');
+                    }
+              }
+              onOpenUpgrade={
+                isGuest
+                  ? async () => {
+                      cancelPendingAutoSaveTimers();
+                      await purgeGuestWorkspaceData();
+                      await auth.logout();
+                      setCurrentUser(null);
+                      setIsLocked(true);
+                      showToast('웰컴 화면에서 로컬 계정을 등록해 주세요.', 'info');
+                    }
+                  : undefined
+              }
               onOpenSettings={() => {
                 setPreferencesInitialTab('integrations');
                 setIsPreferencesModalOpen(true);
