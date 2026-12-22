@@ -40,12 +40,12 @@ test('Vibe Canvas Step 1 Part 1 — Editorial Typography & Scale Controls', asyn
     assert.ok(src.includes('lineHeight={vibeLineHeight}'));
   });
 
-  await t.test('TiptapWysiwygEditor, OptimizedEditor, and index.css propagate typography CSS variables', () => {
-    const tiptapSrc = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
-    assert.ok(tiptapSrc.includes('fontFamily?: string;'));
-    assert.ok(tiptapSrc.includes('lineHeight?: number;'));
-    assert.ok(tiptapSrc.includes("'--vibe-font-family': fontFamily"));
-    assert.ok(tiptapSrc.includes("'--vibe-line-height': String(lineHeight)"));
+  await t.test('LexicalEditorEngine, OptimizedEditor, and index.css propagate typography CSS variables', () => {
+    const lexicalSrc = readWorkspaceFile('src/components/editor/LexicalEditorEngine.tsx');
+    assert.ok(lexicalSrc.includes('fontFamily?: string;'));
+    assert.ok(lexicalSrc.includes('lineHeight?: number;'));
+    assert.ok(lexicalSrc.includes('fontFamily: fontFamily || undefined'));
+    assert.ok(lexicalSrc.includes('lineHeight: lineHeight || undefined'));
 
     const optimizedSrc = readWorkspaceFile('src/components/editor/OptimizedEditor.tsx');
     assert.ok(optimizedSrc.includes('fontFamily?: string;'));

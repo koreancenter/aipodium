@@ -70,7 +70,7 @@ import {
 import { UserProfileBadge } from './components/UserProfileBadge';
 import { GUEST_SAMPLE_FILES, GUEST_SAMPLE_FOLDERS } from './data/guestSampleWorkspace';
 import { authService, AuthUser } from './services/authService';
-import type { TiptapWysiwygEditorRef } from './components/editor/TiptapWysiwygEditor';
+import type { LexicalEditorRef } from './components/editor/LexicalEditorEngine';
 import { generateEmptyTable } from './utils/markdownTableHelper';
 import { analyzeSSOTDriftLocally } from './utils/ssotDriftEngine';
 import { evaluateDocumentLocally } from './utils/criticsEngine';
@@ -2703,7 +2703,7 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
-  const tiptapEditorRef = useRef<TiptapWysiwygEditorRef>(null);
+  const tiptapEditorRef = useRef<LexicalEditorRef>(null);
   const unifiedEditorRef = useRef<UnifiedEditorRef>(null);
   const lastActiveTextTargetRef = useRef<'editor' | 'chat'>('chat');
   const [editorSelection, setEditorSelection] = useState<EditorSelectionContext | null>(null);

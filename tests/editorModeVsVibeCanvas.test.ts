@@ -13,9 +13,9 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.equal(normalizeUnifiedEditorMode('wysiwyg'), 'wysiwyg');
     assert.equal(normalizeUnifiedEditorMode('vibe'), 'vibe-canvas');
     assert.equal(normalizeUnifiedEditorMode('vibe-canvas'), 'vibe-canvas');
-    assert.equal(normalizeUnifiedEditorMode('edit'), 'markdown');
-    assert.equal(normalizeUnifiedEditorMode('markdown'), 'markdown');
-    assert.equal(normalizeUnifiedEditorMode('split'), 'split');
+    assert.equal(normalizeUnifiedEditorMode('edit'), 'edit');
+    assert.equal(normalizeUnifiedEditorMode('markdown'), 'wysiwyg');
+    assert.equal(normalizeUnifiedEditorMode('split'), 'wysiwyg');
     assert.equal(normalizeUnifiedEditorMode('preview'), 'preview');
   });
 
@@ -54,10 +54,10 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.match(src, /\{isVibeCanvasMode && colorPopoverOpen && \(/);
     assert.match(src, /\{isVibeCanvasMode && \(\s*<footer\s+id="vibe-canvas-status-footer"/);
 
-    // Three-way pure Korean mode switcher
-    assert.ok(src.includes('title="위지윅 에디터"'));
+    // Two-way pure Korean mode switcher ('대화 에디터' vs '바이브 캔버스', no Markdown viewer)
+    assert.ok(src.includes('title={et.wysiwyg}'));
     assert.ok(src.includes('title="바이브 캔버스"'));
-    assert.ok(src.includes('title="마크다운 소스"'));
+    assert.ok(!src.includes('title="마크다운 소스"'));
   });
 
   await t.test('TopMenuBar View menu maps wysiwyg, vibe-canvas, markdown, and split cleanly', () => {

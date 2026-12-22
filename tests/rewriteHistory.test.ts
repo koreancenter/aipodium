@@ -195,9 +195,8 @@ test('4. ChatPanel, Editor, EventBus, and App.tsx route inline rewrites into the
   assert.match(optimizedEditorContent, /'editor:rewrite-applied'/);
   assert.match(optimizedEditorContent, /onAiEditApplied/);
 
-  const tiptapContent = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
-  assert.match(tiptapContent, /extractChangedMarkdownSpan/);
-  assert.match(tiptapContent, /onAiEditApplied/);
+  const lexicalContent = readWorkspaceFile('src/components/editor/LexicalEditorEngine.tsx');
+  assert.match(lexicalContent, /onAiEditApplied/);
 
   const appContent = readWorkspaceFile('src/App.tsx');
   assert.match(appContent, /useEditorEventSubscription\('editor:rewrite-applied'/);

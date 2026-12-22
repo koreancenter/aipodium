@@ -1,6 +1,6 @@
 /**
- * Consolidates Tiptap WYSIWYG, Markdown source editor, Table helpers, and Freeform drawing overlay
- * into a single controlled component.
+ * Consolidates Lexical Memo Editor ('대화 에디터'), Vibe Canvas ('바이브 캔버스'),
+ * Table helpers, and Freeform drawing overlay into a single controlled component.
  */
 
 import React, { useState, useCallback, useRef, useEffect, useMemo, Suspense } from 'react';
@@ -24,7 +24,6 @@ import {
   MoveHorizontal,
   PenLine,
   BookOpen,
-  Code2,
   PenTool,
   Maximize2,
   Minimize2,
@@ -38,14 +37,17 @@ import {
   IndentDecrease,
   Highlighter,
   Shapes,
-  ImagePlus
+  ImagePlus,
+  Info,
+  Sigma,
+  Scissors
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
-import type { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
 import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
@@ -187,13 +189,13 @@ export function computeDocumentTextStats(rawValue: string | null | undefined): D
   };
 }
 
-export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'markdown';
+export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'edit';
 
 export function normalizeUnifiedEditorMode(rawMode: string | null | undefined): string {
   if (!rawMode) return 'wysiwyg';
   if (rawMode === 'vibe' || rawMode === 'vibe-canvas') return 'vibe-canvas';
-  if (rawMode === 'edit' || rawMode === 'markdown') return 'markdown';
-  if (rawMode === 'split' || rawMode === 'preview') return rawMode;
+  if (rawMode === 'edit') return 'edit';
+  if (rawMode === 'preview') return 'preview';
   return 'wysiwyg';
 }
 
@@ -221,7 +223,7 @@ export interface UnifiedEditorProps {
   onFocus?: () => void;
   onSelectionChange?: (selection: EditorSelectionContext | null) => void;
   editorRef?: React.RefObject<HTMLTextAreaElement | null>;
-  tiptapRef?: React.Ref<TiptapWysiwygEditorRef>;
+  tiptapRef?: React.Ref<LexicalEditorRef>;
   ref?: React.Ref<UnifiedEditorRef>;
   apiRef?: React.Ref<UnifiedEditorRef>;
   isDrawingOpen?: boolean;
@@ -367,7 +369,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     canRedo: false,
   });
   const internalEditorRef = useRef<HTMLTextAreaElement | null>(null);
-  const internalTiptapRef = useRef<TiptapWysiwygEditorRef | null>(null);
+  const internalTiptapRef = useRef<LexicalEditorRef | null>(null);
   const markdownImageInputRef = useRef<HTMLInputElement | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const docStats = useMemo(() => computeDocumentTextStats(value), [value]);
@@ -568,7 +570,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   );
 
   const handleTiptapRef = useCallback(
-    (instance: TiptapWysiwygEditorRef | null) => {
+    (instance: LexicalEditorRef | null) => {
       internalTiptapRef.current = instance;
       if (typeof tiptapRef === 'function') {
         tiptapRef(instance);
@@ -580,128 +582,36 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   );
 
   // Map UnifiedEditor mode to underlying tab
-  const mappedEditorTab: 'wysiwyg' | 'edit' | 'split' | 'preview' =
-    isRichTextMode
-      ? 'wysiwyg'
-      : internalMode === 'split'
-      ? 'split'
+  const mappedEditorTab: 'wysiwyg' | 'vibe-canvas' | 'edit' | 'preview' =
+    internalMode === 'vibe-canvas'
+      ? 'vibe-canvas'
+      : internalMode === 'edit'
+      ? 'edit'
       : internalMode === 'preview'
       ? 'preview'
-      : 'edit';
+      : 'wysiwyg';
 
-  // Dual-Mode formatting handler
+  // Lexical & Code formatting handler
   const applyFormat = useCallback(
     (action: string, options?: { rows?: number; cols?: number }) => {
       const isWysiwyg = isRichTextMode;
 
       if (isWysiwyg) {
-        const tiptap = internalTiptapRef.current;
-        if (tiptap) {
+        const lexical = internalTiptapRef.current;
+        if (lexical) {
           if (action === 'undo') {
-            tiptap.undo?.();
+            lexical.undo?.();
             return;
           }
           if (action === 'redo') {
-            tiptap.redo?.();
+            lexical.redo?.();
             return;
           }
-          const editor = tiptap.getEditor ? tiptap.getEditor() : null;
-          if (editor) {
-            switch (action) {
-              case 'bold':
-                editor.chain().focus().toggleBold().run();
-                break;
-              case 'italic':
-                editor.chain().focus().toggleItalic().run();
-                break;
-              case 'h1':
-                editor.chain().focus().toggleHeading({ level: 1 }).run();
-                break;
-              case 'h2':
-                editor.chain().focus().toggleHeading({ level: 2 }).run();
-                break;
-              case 'h3':
-                editor.chain().focus().toggleHeading({ level: 3 }).run();
-                break;
-              case 'bullet':
-              case 'bulletList':
-                editor.chain().focus().toggleBulletList().run();
-                break;
-              case 'number':
-              case 'orderedList':
-                editor.chain().focus().toggleOrderedList().run();
-                break;
-              case 'task':
-              case 'taskList':
-                editor.chain().focus().toggleTaskList().run();
-                break;
-              case 'quote':
-              case 'blockquote':
-                editor.chain().focus().toggleBlockquote().run();
-                break;
-              case 'codeblock':
-              case 'codeBlock':
-                editor.chain().focus().toggleCodeBlock().run();
-                break;
-              case 'code':
-                editor.chain().focus().toggleCode().run();
-                break;
-              case 'rule':
-              case 'horizontalRule':
-                editor.chain().focus().setHorizontalRule().run();
-                break;
-              case 'strike':
-              case 'strikethrough':
-                editor.chain().focus().toggleStrike().run();
-                break;
-              case 'alignLeft':
-                (editor.chain().focus() as any).setTextAlign('left').run();
-                break;
-              case 'alignCenter':
-                (editor.chain().focus() as any).setTextAlign('center').run();
-                break;
-              case 'alignRight':
-                (editor.chain().focus() as any).setTextAlign('right').run();
-                break;
-              case 'indent':
-                (editor.chain().focus() as any).increaseIndent().run();
-                break;
-              case 'outdent':
-                (editor.chain().focus() as any).decreaseIndent().run();
-                break;
-              case 'table': {
-                const r = options?.rows || 3;
-                const c = options?.cols || 3;
-                if (editor.commands.insertTable) {
-                  editor.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
-                } else if (tiptap.insertTable) {
-                  tiptap.insertTable(r, c);
-                }
-                break;
-              }
-              case 'diagram':
-              case 'diagramBlock':
-                (editor.chain().focus() as any).setDiagramBlock().run();
-                break;
-              default:
-                if (action.startsWith('textColor:')) {
-                  const colorVal = action.slice('textColor:'.length);
-                  (editor.chain().focus() as any).setTextColor(colorVal === 'inherit' ? null : colorVal).run();
-                } else if (action.startsWith('textHighlight:')) {
-                  const bgVal = action.slice('textHighlight:'.length);
-                  (editor.chain().focus() as any).setTextHighlight(bgVal === 'none' ? null : bgVal).run();
-                } else {
-                  tiptap.executeCommand(action);
-                }
-                break;
-            }
-          } else {
-            if (action === 'table') {
-              tiptap.insertTable?.(options?.rows || 3, options?.cols || 3);
-            } else {
-              tiptap.executeCommand(action);
-            }
+          if (action === 'table') {
+            lexical.insertTable?.(options?.rows || 3, options?.cols || 3);
+            return;
           }
+          lexical.executeCommand(action);
         }
         return;
       }
@@ -1029,11 +939,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const handleRequestAiDraft = useCallback(() => {
     let cursorContext = '';
     if (isRichTextMode) {
-      const editor = internalTiptapRef.current?.getEditor?.();
-      if (editor) {
-        const { from } = editor.state.selection;
-        cursorContext = editor.state.doc.textBetween(Math.max(0, from - 600), from, '\n').trim();
-      }
+      cursorContext = (value || '').slice(-600).trim();
     } else if (activeEditorRef.current) {
       const pos = activeEditorRef.current.selectionStart || 0;
       cursorContext = (value || '').slice(Math.max(0, pos - 600), pos).trim();
@@ -1574,23 +1480,23 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Quote className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => handleApplyFormat('table')}
-            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-              isRichTextMode && activeFormats.table
-                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-            }`}
-            title={et.table}
-            aria-label="Table"
-          >
-            <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
-          </button>
 
           {isVibeCanvasMode && (
             <>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('table')}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  isRichTextMode && activeFormats.table
+                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title={et.table}
+                aria-label="Table"
+              >
+                <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
@@ -1600,6 +1506,39 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 aria-label="Horizontal rule"
               >
                 <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-callout-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('callout')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="콜아웃 박스 삽입"
+                aria-label="콜아웃 박스 삽입"
+              >
+                <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-equation-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('equation')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="수식 블록 삽입"
+                aria-label="수식 블록 삽입"
+              >
+                <Sigma className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-pagebreak-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('pagebreak')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="페이지 나누기 삽입"
+                aria-label="페이지 나누기 삽입"
+              >
+                <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
               <button
                 id="vibe-insert-diagram-btn"
@@ -1664,7 +1603,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             </button>
           )}
 
-          {/* View Mode Switcher: Compact icon-only 3-mode segmented control */}
+          {/* View Mode Switcher: 2-mode segmented control ('대화 에디터' vs '바이브 캔버스') */}
           <div
             id="editor-mode-switcher"
             role="group"
@@ -1675,22 +1614,23 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('wysiwyg')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
+              className={`h-6 px-2 rounded-md transition flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium ${
                 internalMode === 'wysiwyg'
                   ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
-              title="위지윅 에디터"
-              aria-label="위지윅 에디터"
+              title={et.wysiwyg}
+              aria-label={et.wysiwyg}
               aria-pressed={internalMode === 'wysiwyg'}
             >
-              <PenLine className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <PenLine className="w-3 h-3" strokeWidth={1.75} />
+              <span>{et.wysiwyg}</span>
             </button>
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('vibe-canvas')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
+              className={`h-6 px-2 rounded-md transition flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium ${
                 internalMode === 'vibe-canvas'
                   ? 'bg-white/[0.09] text-[var(--accent-primary)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -1699,22 +1639,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               aria-label="바이브 캔버스"
               aria-pressed={internalMode === 'vibe-canvas'}
             >
-              <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleModeSelect('markdown')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
-                internalMode === 'markdown' || internalMode === 'edit'
-                  ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-              title="마크다운 소스"
-              aria-label="마크다운 소스"
-              aria-pressed={internalMode === 'markdown' || internalMode === 'edit'}
-            >
-              <Code2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <BookOpen className="w-3 h-3" strokeWidth={1.75} />
+              <span>바이브 캔버스</span>
             </button>
           </div>
 

@@ -1,5 +1,4 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { NodeViewWrapper } from '@tiptap/react';
 import { AlignLeft, AlignCenter, AlignRight, Trash2 } from 'lucide-react';
 import { sanitizeUrl } from '../../utils/securitySanitizer';
 
@@ -189,7 +188,7 @@ export const ResizableImageNodeView: React.FC<any> = ({
   }
 
   return (
-    <NodeViewWrapper
+    <div
       ref={wrapperRef}
       data-resizable-image="true"
       data-align={align}
@@ -350,6 +349,6 @@ export const ResizableImageNodeView: React.FC<any> = ({
           }`}
         />
       </div>
-    </NodeViewWrapper>
+    </div>
   );
 };

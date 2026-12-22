@@ -127,16 +127,15 @@ test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verb
   assert.ok(bubbleContent.includes('<span>원문 복구</span>'));
 });
 
-test('4. TiptapWysiwygEditor wires activeMarks and post-rewrite reviewState (Accept / Regenerate / Revert)', () => {
-  const tiptapContent = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
+test('4. LexicalEditorEngine wires activeMarks and post-rewrite reviewState (Accept / Regenerate / Revert)', () => {
+  const lexicalContent = readWorkspaceFile('src/components/editor/LexicalEditorEngine.tsx');
 
-  assert.match(tiptapContent, /const \[reviewState, setReviewState\] = useState/);
-  assert.match(tiptapContent, /const handleAcceptReview = useCallback/);
-  assert.match(tiptapContent, /const handleRegenerateReview = useCallback/);
-  assert.match(tiptapContent, /const handleRevertReview = useCallback/);
-  assert.match(tiptapContent, /activeMarks=\{\{/);
-  assert.match(tiptapContent, /onAcceptReview=\{handleAcceptReview\}/);
-  assert.match(tiptapContent, /onRegenerateReview=\{handleRegenerateReview\}/);
-  assert.match(tiptapContent, /onRevertReview=\{handleRevertReview\}/);
-  assert.match(tiptapContent, /replaceRange\(safeFrom, safeTo, current\.originalSlice\)/);
+  assert.match(lexicalContent, /const \[reviewState, setReviewState\] = useState/);
+  assert.match(lexicalContent, /const handleAcceptReview = useCallback/);
+  assert.match(lexicalContent, /const handleRegenerateReview = useCallback/);
+  assert.match(lexicalContent, /const handleRevertReview = useCallback/);
+  assert.match(lexicalContent, /activeMarks=\{activeMarks\}/);
+  assert.match(lexicalContent, /onAcceptReview=\{handleAcceptReview\}/);
+  assert.match(lexicalContent, /onRegenerateReview=\{handleRegenerateReview\}/);
+  assert.match(lexicalContent, /onRevertReview=\{handleRevertReview\}/);
 });

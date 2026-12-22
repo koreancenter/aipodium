@@ -4,7 +4,7 @@
 
 export * from './UnifiedEditor';
 export * from './OptimizedEditor';
-export * from './TiptapWysiwygEditor';
+export * from './LexicalEditorEngine';
 export * from './TableGridPicker';
 export * from './TableFloatingBubbleMenu';
 export * from './TextFloatingBubbleMenu';

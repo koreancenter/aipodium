@@ -31,7 +31,7 @@ export type EditorSelectionBlockType = 'table' | 'heading' | 'codeBlock' | 'para
 export interface EditorSelectionContext {
   text: string;
   fileName?: string;
-  mode?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  mode?: 'wysiwyg' | 'vibe-canvas' | 'edit' | 'split' | 'preview';
   from?: number;
   to?: number;
   startOffset?: number;
