@@ -687,15 +687,11 @@ const MENU_DIVIDER_CLASS =
             {[
               { id: 'wysiwyg', label: t.wysiwygEditor },
               { id: 'vibe-canvas', label: t.vibeCanvas },
-              { id: 'markdown', label: t.markdownEditor },
-              { id: 'split', label: t.splitEditor },
             ].map((tab) => {
               const normalizedActiveTab =
-                editorTab === 'edit'
-                  ? 'markdown'
-                  : editorTab === 'vibe'
+                editorTab === 'vibe' || editorTab === 'vibe-canvas'
                   ? 'vibe-canvas'
-                  : editorTab;
+                  : 'wysiwyg';
               const isSelected = normalizedActiveTab === tab.id;
               return (
                 <button

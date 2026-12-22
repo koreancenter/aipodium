@@ -1375,9 +1375,38 @@ select option:focus {
   }
 
   tr,
-  .print-avoid-break {
+  .print-avoid-break,
+  [data-lexical-callout],
+  [data-lexical-collapsible],
+  [data-lexical-equation],
+  [data-lexical-word-image],
+  [data-lexical-diagram-node] {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  [data-lexical-page-break] {
+    page-break-after: always !important;
+    break-after: page !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    visibility: hidden !important;
+  }
+
+  [data-lexical-callout],
+  [data-lexical-collapsible],
+  [data-lexical-equation],
+  [data-lexical-diagram-node] {
+    background: #F6F8FA !important;
+    border-color: #D1D9E0 !important;
+    color: #1F2328 !important;
+  }
+
+  [data-lexical-word-image] img {
+    max-width: 100% !important;
+    border-color: #D1D9E0 !important;
   }
 }
 

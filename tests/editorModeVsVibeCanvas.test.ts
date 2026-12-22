@@ -60,14 +60,13 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.ok(!src.includes('title="마크다운 소스"'));
   });
 
-  await t.test('TopMenuBar View menu maps wysiwyg, vibe-canvas, markdown, and split cleanly', () => {
+  await t.test('TopMenuBar View menu maps the 2 Lexical document modes (대화 에디터 & 바이브 캔버스) cleanly', () => {
     const menuSrc = readWorkspaceFile('src/components/TopMenuBar.tsx');
     assert.ok(menuSrc.includes("{ id: 'wysiwyg', label: t.wysiwygEditor }"));
     assert.ok(menuSrc.includes("{ id: 'vibe-canvas', label: t.vibeCanvas }"));
-    assert.ok(menuSrc.includes("{ id: 'markdown', label: t.markdownEditor }"));
-    assert.ok(menuSrc.includes("{ id: 'split', label: t.splitEditor }"));
+    assert.ok(!menuSrc.includes("{ id: 'markdown', label: t.markdownEditor }"));
+    assert.ok(!menuSrc.includes("{ id: 'split', label: t.splitEditor }"));
     assert.ok(menuSrc.includes("editorTab === 'vibe'"));
-    assert.ok(menuSrc.includes("editorTab === 'edit'"));
   });
 
   await t.test('App.tsx auto-collapses both sidebars on entering vibe-canvas, preserves manual override, and routes rich-text commands', () => {
