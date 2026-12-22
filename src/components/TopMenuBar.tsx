@@ -233,10 +233,10 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
 
 const MENU_POPOVER_CLASS = windowWidth < 768
   ? 'p-1 text-[13px] text-[var(--text-secondary)]'
-  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-[13px] text-[var(--text-secondary)]';
+  : 'absolute left-0 top-full mt-1.5 min-w-[220px] ap-glass-popover rounded-lg p-1 z-[var(--z-floating-menu)] text-[13px] text-[var(--text-secondary)]';
 const SUBMENU_POPOVER_CLASS = windowWidth < 768
   ? 'pl-3 border-l border-[var(--border-color)] text-[13px] text-[var(--text-secondary)]'
-  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-[13px] text-[var(--text-secondary)]';
+  : 'absolute top-0 left-full ml-1.5 min-w-[190px] ap-glass-popover rounded-lg p-1 z-[var(--z-floating-menu)] text-[13px] text-[var(--text-secondary)]';
 const MENU_ITEM_CLASS =
   'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
 const MENU_ITEM_ACTIVE_CLASS =

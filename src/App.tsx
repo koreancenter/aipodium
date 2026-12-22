@@ -9351,7 +9351,7 @@ ${projectEvents
     >
       {/* Top Navigation Bar / Header */}
       <header
-        className={`h-11 md:h-9 ${isMobile ? 'relative' : ''} bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] px-3 flex items-center justify-between z-[var(--z-floating-menu)] shrink-0`}
+        className="relative h-11 md:h-9 bg-[var(--bg-activity)] season-shell border-b border-[var(--border-hairline)] px-3 flex items-center justify-between z-[35] shrink-0"
       >
         <div className="flex items-center gap-2 min-w-0 max-md:flex-1">
           {/* Logo / App Name & Semantic Version Label */}
@@ -10036,7 +10036,7 @@ ${projectEvents
           <div
             id="chat-resizer-handle"
             onMouseDown={handleLeftResizeStart}
-            className={`hidden lg:flex relative w-2 -mx-1 z-30 cursor-col-resize items-center justify-center select-none group transition-colors ${
+            className={`hidden lg:flex relative w-2 -mx-1 z-20 cursor-col-resize items-center justify-center select-none group transition-colors ${
               activeResizer === 'chat' ? 'bg-[var(--accent-primary)]/10' : 'hover:bg-white/[0.02]'
             }`}
             title={`드래그하여 대화 패널 너비 조절 (${CHAT_PANEL_MIN_WIDTH}px ~ 520px)`}
@@ -10644,7 +10644,7 @@ ${projectEvents
           <div
             id="explorer-resizer-handle"
             onMouseDown={handleRightResizeStart}
-            className={`hidden lg:flex relative w-2 -mx-1 z-30 cursor-col-resize items-center justify-center select-none group transition-colors ${
+            className={`hidden lg:flex relative w-2 -mx-1 z-20 cursor-col-resize items-center justify-center select-none group transition-colors ${
               activeResizer === 'explorer' ? 'bg-[var(--accent-primary)]/10' : 'hover:bg-white/[0.02]'
             }`}
             title="드래그하여 파일 탐색기 너비 조절 (200px ~ 420px)"
