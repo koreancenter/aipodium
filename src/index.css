@@ -51,27 +51,31 @@ code::selection,
   --btn-primary-bg: #F1F5F9;
   --btn-primary-fg: #0F172A;
   --surface-pill: var(--bg-surface);
-  --bg-main: #0D0F14;        /* App Frame / Outer Header */
+  --bg-main: #0A0C10;        /* App Frame / Outer Header (Cool Obsidian Canvas) */
   --bg-activity: var(--bg-main);   /* Level 1: darkest rail / app frame */
   --bg-sidebar: var(--bg-surface); /* Level 2: side panels */
   --border-hairline: rgba(255, 255, 255, 0.08);
-  --bg-surface: #11141B;     /* Left & Right Sidebars */
-  --bg-editor: #151922;      /* Main Central Editor Canvas */
-  --bg-elevated: #1A1F2B;    /* Elevated Modals & Popovers */
-  --bg-elevated-rgb: 26, 31, 43;
-  --bg-surface-rgb: 17, 20, 27;
-  --accent-primary: #38BDF8; /* Primary Accent (<3% of UI) */
-  --accent-rgb: 56, 189, 248;
-  --secondary-accent: #34D399;
+  --bg-surface: #0E1017;     /* Left & Right Sidebars */
+  --bg-editor: #12151E;      /* Main Central Editor Canvas */
+  --bg-elevated: #151822;    /* Elevated Modals & Popovers */
+  --bg-elevated-rgb: 21, 24, 34;
+  --bg-surface-rgb: 14, 16, 23;
+  --accent-primary: #73B0FA; /* Cool Obsidian Sapphire Accent (<3% of UI) */
+  --accent-rgb: 115, 176, 250;
+  --secondary-accent: #56D4A8; /* Sage Emerald */
   --border-color: var(--border-hairline);
   --border-structural: var(--border-hairline);
-  --border-luminous: rgba(255, 255, 255, 0.14);
+  --border-luminous: rgba(255, 255, 255, 0.16);
+  --glass-popover-bg: linear-gradient(180deg, rgba(24, 28, 39, 0.94) 0%, rgba(12, 14, 21, 0.96) 100%);
+  --glass-modal-bg: linear-gradient(180deg, rgba(23, 27, 38, 0.95) 0%, rgba(14, 16, 23, 0.98) 100%);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-inner-highlight: rgba(255, 255, 255, 0.06);
   --rim-glow: none;
-  --text-main: #F8FAFC;      /* Tier 1: Pure Luminous Off-White */
-  --text-secondary: #E2E8F0; /* Tier 2: Crisp High-Readability Silver-White */
-  --text-muted: #B4C0D3;     /* Tier 3: Clear Mid-High Slate */
-  --text-tertiary: #94A3B8;  /* Tier 4: Legible Subtle Caption Tone */
-  --text-subtle: #94A3B8;
+  --text-main: #F4F6FA;      /* Tier 1: Pure Luminous Off-White */
+  --text-secondary: #C9D1E0; /* Tier 2: Crisp High-Readability Silver-White */
+  --text-muted: #A1ABBF;     /* Tier 3: Clear Mid-High Slate */
+  --text-tertiary: #7C879C;  /* Tier 4: Legible Subtle Caption Tone */
+  --text-subtle: #7C879C;
 
   /* Aliases for universal compatibility */
   --bg-app: var(--bg-main);
@@ -204,15 +208,53 @@ code::selection,
   --table-highlight: rgba(125, 211, 252, 0.14);
 }
 
-/* Base Body Styles - Clean Sans-Serif Minimalism */
+/* Base Body Styles - Cool Obsidian + OpenType Readability */
+html,
 body {
-  background: var(--bg-main, #0D0F14);
-  color: var(--text-main, #F8FAFC);
-  font-family: 'Inter', 'Pretendard Variable', 'Pretendard', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 13px;
-  line-height: 1.5;
-  min-height: 100vh;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+body {
+  background: var(--bg-main, #0A0C10);
+  color: var(--text-main, #F4F6FA);
+  font-family: 'Pretendard Variable', 'Pretendard', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 14px;
+  line-height: 1.55;
+  min-height: 100dvh;
   letter-spacing: -0.01em;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Global Accessible Keyboard Focus Ring (Non-input interactive controls) */
+*:not(input):not(textarea):not(select):focus-visible {
+  outline: 2px solid var(--accent-primary, #73B0FA);
+  outline-offset: 2px;
+}
+
+/* Korean Legible Micro-Type Floor Scale */
+.text-\[10px\] {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* iOS Mobile Auto-Zoom Guard on Touch Inputs */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 /* Localized Shell Transition (avoids expensive global wildcard repaints) */
@@ -1196,6 +1238,146 @@ select option:focus {
     animation: thinkingRevealFadeTop linear both, thinkingHideFadeBottom linear both;
     animation-timeline: scroll(self block);
     animation-range: 0 18px, calc(100% - 18px) 100%;
+  }
+}
+
+/* ==========================================================================
+   Phase 1 Suite Alignment: Layered Glass Restraint, Pure Jewel Inlay,
+   Vault Shake Feedback & Print-Safe Paper Lock
+   ========================================================================== */
+.ap-glass-popover {
+  background: var(--glass-popover-bg);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-inner-highlight),
+    0 20px 40px -15px rgba(0, 0, 0, 0.85);
+}
+
+.ap-glass-modal {
+  background: var(--glass-modal-bg);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--glass-inner-highlight),
+    0 28px 60px -18px rgba(0, 0, 0, 0.9);
+}
+
+/* Pure Jewel Inlay Tokens (Cool Obsidian Dark) */
+.ap-jewel-gold     { --jewel-ink: #E6C875; --jewel-rgb: 230, 200, 117; }
+.ap-jewel-sapphire { --jewel-ink: #73B0FA; --jewel-rgb: 115, 176, 250; }
+.ap-jewel-emerald  { --jewel-ink: #56D4A8; --jewel-rgb: 86, 212, 168; }
+.ap-jewel-amethyst { --jewel-ink: #C596F8; --jewel-rgb: 197, 150, 248; }
+.ap-jewel-rose     { --jewel-ink: #F28799; --jewel-rgb: 242, 135, 153; }
+.ap-jewel-indigo   { --jewel-ink: #8B96F8; --jewel-rgb: 139, 150, 248; }
+.ap-jewel-amber    { --jewel-ink: #E3AB5B; --jewel-rgb: 227, 171, 91; }
+.ap-jewel-slate    { --jewel-ink: #94A3B8; --jewel-rgb: 148, 163, 184; }
+
+.ap-jewel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--jewel-ink, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.ap-jewel-label {
+  color: var(--jewel-ink, var(--text-secondary));
+  font-weight: 500;
+}
+
+.ap-jewel-card {
+  position: relative;
+}
+
+.ap-jewel-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(var(--jewel-rgb, 115, 176, 250), 0.55),
+    rgba(var(--jewel-rgb, 115, 176, 250), 0.08) 55%,
+    rgba(255, 255, 255, 0.08)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ap-jewel-card:hover::after,
+.ap-jewel-card:focus-within::after {
+  opacity: 1;
+}
+
+/* Vault PIN / Recovery Key Error Shake (180ms) */
+@keyframes vaultShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+.vault-shake {
+  animation: vaultShake 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-shake,
+  .ap-jewel-card::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Print-Safe Paper Lock: Always render light paper & dark ink even from Dark Mode */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm;
+  }
+
+  :root,
+  body {
+    --bg-main: #FFFFFF !important;
+    --bg-surface: #FFFFFF !important;
+    --bg-editor: #FFFFFF !important;
+    --bg-elevated: #FFFFFF !important;
+    --text-main: #1F2328 !important;
+    --text-secondary: #424A53 !important;
+    --text-muted: #59636E !important;
+    --text-tertiary: #636C76 !important;
+    --border-hairline: #D1D9E0 !important;
+    --border-structural: #D1D9E0 !important;
+    background: #FFFFFF !important;
+    color: #1F2328 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .ap-jewel-label {
+    color: #1F2328 !important;
+  }
+
+  .ap-jewel-dot {
+    background-color: #59636E !important;
+  }
+
+  table thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 

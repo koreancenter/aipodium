@@ -698,7 +698,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
             <div className="w-full h-full bg-transparent border-0 rounded-none p-0 shadow-none lg:bg-[var(--bg-editor)] lg:border lg:border-white/[0.08] lg:rounded-3xl lg:p-7 xl:p-9 lg:shadow-[0_24px_48px_-12px_rgba(0,0,0,0.85)] flex flex-col justify-between relative overflow-visible lg:overflow-hidden">
               {/* Status Feedback Banners */}
               {errorMsg && (
-                <div className="mb-3 sm:mb-4 rounded-lg border border-rose-500/40 bg-rose-950/40 p-2.5 sm:p-3 text-xs text-rose-300 flex items-start gap-2.5">
+                <div
+                  key={errorMsg}
+                  role="alert"
+                  className="mb-3 sm:mb-4 rounded-lg border border-rose-500/40 bg-rose-950/40 p-2.5 sm:p-3 text-xs text-rose-300 flex items-start gap-2.5 vault-shake"
+                >
                   <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{errorMsg}</span>
                 </div>
