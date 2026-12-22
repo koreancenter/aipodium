@@ -20,6 +20,10 @@ import {
   Trash2,
   Type,
   WrapText,
+  PanelLeft,
+  PanelRight,
+  Copy,
+  Scissors,
   X,
 } from 'lucide-react';
 import { sanitizeUrl } from '../../../../utils/securitySanitizer';
@@ -128,6 +132,32 @@ const WordImageComponent: React.FC<{
     });
   }, [editor, nodeKey]);
 
+  const handleCopyObject = useCallback(
+    (cut = false) => {
+      const serializedNode: SerializedImageNode = {
+        type: 'word-image',
+        version: 1,
+        src,
+        alt: localAlt,
+        width,
+        align,
+        wrap,
+        caption: localCaption,
+      };
+      try {
+        window.dispatchEvent(
+          new CustomEvent('lexical:object-clipboard-write', {
+            detail: { node: serializedNode, cut, nodeKey },
+          })
+        );
+      } catch {}
+      if (cut) {
+        handleDelete();
+      }
+    },
+    [align, handleDelete, localAlt, localCaption, nodeKey, src, width, wrap]
+  );
+
   // Deselect when clicking outside
   useEffect(() => {
     if (!isSelected) return;
@@ -235,116 +265,101 @@ const WordImageComponent: React.FC<{
       <figure
         ref={wrapperRef}
         data-lexical-word-image="true"
+        data-lexical-object-key={nodeKey}
         data-align={align}
         data-wrap={wrap}
         contentEditable={false}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = 'move';
+          try {
+            e.dataTransfer.setData('application/x-aipodium-node-key', nodeKey);
+            e.dataTransfer.setData('text/plain', nodeKey);
+          } catch {}
+        }}
         onClick={(e) => {
           e.stopPropagation();
           setIsSelected(true);
         }}
         className={`relative select-none ${wrapperLayoutClass}`}
       >
-        {/* Floating Word-Grade Object Toolbar */}
+        {/* Floating Word-Grade Object Toolbar (Icon-Only) */}
         {isSelected && (
           <div
             id="lexical-image-object-toolbar"
             onMouseDown={(e) => e.stopPropagation()}
-            className="mb-2 z-30 flex flex-wrap items-center gap-1 rounded-lg bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] px-2 py-1 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.85)] text-[11px] print:hidden"
+            className="mb-2 z-30 flex items-center gap-0.5 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] p-1 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.85)] print:hidden"
           >
             {/* Alignment */}
-            <div className="flex items-center gap-0.5">
-              {(
-                [
-                  { id: 'left', label: '왼쪽 정렬', Icon: AlignLeft },
-                  { id: 'center', label: '가운데 정렬', Icon: AlignCenter },
-                  { id: 'right', label: '오른쪽 정렬', Icon: AlignRight },
-                ] as const
-              ).map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => updateNode({ align: id, wrap: 'block' })}
-                  className={`w-6 h-6 rounded flex items-center justify-center transition cursor-pointer ${
-                    wrap === 'block' && align === id
-                      ? 'bg-[var(--accent-primary)]/20 text-[var(--accent-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
-                  }`}
-                  title={label}
-                  aria-label={label}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                </button>
-              ))}
-            </div>
+            {(
+              [
+                { id: 'left', label: '왼쪽 정렬', Icon: AlignLeft },
+                { id: 'center', label: '가운데 정렬', Icon: AlignCenter },
+                { id: 'right', label: '오른쪽 정렬', Icon: AlignRight },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => updateNode({ align: id, wrap: 'block' })}
+                className={`w-6 h-6 rounded flex items-center justify-center transition cursor-pointer ${
+                  wrap === 'block' && align === id
+                    ? 'bg-[var(--accent-primary)]/20 text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
+                }`}
+                title={label}
+                aria-label={label}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </button>
+            ))}
 
             <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
 
-            {/* Text Wrap */}
-            <div className="flex items-center gap-0.5">
-              {(
-                [
-                  { id: 'block', label: '줄 바꿈' },
-                  { id: 'float-left', label: '왼쪽 감싸기' },
-                  { id: 'float-right', label: '오른쪽 감싸기' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() =>
-                    updateNode({
-                      wrap: opt.id,
-                      width: opt.id !== 'block' && !width ? '45%' : width,
-                    })
-                  }
-                  className={`h-6 px-1.5 rounded flex items-center gap-1 text-[10px] font-medium transition cursor-pointer ${
-                    wrap === opt.id
-                      ? 'bg-[var(--accent-primary)]/20 text-[var(--accent-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
-                  }`}
-                  title={opt.label}
-                >
-                  <WrapText className="w-3 h-3" />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
+            {/* Text Wrap (Icon-Only) */}
+            {(
+              [
+                { id: 'block', label: '줄 바꿈', Icon: WrapText },
+                { id: 'float-left', label: '왼쪽 감싸기', Icon: PanelLeft },
+                { id: 'float-right', label: '오른쪽 감싸기', Icon: PanelRight },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() =>
+                  updateNode({
+                    wrap: id,
+                    width: id !== 'block' && !width ? '45%' : width,
+                  })
+                }
+                className={`w-6 h-6 rounded flex items-center justify-center transition cursor-pointer ${
+                  wrap === id
+                    ? 'bg-[var(--accent-primary)]/20 text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
+                }`}
+                title={label}
+                aria-label={label}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </button>
+            ))}
 
             <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
 
-            {/* Width Presets */}
-            <div className="flex items-center gap-0.5 font-mono">
-              {WORD_IMAGE_WIDTH_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => updateNode({ width: preset })}
-                  className={`h-6 px-1.5 rounded text-[10px] transition cursor-pointer ${
-                    width === preset
-                      ? 'bg-[var(--accent-primary)]/20 text-[var(--accent-primary)] font-semibold'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
-
-            <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
-
-            {/* Alt text, Zoom Lightbox, Delete */}
+            {/* Alt text, Zoom Lightbox, Copy, Cut, Delete (Icon-Only) */}
             <button
               type="button"
               onClick={() => setIsEditingAlt((v) => !v)}
-              className={`h-6 px-1.5 rounded flex items-center gap-1 text-[10px] transition cursor-pointer ${
+              className={`w-6 h-6 rounded flex items-center justify-center transition cursor-pointer ${
                 isEditingAlt
                   ? 'bg-white/[0.1] text-[var(--text-main)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
               }`}
               title="대체 텍스트 편집"
+              aria-label="대체 텍스트 편집"
             >
-              <Type className="w-3 h-3" />
-              <span>대체 텍스트</span>
+              <Type className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -354,6 +369,24 @@ const WordImageComponent: React.FC<{
               aria-label="원본 크게 보기"
             >
               <Maximize2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyObject(false)}
+              className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="이미지 복사"
+              aria-label="이미지 복사"
+            >
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyObject(true)}
+              className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="이미지 잘라내기"
+              aria-label="이미지 잘라내기"
+            >
+              <Scissors className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"

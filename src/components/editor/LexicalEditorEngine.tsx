@@ -82,11 +82,14 @@ import { EquationNode, $createEquationNode } from './lexical/nodes/EquationNode'
 import { PageBreakNode, $createPageBreakNode } from './lexical/nodes/PageBreakNode';
 import { ImageNode, $createImageNode } from './lexical/nodes/ImageNode';
 import { DiagramNode, $createDiagramNode } from './lexical/nodes/DiagramNode';
+import { ChartNode, $createChartNode } from './lexical/nodes/ChartNode';
 import { VIBE_MARKDOWN_TRANSFORMERS } from './lexical/transformers';
 import { SlashCommandPlugin } from './lexical/SlashCommandPlugin';
 import { DraggableBlockPlugin } from './lexical/DraggableBlockPlugin';
 import { CodeBlockHeaderPlugin } from './lexical/CodeBlockHeaderPlugin';
 import { TableActionPlugin } from './lexical/TableActionPlugin';
+import { ListIndentPlugin } from './lexical/ListIndentPlugin';
+import { ObjectClipboardPlugin } from './lexical/ObjectClipboardPlugin';
 import {
   ACCEPTED_IMAGE_INPUT_ACCEPT,
   isSupportedImageFile,
@@ -227,6 +230,7 @@ const LEXICAL_NODES = [
   PageBreakNode,
   ImageNode,
   DiagramNode,
+  ChartNode,
 ];
 
 const EMPTY_FORMATS: ActiveEditorFormats = {
@@ -526,7 +530,9 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
         formatType === 'collapsible' ||
         formatType === 'equation' ||
         formatType === 'diagram' ||
-        formatType === 'diagramBlock'
+        formatType === 'diagramBlock' ||
+        formatType === 'chart' ||
+        formatType === 'chartBlock'
       ) {
         editor.update(() => {
           const sel = $getSelection();
@@ -539,6 +545,8 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
               ? $createCollapsibleNode('상세 내용 보기', '', true)
               : formatType === 'equation'
               ? $createEquationNode('E = mc^2', false)
+              : formatType === 'chart' || formatType === 'chartBlock'
+              ? $createChartNode()
               : $createDiagramNode();
           const trailing = $createParagraphNode();
           if ($isRangeSelection(sel)) {
@@ -851,9 +859,6 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
         }}
       />
 
-      {/* Word-Grade Table Toolbar in Vibe Canvas */}
-      <TableActionPlugin enabled={editorMode === 'vibe-canvas'} />
-
       {/* Floating Inline AI Bubble Menu */}
       {!isTableActive && isBubbleVisible && (selectedText.trim().length > 0 || Boolean(reviewState)) && onAiEditText && (
         <TextFloatingBubbleMenu
@@ -965,9 +970,11 @@ export const LexicalEditorEngine = memo(
               <ListPlugin />
               <CheckListPlugin />
               <LinkPlugin />
+              <ListIndentPlugin />
               <TabIndentationPlugin />
               <HorizontalRulePlugin />
               <MarkdownShortcutPlugin transformers={LEXICAL_TRANSFORMERS} />
+              <ObjectClipboardPlugin onToast={onToast} />
               <SlashCommandPlugin
                 editorMode={editorMode}
                 onOpenImagePicker={() => {
@@ -977,6 +984,9 @@ export const LexicalEditorEngine = memo(
               />
               <CodeBlockHeaderPlugin anchorElem={anchorElem} />
               {editorMode === 'vibe-canvas' && <TablePlugin hasCellMerge={true} hasCellBackgroundColor={true} />}
+              {editorMode === 'vibe-canvas' && (
+                <TableActionPlugin enabled={true} anchorElem={anchorElem} />
+              )}
               {editorMode === 'vibe-canvas' && (
                 <DraggableBlockPlugin anchorElem={anchorElem} enabled={true} />
               )}

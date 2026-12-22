@@ -25,14 +25,19 @@ import {
 } from '@lexical/table';
 import { $findMatchingParent } from '@lexical/utils';
 import {
-  Plus,
-  Trash2,
+  ArrowDownToLine,
+  ArrowRightToLine,
   Combine,
   Split,
   PaintBucket,
   Rows3,
   Columns3,
+  Trash2,
+  Minimize2,
   MoveHorizontal,
+  Maximize2,
+  MinusSquare,
+  ListMinus,
 } from 'lucide-react';
 
 export const TABLE_CELL_BG_SWATCHES = [
@@ -53,52 +58,79 @@ export const TABLE_COL_WIDTH_PRESETS = [
 
 export interface TableActionPluginProps {
   enabled: boolean;
+  anchorElem?: HTMLElement | null;
 }
 
-export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled }) => {
+export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled, anchorElem }) => {
   const [editor] = useLexicalComposerContext();
-  const [isTableActive, setIsTableActive] = useState(false);
+  const [tablePos, setTablePos] = useState<{ top: number; left: number } | null>(null);
   const [canMerge, setCanMerge] = useState(false);
   const [canUnmerge, setCanUnmerge] = useState(false);
   const [showBgPicker, setShowBgPicker] = useState(false);
 
   const syncTableState = useCallback(() => {
     if (!enabled) {
-      setIsTableActive(false);
+      setTablePos(null);
       return;
     }
 
     editor.getEditorState().read(() => {
       const selection = $getSelection();
+      let activeTableKey: string | null = null;
+      let mergeable = false;
+      let unmergeable = false;
+
       if ($isTableSelection(selection)) {
         const nodes = selection.getNodes().filter($isTableCellNode);
-        setIsTableActive(nodes.length > 0);
-        setCanMerge(nodes.length > 1);
-        setCanUnmerge(
-          nodes.some((c) => c.getColSpan() > 1 || c.getRowSpan() > 1)
-        );
-        return;
-      }
-
-      if ($isRangeSelection(selection)) {
+        if (nodes.length > 0) {
+          const tableNode = $findMatchingParent(nodes[0], $isTableNode);
+          activeTableKey = tableNode ? tableNode.getKey() : null;
+          mergeable = nodes.length > 1;
+          unmergeable = nodes.some((c) => c.getColSpan() > 1 || c.getRowSpan() > 1);
+        }
+      } else if ($isRangeSelection(selection)) {
         const anchor = selection.anchor.getNode();
         const cell = $isTableCellNode(anchor)
           ? anchor
           : ($findMatchingParent(anchor, $isTableCellNode) as TableCellNode | null);
         if (cell) {
-          setIsTableActive(true);
-          setCanMerge(false);
-          setCanUnmerge(cell.getColSpan() > 1 || cell.getRowSpan() > 1);
-          return;
+          const tableNode = $findMatchingParent(cell, $isTableNode);
+          activeTableKey = tableNode ? tableNode.getKey() : null;
+          unmergeable = cell.getColSpan() > 1 || cell.getRowSpan() > 1;
         }
       }
 
-      setIsTableActive(false);
-      setCanMerge(false);
-      setCanUnmerge(false);
-      setShowBgPicker(false);
+      if (!activeTableKey) {
+        setTablePos(null);
+        setCanMerge(false);
+        setCanUnmerge(false);
+        setShowBgPicker(false);
+        return;
+      }
+
+      setCanMerge(mergeable);
+      setCanUnmerge(unmergeable);
+
+      const tableDom = editor.getElementByKey(activeTableKey);
+      if (tableDom && anchorElem) {
+        const anchorRect = anchorElem.getBoundingClientRect();
+        const tableRect = tableDom.getBoundingClientRect();
+        const toolbarHeight = 36;
+        const toolbarEstWidth = 370;
+
+        let top = tableRect.top - anchorRect.top + anchorElem.scrollTop - toolbarHeight - 8;
+        if (top < 6) {
+          top = tableRect.bottom - anchorRect.top + anchorElem.scrollTop + 8;
+        }
+        const rawLeft = tableRect.left - anchorRect.left + (tableRect.width - toolbarEstWidth) / 2;
+        const maxLeft = Math.max(8, anchorElem.clientWidth - toolbarEstWidth - 12);
+        const left = Math.max(8, Math.min(maxLeft, rawLeft));
+        setTablePos({ top, left });
+      } else {
+        setTablePos({ top: 8, left: 16 });
+      }
     });
-  }, [editor, enabled]);
+  }, [anchorElem, editor, enabled]);
 
   useEffect(() => {
     const unregSel = editor.registerCommand(
@@ -112,11 +144,16 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled })
     const unregUpdate = editor.registerUpdateListener(() => {
       syncTableState();
     });
+    const handleScroll = () => syncTableState();
+    anchorElem?.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll);
     return () => {
       unregSel();
       unregUpdate();
+      anchorElem?.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
     };
-  }, [editor, syncTableState]);
+  }, [anchorElem, editor, syncTableState]);
 
   const handleMergeCells = useCallback(() => {
     editor.update(() => {
@@ -223,136 +260,156 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled })
     });
   }, [editor]);
 
-  if (!enabled || !isTableActive) return null;
+  if (!enabled || !tablePos) return null;
+
+  const btnCls =
+    'w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.07] disabled:opacity-35 transition cursor-pointer shrink-0';
 
   return (
     <div
       id="lexical-word-table-toolbar"
+      style={{
+        top: `${tablePos.top}px`,
+        left: `${tablePos.left}px`,
+      }}
       onMouseDown={(e) => e.preventDefault()}
-      className="sticky top-2 z-30 mx-auto mb-3 w-fit max-w-full flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.85)] text-[11px] select-none print:hidden"
+      className="absolute z-30 flex items-center gap-0.5 p-1 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_14px_32px_-8px_rgba(0,0,0,0.85)] select-none print:hidden"
     >
-      {/* Row & Column Add/Delete */}
+      {/* Row & Column Insert / Delete (Icon-Only) */}
       <button
         type="button"
         onClick={() => editor.update(() => $insertTableRowAtSelection(true))}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+        className={btnCls}
         title="아래에 행 추가"
+        aria-label="아래에 행 추가"
       >
-        <Plus className="w-3 h-3" />
-        <span>행 추가</span>
+        <ArrowDownToLine className="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
         onClick={() => editor.update(() => $insertTableColumnAtSelection(true))}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+        className={btnCls}
         title="오른쪽에 열 추가"
+        aria-label="오른쪽에 열 추가"
       >
-        <Plus className="w-3 h-3" />
-        <span>열 추가</span>
+        <ArrowRightToLine className="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
         onClick={() => editor.update(() => $deleteTableRowAtSelection())}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
         title="현재 행 삭제"
+        aria-label="현재 행 삭제"
       >
-        <Trash2 className="w-3 h-3" />
-        <span>행 삭제</span>
+        <ListMinus className="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
         onClick={() => editor.update(() => $deleteTableColumnAtSelection())}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+        className="w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer shrink-0"
         title="현재 열 삭제"
+        aria-label="현재 열 삭제"
       >
-        <Trash2 className="w-3 h-3" />
-        <span>열 삭제</span>
+        <MinusSquare className="w-3.5 h-3.5" />
       </button>
 
-      <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+      <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
-      {/* Merge / Unmerge Cells */}
+      {/* Merge / Unmerge */}
       <button
         type="button"
         onClick={handleMergeCells}
         disabled={!canMerge}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+        className={btnCls}
         title="선택한 셀 병합"
+        aria-label="선택한 셀 병합"
       >
-        <Combine className="w-3 h-3" />
-        <span>셀 병합</span>
+        <Combine className="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
         onClick={handleUnmergeCell}
         disabled={!canUnmerge}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+        className={btnCls}
         title="병합된 셀 분할"
+        aria-label="병합된 셀 분할"
       >
-        <Split className="w-3 h-3" />
-        <span>셀 분할</span>
+        <Split className="w-3.5 h-3.5" />
       </button>
 
-      <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+      <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
-      {/* Header Row / Column Toggles */}
+      {/* Header Row / Column */}
       <button
         type="button"
         onClick={handleToggleHeaderRow}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+        className={btnCls}
         title="제목 행 전환"
+        aria-label="제목 행 전환"
       >
-        <Rows3 className="w-3 h-3" />
-        <span>제목 행</span>
+        <Rows3 className="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
         onClick={handleToggleHeaderCol}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+        className={btnCls}
         title="제목 열 전환"
+        aria-label="제목 열 전환"
       >
-        <Columns3 className="w-3 h-3" />
-        <span>제목 열</span>
+        <Columns3 className="w-3.5 h-3.5" />
       </button>
 
-      <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+      <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
-      {/* Column Width Presets */}
-      <div className="flex items-center gap-0.5">
-        <MoveHorizontal className="w-3 h-3 text-[var(--text-tertiary)] mr-0.5" />
-        {TABLE_COL_WIDTH_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => handleSetColumnWidth(preset.width)}
-            className="h-6 px-1.5 rounded text-[10px] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
-            title={`열 너비 ${preset.label}`}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
+      {/* Column Width Presets (Icon-Only) */}
+      <button
+        type="button"
+        onClick={() => handleSetColumnWidth(TABLE_COL_WIDTH_PRESETS[0].width)}
+        className={btnCls}
+        title="열 너비 좁게"
+        aria-label="열 너비 좁게"
+      >
+        <Minimize2 className="w-3.5 h-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => handleSetColumnWidth(TABLE_COL_WIDTH_PRESETS[1].width)}
+        className={btnCls}
+        title="열 너비 보통"
+        aria-label="열 너비 보통"
+      >
+        <MoveHorizontal className="w-3.5 h-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => handleSetColumnWidth(TABLE_COL_WIDTH_PRESETS[2].width)}
+        className={btnCls}
+        title="열 너비 넓게"
+        aria-label="열 너비 넓게"
+      >
+        <Maximize2 className="w-3.5 h-3.5" />
+      </button>
 
-      <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+      <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
-      {/* Cell Background Color Picker */}
+      {/* Cell Background Picker */}
       <div className="relative">
         <button
           type="button"
           onClick={() => setShowBgPicker((v) => !v)}
-          className={`h-6 px-1.5 rounded flex items-center gap-1 transition cursor-pointer ${
+          className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer shrink-0 ${
             showBgPicker
               ? 'bg-white/[0.1] text-[var(--accent-primary)]'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.07]'
           }`}
           title="셀 배경색"
+          aria-label="셀 배경색"
         >
-          <PaintBucket className="w-3 h-3" />
-          <span>셀 배경</span>
+          <PaintBucket className="w-3.5 h-3.5" />
         </button>
 
         {showBgPicker && (
-          <div className="absolute right-0 top-8 z-40 flex items-center gap-1.5 p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] shadow-xl">
+          <div className="absolute right-0 top-9 z-40 flex items-center gap-1.5 p-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] shadow-xl">
             {TABLE_CELL_BG_SWATCHES.map((sw) => (
               <button
                 key={sw.id}
@@ -370,17 +427,17 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled })
         )}
       </div>
 
-      <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+      <div className="w-px h-4 bg-white/[0.08] mx-0.5" />
 
       {/* Delete Entire Table */}
       <button
         type="button"
         onClick={handleDeleteTable}
-        className="h-6 px-1.5 rounded flex items-center gap-1 text-rose-400 hover:bg-rose-500/15 transition cursor-pointer"
+        className="w-7 h-7 rounded-lg flex items-center justify-center text-rose-400 hover:bg-rose-500/15 transition cursor-pointer shrink-0"
         title="표 전체 삭제"
+        aria-label="표 전체 삭제"
       >
-        <Trash2 className="w-3 h-3" />
-        <span>표 삭제</span>
+        <Trash2 className="w-3.5 h-3.5" />
       </button>
     </div>
   );

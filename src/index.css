@@ -232,9 +232,48 @@ body {
 }
 
 /* Global Accessible Keyboard Focus Ring (Non-input interactive controls) */
-*:not(input):not(textarea):not(select):focus-visible {
+*:not(input):not(textarea):not(select):not([contenteditable="true"]):focus-visible {
   outline: 2px solid var(--accent-primary, #73B0FA);
   outline-offset: 2px;
+}
+
+#lexical-editor-canvas,
+#lexical-editor-canvas:focus,
+#lexical-editor-canvas:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Global Standard Multi-Level List Markers (Word / Google Docs standard) */
+#lexical-editor-canvas ul {
+  list-style-type: disc;
+}
+#lexical-editor-canvas ul ul {
+  list-style-type: circle;
+  margin-top: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+#lexical-editor-canvas ul ul ul {
+  list-style-type: square;
+}
+#lexical-editor-canvas ul ul ul ul {
+  list-style-type: disc;
+}
+
+#lexical-editor-canvas ol {
+  list-style-type: decimal;
+}
+#lexical-editor-canvas ol ol {
+  list-style-type: lower-alpha;
+  margin-top: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+#lexical-editor-canvas ol ol ol {
+  list-style-type: lower-roman;
+}
+#lexical-editor-canvas ol ol ol ol {
+  list-style-type: decimal;
 }
 
 /* Korean Legible Micro-Type Floor Scale */

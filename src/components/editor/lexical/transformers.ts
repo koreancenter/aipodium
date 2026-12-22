@@ -39,6 +39,11 @@ import {
   $createDiagramNode,
   $isDiagramNode,
 } from './nodes/DiagramNode';
+import {
+  ChartNode,
+  $createChartNode,
+  $isChartNode,
+} from './nodes/ChartNode';
 
 export const PAGE_BREAK_TRANSFORMER: ElementTransformer = {
   dependencies: [PageBreakNode],
@@ -180,7 +185,23 @@ export const DIAGRAM_BLOCK_TRANSFORMER: MultilineElementTransformer = {
   type: 'multiline-element',
 };
 
+export const CHART_BLOCK_TRANSFORMER: MultilineElementTransformer = {
+  dependencies: [ChartNode],
+  export: (node) => {
+    if (!$isChartNode(node)) return null;
+    return `\`\`\`chart\n${node.getPayload()}\n\`\`\``;
+  },
+  regExpStart: /^```(?:vibe-)?chart\s*$/i,
+  regExpEnd: { optional: true, regExp: /^```\s*$/ },
+  replace: (rootNode, _children, _startMatch, _endMatch, linesInBetween) => {
+    const rawPayload = (linesInBetween || []).join('\n').trim();
+    rootNode.append($createChartNode(rawPayload || undefined));
+  },
+  type: 'multiline-element',
+};
+
 export const VIBE_MARKDOWN_TRANSFORMERS: Transformer[] = [
+  CHART_BLOCK_TRANSFORMER,
   DIAGRAM_BLOCK_TRANSFORMER,
   IMAGE_MARKDOWN_TRANSFORMER,
   PAGE_BREAK_TRANSFORMER,

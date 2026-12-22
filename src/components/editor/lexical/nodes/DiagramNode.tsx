@@ -12,7 +12,7 @@ import {
   $getNodeByKey,
 } from 'lexical';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { ZoomIn, ZoomOut, Undo2, Redo2, Download, Image as ImageIcon } from 'lucide-react';
+import { ZoomIn, ZoomOut, Undo2, Redo2, Download, Image as ImageIcon, Copy, Scissors } from 'lucide-react';
 import {
   InteractiveDiagramBlock,
   DEFAULT_DIAGRAM_SHAPES,
@@ -134,6 +134,27 @@ const LexicalDiagramComponent: React.FC<{
     img.src = url;
   }, []);
 
+  const handleCopyObject = useCallback(
+    (cut = false) => {
+      const serializedNode: SerializedDiagramNode = {
+        type: 'diagram-block',
+        version: 1,
+        payload,
+      };
+      try {
+        window.dispatchEvent(
+          new CustomEvent('lexical:object-clipboard-write', {
+            detail: { node: serializedNode, cut, nodeKey },
+          })
+        );
+      } catch {}
+      if (cut) {
+        handleDeleteNode();
+      }
+    },
+    [handleDeleteNode, nodeKey, payload]
+  );
+
   const stepZoom = (delta: number) => {
     const idx = DIAGRAM_ZOOM_LEVELS.indexOf(zoom as any);
     const nextIdx = Math.max(0, Math.min(DIAGRAM_ZOOM_LEVELS.length - 1, (idx === -1 ? 1 : idx) + delta));
@@ -144,7 +165,16 @@ const LexicalDiagramComponent: React.FC<{
     <div
       ref={hostRef}
       data-lexical-diagram-node="true"
+      data-lexical-object-key={nodeKey}
       contentEditable={false}
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        try {
+          e.dataTransfer.setData('application/x-aipodium-node-key', nodeKey);
+          e.dataTransfer.setData('text/plain', nodeKey);
+        } catch {}
+      }}
       className="my-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] overflow-hidden"
     >
       {/* Word-Grade Diagram Utility Strip: Undo/Redo, Zoom, SVG/PNG Export */}
@@ -196,24 +226,42 @@ const LexicalDiagramComponent: React.FC<{
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             onClick={handleExportSvg}
-            className="h-5 px-2 rounded flex items-center gap-1 text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
-            title="벡터 파일로 내보내기"
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+            title="SVG 저장"
+            aria-label="SVG 저장"
           >
             <Download className="w-3 h-3" />
-            <span>SVG 저장</span>
           </button>
           <button
             type="button"
             onClick={handleExportPng}
-            className="h-5 px-2 rounded flex items-center gap-1 text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
-            title="이미지로 내보내기"
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+            title="PNG 저장"
+            aria-label="PNG 저장"
           >
             <ImageIcon className="w-3 h-3" />
-            <span>PNG 저장</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopyObject(false)}
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+            title="도형 복사"
+            aria-label="도형 복사"
+          >
+            <Copy className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopyObject(true)}
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+            title="도형 잘라내기"
+            aria-label="도형 잘라내기"
+          >
+            <Scissors className="w-3 h-3" />
           </button>
         </div>
       </div>

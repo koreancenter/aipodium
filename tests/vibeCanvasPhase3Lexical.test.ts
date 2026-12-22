@@ -38,10 +38,10 @@ test('Phase 3 — Vibe Canvas Rich Authoring Suite on Lexical', async (t) => {
     assert.ok(VIBE_MARKDOWN_TRANSFORMERS.includes(COLLAPSIBLE_TRANSFORMER));
   });
 
-  await t.test('SlashCommandPlugin uses LexicalTypeaheadMenuPlugin with Korean commands and AI Draft trigger', () => {
+  await t.test('SlashCommandPlugin renders fixed-portal Korean slash palette with AI Draft trigger', () => {
     const src = readWorkspaceFile('src/components/editor/lexical/SlashCommandPlugin.tsx');
-    assert.ok(src.includes('LexicalTypeaheadMenuPlugin'));
-    assert.ok(src.includes('useBasicTypeaheadTriggerMatch'));
+    assert.ok(src.includes('registerUpdateListener'));
+    assert.ok(src.includes('createPortal('));
     assert.ok(src.includes('id="lexical-slash-command-menu"'));
     assert.ok(src.includes('AI 초안 작성'));
     assert.ok(src.includes('콜아웃 박스'));

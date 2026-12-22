@@ -40,7 +40,8 @@ import {
   ImagePlus,
   Info,
   Sigma,
-  Scissors
+  Scissors,
+  BarChart3
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
@@ -1539,6 +1540,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 aria-label="페이지 나누기 삽입"
               >
                 <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </button>
+              <button
+                id="vibe-insert-chart-btn"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => handleApplyFormat('chart')}
+                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+                title="차트 삽입"
+                aria-label="차트 삽입"
+              >
+                <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
               <button
                 id="vibe-insert-diagram-btn"

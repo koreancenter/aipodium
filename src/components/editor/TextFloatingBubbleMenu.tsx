@@ -346,7 +346,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
   };
 
   const actionBtnClass =
-    'border border-transparent hover:bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg h-7 px-2 text-xs font-medium transition-colors disabled:opacity-45 flex items-center gap-1.5 cursor-pointer whitespace-nowrap';
+    'w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07] disabled:opacity-45 text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg transition-colors cursor-pointer shrink-0';
 
   const iconBtnClass =
     'w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg transition-colors cursor-pointer shrink-0';
@@ -376,7 +376,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
         ) : (
           <Bot className="w-[13px] h-[13px] text-[var(--accent-primary)] shrink-0" />
         )}
-        <span>{bt.quickRefine}</span>
       </button>
     );
 
@@ -396,7 +395,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             ) : (
               <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
             )}
-            <span>{bt.quickTranslate}</span>
           </button>
 
           {polishButton}
@@ -414,7 +412,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             ) : (
               <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
             )}
-            <span>{bt.quickSummarize}</span>
           </button>
         </>
       );
@@ -441,7 +438,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             ) : (
               <Table2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
             )}
-            <span>표 변환</span>
           </button>
 
           {polishButton}
@@ -459,7 +455,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
             ) : (
               <FileText className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
             )}
-            <span>{bt.quickSummarize}</span>
           </button>
         </>
       );
@@ -487,7 +482,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           ) : (
             <Minimize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
           )}
-          <span>축약</span>
         </button>
 
         <button
@@ -508,7 +502,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           ) : (
             <Maximize2 className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
           )}
-          <span>확장</span>
         </button>
 
         <button
@@ -524,7 +517,6 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           ) : (
             <Languages className="w-[13px] h-[13px] text-[var(--text-tertiary)] shrink-0" />
           )}
-          <span>{bt.quickTranslate}</span>
         </button>
       </>
     );
@@ -548,32 +540,28 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
       className="absolute z-[var(--z-floating-menu)] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-16px))] season-shell"
     >
       {reviewState ? (
-        /* Post-Rewrite Instant Review Bar */
+        /* Post-Rewrite Instant Review Bar (Icon-Only) */
         <div
           id="text-bubble-review-bar"
           className="flex items-center gap-0.5 overflow-x-auto scrollbar-none"
         >
-          <div className="flex items-center gap-1.5 px-2 pr-2.5 border-r border-white/[0.08] shrink-0">
+          <div className="flex items-center justify-center w-7 h-7 border-r border-white/[0.08] pr-1 mr-0.5 shrink-0" title={isAiLoading ? '생성 중' : '검토'}>
             {isAiLoading ? (
               <Loader2 className="w-[13px] h-[13px] text-[var(--accent-primary)] animate-spin" />
             ) : (
               <Bot className="w-[13px] h-[13px] text-[var(--accent-primary)]" />
             )}
-            <span className="text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap">
-              {isAiLoading ? '생성 중' : '검토'}
-            </span>
           </div>
 
           <button
             type="button"
             disabled={isAiLoading}
             onClick={() => onAcceptReview?.()}
-            className="border border-transparent bg-white/[0.06] hover:bg-white/[0.1] disabled:opacity-45 text-[var(--text-main)] rounded-lg h-7 px-2 text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="w-7 h-7 flex items-center justify-center border border-transparent bg-white/[0.06] hover:bg-white/[0.1] disabled:opacity-45 text-[var(--text-main)] rounded-lg transition-colors cursor-pointer"
             title="수정된 내용을 유지하고 닫기"
             aria-label="완료"
           >
             <Check className="w-[13px] h-[13px] text-[var(--accent-primary)]" />
-            <span>완료</span>
           </button>
 
           <button
@@ -595,19 +583,17 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
                 isAiLoading ? 'animate-spin' : ''
               }`}
             />
-            <span>다시 생성</span>
           </button>
 
           <button
             type="button"
             disabled={isAiLoading}
             onClick={() => onRevertReview?.()}
-            className="border border-transparent hover:bg-white/[0.07] disabled:opacity-45 text-[var(--text-secondary)] hover:text-rose-300 rounded-lg h-7 px-2 text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07] disabled:opacity-45 text-[var(--text-secondary)] hover:text-rose-300 rounded-lg transition-colors cursor-pointer"
             title="원본 텍스트로 즉시 되돌리기"
             aria-label="원문 복구"
           >
             <X className="w-[13px] h-[13px]" />
-            <span>원문 복구</span>
           </button>
         </div>
       ) : (
