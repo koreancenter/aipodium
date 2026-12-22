@@ -37,10 +37,11 @@ test('Editor 7-Point Optimization Verification', async (t) => {
     assert.ok(src.includes('차트 삽입'));
   });
 
-  await t.test('3 & 4. TableActionPlugin floats directly above active table and all inline bubble menus are icon-only', () => {
+  await t.test('3 & 4. TableActionPlugin floats directly above active table via fixed portal and all inline bubble menus are icon-only', () => {
     const tableSrc = readWorkspaceFile('src/components/editor/lexical/TableActionPlugin.tsx');
-    assert.ok(tableSrc.includes('tableRect.top - anchorRect.top + anchorElem.scrollTop'));
-    assert.ok(tableSrc.includes('className="absolute z-30'));
+    assert.ok(tableSrc.includes('createPortal('));
+    assert.ok(tableSrc.includes("position: 'fixed'"));
+    assert.ok(tableSrc.includes('tableRect.top - toolbarHeight - 8'));
     assert.ok(!tableSrc.includes('<span>행 추가</span>'));
     assert.ok(!tableSrc.includes('<span>셀 병합</span>'));
 

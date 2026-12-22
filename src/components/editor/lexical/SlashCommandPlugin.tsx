@@ -9,7 +9,7 @@ import {
   KEY_ARROW_UP_COMMAND,
   KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
-  COMMAND_PRIORITY_HIGH,
+  COMMAND_PRIORITY_CRITICAL,
   type TextNode,
 } from 'lexical';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
@@ -81,6 +81,8 @@ export const SlashCommandPlugin: React.FC<SlashCommandPluginProps> = ({
   const [menuState, setMenuState] = useState<SlashMenuState | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const prevQueryRef = useRef<string | null>(null);
   const selectedIndexRef = useRef(0);
   selectedIndexRef.current = selectedIndex;
 
@@ -403,32 +405,49 @@ export const SlashCommandPlugin: React.FC<SlashCommandPluginProps> = ({
         left = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, left));
 
         setMenuState({ query, top, left, matchLength });
-        setSelectedIndex(0);
+        if (prevQueryRef.current !== query) {
+          prevQueryRef.current = query;
+          setSelectedIndex(0);
+        }
       });
     });
   }, [editor]);
 
-  // High-priority keyboard navigation when Slash menu is open
+  // Keep keyboard-highlighted item scrolled into view
+  useEffect(() => {
+    if (!menuState) {
+      prevQueryRef.current = null;
+      return;
+    }
+    const activeEl = itemRefs.current[selectedIndex];
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }, [selectedIndex, menuState]);
+
+  // Critical-priority keyboard navigation when Slash menu is open
   useEffect(() => {
     const unregDown = editor.registerCommand(
       KEY_ARROW_DOWN_COMMAND,
       (e) => {
         if (!menuStateRef.current || filteredRef.current.length === 0) return false;
         e.preventDefault();
+        e.stopPropagation();
         setSelectedIndex((prev) => (prev + 1) % filteredRef.current.length);
         return true;
       },
-      COMMAND_PRIORITY_HIGH
+      COMMAND_PRIORITY_CRITICAL
     );
     const unregUp = editor.registerCommand(
       KEY_ARROW_UP_COMMAND,
       (e) => {
         if (!menuStateRef.current || filteredRef.current.length === 0) return false;
         e.preventDefault();
+        e.stopPropagation();
         setSelectedIndex((prev) => (prev - 1 + filteredRef.current.length) % filteredRef.current.length);
         return true;
       },
-      COMMAND_PRIORITY_HIGH
+      COMMAND_PRIORITY_CRITICAL
     );
     const unregEnter = editor.registerCommand(
       KEY_ENTER_COMMAND,
@@ -436,21 +455,23 @@ export const SlashCommandPlugin: React.FC<SlashCommandPluginProps> = ({
         if (!menuStateRef.current || filteredRef.current.length === 0) return false;
         if (e && (e as any).isComposing) return false;
         e?.preventDefault();
+        e?.stopPropagation();
         const item = filteredRef.current[selectedIndexRef.current] || filteredRef.current[0];
         if (item) executeOption(item);
         return true;
       },
-      COMMAND_PRIORITY_HIGH
+      COMMAND_PRIORITY_CRITICAL
     );
     const unregEsc = editor.registerCommand(
       KEY_ESCAPE_COMMAND,
       (e) => {
         if (!menuStateRef.current) return false;
         e.preventDefault();
+        e.stopPropagation();
         setMenuState(null);
         return true;
       },
-      COMMAND_PRIORITY_HIGH
+      COMMAND_PRIORITY_CRITICAL
     );
 
     return () => {
@@ -500,6 +521,9 @@ export const SlashCommandPlugin: React.FC<SlashCommandPluginProps> = ({
         return (
           <button
             key={option.id}
+            ref={(el) => {
+              itemRefs.current[idx] = el;
+            }}
             type="button"
             role="option"
             aria-selected={isSelected}
@@ -510,7 +534,7 @@ export const SlashCommandPlugin: React.FC<SlashCommandPluginProps> = ({
             }}
             className={`w-full h-8 px-2.5 rounded-lg flex items-center justify-between text-xs transition-colors cursor-pointer ${
               isSelected
-                ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                ? 'bg-[var(--accent-primary)]/20 text-[var(--text-main)] font-medium ring-1 ring-inset ring-[var(--accent-primary)]/40'
                 : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
             }`}
           >

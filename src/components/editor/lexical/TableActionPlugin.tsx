@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   $getSelection,
   $isRangeSelection,
@@ -112,22 +113,28 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled, a
       setCanUnmerge(unmergeable);
 
       const tableDom = editor.getElementByKey(activeTableKey);
-      if (tableDom && anchorElem) {
-        const anchorRect = anchorElem.getBoundingClientRect();
+      if (tableDom) {
         const tableRect = tableDom.getBoundingClientRect();
-        const toolbarHeight = 36;
-        const toolbarEstWidth = 370;
-
-        let top = tableRect.top - anchorRect.top + anchorElem.scrollTop - toolbarHeight - 8;
-        if (top < 6) {
-          top = tableRect.bottom - anchorRect.top + anchorElem.scrollTop + 8;
+        if (anchorElem) {
+          const anchorRect = anchorElem.getBoundingClientRect();
+          if (tableRect.bottom < anchorRect.top || tableRect.top > anchorRect.bottom) {
+            setTablePos(null);
+            return;
+          }
         }
-        const rawLeft = tableRect.left - anchorRect.left + (tableRect.width - toolbarEstWidth) / 2;
-        const maxLeft = Math.max(8, anchorElem.clientWidth - toolbarEstWidth - 12);
-        const left = Math.max(8, Math.min(maxLeft, rawLeft));
+        const toolbarHeight = 36;
+        const toolbarEstWidth = 388;
+
+        let top = tableRect.top - toolbarHeight - 8;
+        if (top < 56) {
+          top = Math.min(window.innerHeight - toolbarHeight - 12, tableRect.bottom + 8);
+        }
+        const rawLeft = tableRect.left + (tableRect.width - toolbarEstWidth) / 2;
+        const maxLeft = Math.max(12, window.innerWidth - toolbarEstWidth - 12);
+        const left = Math.max(12, Math.min(maxLeft, rawLeft));
         setTablePos({ top, left });
       } else {
-        setTablePos({ top: 8, left: 16 });
+        setTablePos(null);
       }
     });
   }, [anchorElem, editor, enabled]);
@@ -260,20 +267,22 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled, a
     });
   }, [editor]);
 
-  if (!enabled || !tablePos) return null;
+  if (!enabled || !tablePos || typeof document === 'undefined') return null;
 
   const btnCls =
     'w-7 h-7 rounded-lg flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.07] disabled:opacity-35 transition cursor-pointer shrink-0';
 
-  return (
+  return createPortal(
     <div
       id="lexical-word-table-toolbar"
       style={{
+        position: 'fixed',
         top: `${tablePos.top}px`,
         left: `${tablePos.left}px`,
+        zIndex: 9990,
       }}
       onMouseDown={(e) => e.preventDefault()}
-      className="absolute z-30 flex items-center gap-0.5 p-1 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_14px_32px_-8px_rgba(0,0,0,0.85)] select-none print:hidden"
+      className="flex items-center gap-0.5 p-1 rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_14px_32px_-8px_rgba(0,0,0,0.85)] select-none print:hidden"
     >
       {/* Row & Column Insert / Delete (Icon-Only) */}
       <button
@@ -439,6 +448,7 @@ export const TableActionPlugin: React.FC<TableActionPluginProps> = ({ enabled, a
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>
-    </div>
+    </div>,
+    document.body
   );
 };
