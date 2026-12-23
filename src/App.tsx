@@ -636,6 +636,13 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     return DEFAULT_AI_PARAMETERS;
   });
   const [ghostWriterModel, setGhostWriterModel] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_ghost_writer_model')?.trim();
+      if (saved) return saved;
+    } catch {}
+    if (preferences.ghostWriterModel?.trim()) {
+      return preferences.ghostWriterModel.trim();
+    }
     return resolveInlineAssistModel(roleModels, selectedModel);
   });
 
@@ -646,26 +653,18 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     [roleModels, selectedModel]
   );
 
-  useEffect(() => {
-    setGhostWriterModel(effectiveInlineModel);
-  }, [effectiveInlineModel]);
-
   const handleSaveRoleModels = useCallback((newRoles: AiRoleModels) => {
     setRoleModels(newRoles);
     setSelectedModel(newRoles.chat);
-    const resolvedInline = resolveInlineAssistModel(newRoles, newRoles.chat);
-    setGhostWriterModel(resolvedInline);
     const updated: UserPreferences = {
       ...preferences,
       defaultModel: newRoles.chat,
-      ghostWriterModel: resolvedInline,
       roleModels: newRoles
     };
     setPreferences(updated);
     saveSafePreferences(updated);
     try {
       localStorage.setItem('aipodium_ai_role_models', JSON.stringify(newRoles));
-      localStorage.setItem('aipodium_ghost_writer_model', resolvedInline);
     } catch {}
     showToast(translateMessage('m001'), 'success');
   }, [preferences, showToast]);
@@ -2008,208 +2007,63 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
   const [isGhostLoading, setIsGhostLoading] = useState<boolean>(false);
   const ghostInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Ghost Writer High-Precision Translation & Prompt Optimization Engine
-  const translateToEnglishPrompt = useCallback((koreanText: string): string => {
-    const trimmed = koreanText.trim();
-    if (!trimmed) return '';
-
-    // Check if input is already English
-    const isMainlyEnglish = /^[\x00-\x7F\s\d.,!?'"-]+$/.test(trimmed) && /[a-zA-Z]{3,}/.test(trimmed);
-    if (isMainlyEnglish) {
-      return trimmed;
-    }
-
-    // Direct idiomatic translations for common expressions & questions
-    if (/^정말\s*영어로\s*번역이\s*되나\??$/i.test(trimmed) || /^정말\s*영어로\s*번역이\s*되나요\??$/i.test(trimmed)) {
-      return 'Does it really translate into English?';
-    }
-    if (/^영어로\s*번역해줘\??$/i.test(trimmed) || /^영작해줘\??$/i.test(trimmed)) {
-      return 'Please translate this into natural, professional English.';
-    }
-    if (/^안녕(하세요)?\??$/i.test(trimmed) || /^반가워(요)?\??$/i.test(trimmed)) {
-      return 'Hello, how can I assist you with your project today?';
-    }
-
-    // Core Tech Domain Exact Matching
-    if (
-      (trimmed.includes('REST') && trimmed.includes('GraphQL') && (trimmed.includes('캐싱') || trimmed.includes('caching'))) ||
-      trimmed.includes('REST API와 GraphQL의 캐싱 전략 차이점을 비교해줘') ||
-      trimmed.includes('REST API와 GraphQL의 캐싱 전략')
-    ) {
-      return 'Compare the differences in caching strategies between REST API and GraphQL.';
-    }
-
-    if (trimmed.includes('REST') && trimmed.includes('GraphQL')) {
-      return 'Compare the architectural trade-offs, performance characteristics, and schema design between REST API and GraphQL.';
-    }
-
-    if (trimmed.includes('Redis') || (trimmed.includes('캐시') && trimmed.includes('전략'))) {
-      return 'Explain distributed caching strategies, TTL policies, and cache invalidation patterns using Redis.';
-    }
-
-    if (trimmed.includes('도커') || trimmed.includes('Docker') || trimmed.includes('컨테이너')) {
-      return 'Provide a step-by-step technical guide for building a containerized deployment pipeline with Docker.';
-    }
-
-    if (trimmed.includes('쿠버네티스') || trimmed.includes('Kubernetes') || trimmed.includes('K8s')) {
-      return 'Explain Kubernetes cluster architecture, Pod lifecycle management, and Service ingress routing.';
-    }
-
-    if (trimmed.includes('React') || trimmed.includes('리액트')) {
-      if (trimmed.includes('상태') || trimmed.includes('Zustand') || trimmed.includes('Redux')) {
-        return 'Compare modern React state management solutions including Zustand, TanStack Query, and Redux Toolkit.';
-      }
-      if (trimmed.includes('성능') || trimmed.includes('최적화')) {
-        return 'Explain React 19 performance optimization techniques and concurrent rendering features.';
-      }
-      return 'Explain React 19 Server Components, concurrent rendering features, and performance optimization techniques.';
-    }
-
-    if (trimmed.includes('OAuth') || trimmed.includes('JWT') || trimmed.includes('인증') || trimmed.includes('로그인')) {
-      return 'Explain secure authentication and authorization flows using OAuth 2.0, OpenID Connect, and JWT tokens.';
-    }
-
-    if (trimmed.includes('마이크로서비스') || trimmed.includes('MSA')) {
-      return 'Explain microservices architecture design principles, API Gateway patterns, and distributed tracing.';
-    }
-
-    if (trimmed.includes('성능') || trimmed.includes('최적화')) {
-      return 'Analyze performance bottlenecks and optimization strategies for high-concurrency cloud environments.';
-    }
-
-    if (trimmed.includes('슬라이드') || trimmed.includes('프레젠테이션') || trimmed.includes('PPT')) {
-      return 'Generate an outline and content structure for an interactive presentation slide deck.';
-    }
-
-    if (trimmed.includes('스프레드시트') || trimmed.includes('엑셀') || trimmed.includes('시트')) {
-      return 'Create a structured spreadsheet table format with formulas and data analysis fields.';
-    }
-
-    if (trimmed.includes('매뉴얼') || trimmed.includes('가이드') || trimmed.includes('문서화')) {
-      return 'Write a comprehensive technical user manual and system documentation.';
-    }
-
-    if (trimmed.includes('코드') && (trimmed.includes('리팩토링') || trimmed.includes('개선'))) {
-      return 'Refactor and optimize the provided code for better readability, modularity, and performance.';
-    }
-
-    // Comprehensive Dictionary Map for Natural Phrasing
-    const krToEnMap: Record<string, string> = {
-      '데이터베이스': 'database systems',
-      '아키텍처': 'system architecture',
-      '네트워크': 'network protocols',
-      '서버': 'server-side engineering',
-      '클라이언트': 'client frontend',
-      '비동기': 'asynchronous concurrency',
-      '동시성': 'concurrency handling',
-      '테스트': 'automated testing',
-      '배포': 'CI/CD deployment pipelines',
-      '트래픽': 'high-throughput traffic management',
-      '설계': 'software design patterns',
-      '메모리': 'memory optimization',
-      '보안': 'security hardening',
-      '인증': 'authentication flows',
-      '인가': 'authorization controls',
-      '파이프라인': 'data pipelines',
-      '웹소켓': 'real-time WebSocket communication',
-      '에러': 'error debugging and resolution',
-      '버그': 'bug fixing',
-      '스토리지': 'persistent storage',
-      '스프링': 'Spring Boot backend',
-      '노드': 'Node.js runtime',
-      '파이썬': 'Python data processing',
-      '자바스크립트': 'JavaScript development',
-      '타입스크립트': 'TypeScript type safety',
-      '클라우드': 'cloud infrastructure'
-    };
-
-    // Synthesize intent prefix based on Korean sentence pattern
-    let prefix = 'Explain in detail the concepts, architecture, and practical implementation regarding';
-    if (/비교|차이|versus|vs/i.test(trimmed)) {
-      prefix = 'Compare the key differences, architectural trade-offs, and best practices between';
-    } else if (/구현|작성|만들|개발|코딩/i.test(trimmed)) {
-      prefix = 'Write a comprehensive technical guide and clean code implementation for';
-    } else if (/분석|원인|디버깅|해결|고치/i.test(trimmed)) {
-      prefix = 'Analyze the underlying root causes, mechanisms, and scalable solutions for';
-    } else if (/장단점|평가|선택|추천/i.test(trimmed)) {
-      prefix = 'Evaluate the pros, cons, and architectural selection criteria for';
-    } else if (/구축|설정|세팅|배치/i.test(trimmed)) {
-      prefix = 'Provide a step-by-step setup and configuration guide for';
-    } else if (/방법|어떻게|가이드/i.test(trimmed)) {
-      prefix = 'Provide a practical, step-by-step guide and best practices for';
-    } else if (/\?|인가요|되나|할까|있나/i.test(trimmed)) {
-      prefix = 'Explain and clarify the technical details regarding';
-    }
-
-    const enWords = trimmed.match(/[A-Za-z0-9_+#.-]+/g) || [];
-    const extractedTerms = [...enWords];
-    Object.keys(krToEnMap).forEach((k) => {
-      if (trimmed.includes(k) && !extractedTerms.includes(krToEnMap[k])) {
-        extractedTerms.push(krToEnMap[k]);
-      }
-    });
-
-    if (extractedTerms.length > 0) {
-      return `${prefix} ${extractedTerms.join(' and ')} in modern software development.`;
-    }
-
-    // Natural clean fallback without awkward literal wrapper quotes
-    if (trimmed.endsWith('?') || trimmed.endsWith('.')) {
-      return `Please explain and provide comprehensive insights regarding ${trimmed.replace(/[?.!]/g, '')}.`;
-    }
-
-    return `${prefix} ${trimmed}.`;
-  }, []);
-
   // Ghost Text Masking by Level (100% / 70% / 50% / 30%)
+  // Uses 1:1 character-length middle-dot hints instead of fixed-width blank parentheses
+  // so translucent ghost text aligns pixel-for-pixel behind the user's cursor.
   const generateGhostTemplate = useCallback((englishText: string, level: GhostWriterLevel): string => {
     if (!englishText) return '';
     if (level === '100') {
       return englishText;
     }
 
+    const maskWordKeepingLength = (word: string, keepPrefixChars: number = 1): string => {
+      const match = word.match(/^([^a-zA-Z0-9]*)([a-zA-Z0-9]+)([^a-zA-Z0-9]*)$/);
+      if (!match) return word;
+      const [, leading, core, trailing] = match;
+      if (core.length <= keepPrefixChars) return word;
+      const visible = core.slice(0, keepPrefixChars);
+      const masked = '·'.repeat(core.length - keepPrefixChars);
+      return `${leading}${visible}${masked}${trailing}`;
+    };
+
     const words = englishText.split(' ');
 
     if (level === '70') {
-      // 70% Level (Beginner): 70% visible; key keywords left blank
+      // 70% Level (Beginner): 70% fully visible; longer keywords show 2-char prefix + exact-length ghost dots
       return words.map((w, idx) => {
         const clean = w.replace(/[^a-zA-Z0-9]/g, '');
-        const punct = w.replace(/[a-zA-Z0-9]/g, '');
         if (clean.length >= 5 && (idx % 3 === 0 || idx % 4 === 0)) {
-          return `(            )${punct}`;
+          return maskWordKeepingLength(w, 2);
         }
         return w;
       }).join(' ');
     }
 
     if (level === '50') {
-      // 50% Level (Intermediate): Only sentence structure visible; key nouns and verbs replaced with (            )
+      // 50% Level (Intermediate): Structure words visible; content words show 1st letter + exact-length ghost dots
       const structureWords = new Set([
         'compare', 'the', 'differences', 'in', 'between', 'and', 'for', 'to', 'of', 'how', 'explain',
         'provide', 'a', 'an', 'with', 'using', 'regarding', 'on', 'is', 'are', 'by', 'from', 'into',
         'write', 'evaluate', 'analyze', 'step-by-step', 'modern', 'guide', 'does', 'it', 'can', 'this',
-        'really', 'please', 'help', 'me', 'in'
+        'really', 'please', 'help', 'me'
       ]);
 
       return words.map((w) => {
         const clean = w.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-        const punct = w.replace(/[a-zA-Z0-9]/g, '');
-        if (clean === 'graphql') return w; // per spec example: "between (            ) and GraphQL."
         if (!structureWords.has(clean) && clean.length > 2) {
-          return `(            )${punct}`;
+          return maskWordKeepingLength(w, 1);
         }
         return w;
       }).join(' ');
     }
 
     if (level === '30') {
-      // 30% Level (Advanced): Bare-bones sentence framework only
+      // 30% Level (Advanced): Bare framework words visible; remaining words show 1st letter + exact-length ghost dots
       const bareWords = new Set(['compare', 'explain', 'write', 'the', 'in', 'and', 'to', 'between', 'does', 'can', 'please']);
       return words.map((w) => {
         const clean = w.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-        const punct = w.replace(/[a-zA-Z0-9]/g, '');
-        if (!bareWords.has(clean)) {
-          return `(        )${punct}`;
+        if (!bareWords.has(clean) && clean.length > 1) {
+          return maskWordKeepingLength(w, 1);
         }
         return w;
       }).join(' ');
@@ -2231,103 +2085,144 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     setGhostTemplateText('');
     setGhostUserInput('');
     setGhostShowFullAnswer(false);
-    
-    let targetEn = translateToEnglishPrompt(raw); // Fallback string
+
+    // If input is already purely English, use it directly without a redundant AI translation call
+    const isAlreadyEnglish = /^[\x00-\x7F\s\d.,!?'"-]+$/.test(raw) && /[a-zA-Z]{3,}/.test(raw);
+    if (isAlreadyEnglish) {
+      setGhostTargetEnglish(raw);
+      setGhostTemplateText(generateGhostTemplate(raw, ghostWriterLevel));
+      setIsGhostLoading(false);
+      setTimeout(() => ghostInputRef.current?.focus(), 50);
+      return;
+    }
+
+    const cleanTranslationOutput = (text: string): string => {
+      return text
+        .trim()
+        .replace(/^```[\w-]*\n?|\n?```$/g, '')
+        .replace(/^(?:Translated(?:\s+English)?(?:\s+prompt|\s+text)?|English(?:\s+translation|\s+prompt)?|Translation|번역(?:\s*결과)?)\s*[:：]\s*/i, '')
+        .trim()
+        .replace(/^["'“”](.*)["'“”]$/s, '$1')
+        .trim();
+    };
+
+    const isAdapterErrorOutput = (text: string): boolean => {
+      const trimmed = text.trim();
+      return (
+        !trimmed ||
+        /^\*\*(?:AI 통신 안내|연결 오류|오류|API 오류|인증 오류)/i.test(trimmed) ||
+        /^(?:Error:|API Error:|Failed to )/i.test(trimmed)
+      );
+    };
+
+    const systemPrompt =
+      'You are a professional technical translator. Translate the user text accurately into natural, concise English. Output ONLY the translated English text with no prefixes, labels, quotes, markdown, or explanations.';
+    const userPrompt = `Translate the following text into natural, concise English. Output ONLY the translated English text:\n\n${raw}`;
+
+    // Resolve dedicated Ghost Writer model (never overwritten by Omni Bar selection)
+    const configuredGhostModel = ghostWriterModel?.trim() || '';
+    const isConfiguredGhostConnected =
+      Boolean(configuredGhostModel) &&
+      (ghostWriterModelOptions.length === 0 ||
+        ghostWriterModelOptions.some((m) => m.id === configuredGhostModel));
+    const activeGhostModel = isConfiguredGhostConnected
+      ? configuredGhostModel
+      : ghostWriterModelOptions[0]?.id || configuredGhostModel || selectedModel;
+
+    let targetEn = '';
 
     try {
-      if (ghostWriterModel === WEB_LLM_MODEL_ID || ghostWriterModel === 'Qwen2.5-0.5B-Instruct') {
+      if (ghostWriterModel === WEB_LLM_MODEL_ID || ghostWriterModel === 'Qwen2.5-0.5B-Instruct' || activeGhostModel === WEB_LLM_MODEL_ID || activeGhostModel === 'Qwen2.5-0.5B-Instruct') {
         let fullText = '';
         await streamWebLLMCompletion(
           [
-            {
-              role: 'system',
-              content: 'You are an expert technical translator and prompt engineer. Your sole task is to translate Korean queries into professional English prompts. Provide ONLY the translated English text. Do not provide explanations, markdown code blocks, or conversational filler.'
-            },
-            {
-              role: 'user',
-              content: `Translate the following Korean query into a professional, concise, and highly effective English prompt for an AI assistant. Output ONLY the translated English prompt text, with no introductory words, quotes, or markdown wrappers.\n\nQuery: ${raw}`
-            }
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
           ],
           (chunk: string) => {
             fullText += chunk;
           },
           0.3
         );
-        if (fullText.trim()) {
-          targetEn = fullText.trim().replace(/^["'](.*)["']$/s, '$1');
+        const cleaned = cleanTranslationOutput(fullText);
+        if (!isAdapterErrorOutput(cleaned)) {
+          targetEn = cleaned;
         }
       } else {
         const isExplicitCloudGhost =
-          availableChatModels.find((m) => m.id === ghostWriterModel)?.group === 'cloud' ||
-          /^(gemini-|gpt-|o1-|o3-|claude-|deepseek-chat|deepseek-reasoner|groq-)/i.test(ghostWriterModel) ||
-          ghostWriterModel === 'llama-3.3-70b-versatile' ||
-          ghostWriterModel === 'llama-3.1-8b-instant';
+          availableChatModels.find((m) => m.id === activeGhostModel)?.group === 'cloud' ||
+          /^(gemini-|gpt-|o1-|o3-|claude-|deepseek-chat|deepseek-reasoner|groq-)/i.test(activeGhostModel) ||
+          activeGhostModel === 'llama-3.3-70b-versatile' ||
+          activeGhostModel === 'llama-3.1-8b-instant';
         const isLocalModel =
-          isLocalOllamaModelId(ghostWriterModel, availableChatModels) ||
+          isLocalOllamaModelId(activeGhostModel, availableChatModels) ||
           (!isExplicitCloudGhost && (provider === 'local-pc' || provider === 'local-server'));
 
         if (isLocalModel) {
           const cleanEndpoint = (localEndpointAddress || 'http://localhost:11434').trim().replace(/\/+$/, '');
-          const cleanOllamaModel = ghostWriterModel.trim().replace(/^ollama\//i, '');
+          const cleanOllamaModel = activeGhostModel.trim().replace(/^ollama\//i, '');
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 15000);
-          const res = await fetch(`${cleanEndpoint}/api/chat`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              model: cleanOllamaModel,
-              messages: [
-                {
-                  role: 'system',
-                  content: 'You are an expert technical translator and prompt engineer. Your sole task is to translate Korean queries into professional English prompts. Provide ONLY the translated English text. Do not provide explanations, markdown code blocks, or conversational filler.'
-                },
-                {
-                  role: 'user',
-                  content: `Translate the following Korean query into a professional, concise, and highly effective English prompt for an AI assistant. Output ONLY the translated English prompt text, with no introductory words, quotes, or markdown wrappers.\n\nQuery: ${raw}`
-                }
-              ],
-              stream: false
-            })
-          });
-          clearTimeout(timeoutId);
-          if (res.ok) {
-            const data = await res.json();
-            const piece = data?.message?.content || data?.response;
-            if (piece && piece.trim()) {
-              targetEn = piece.trim().replace(/^["'](.*)["']$/s, '$1');
+          const timeoutId = setTimeout(() => controller.abort(), 30000);
+          try {
+            const res = await fetch(`${cleanEndpoint}/api/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                model: cleanOllamaModel,
+                messages: [
+                  { role: 'system', content: systemPrompt },
+                  { role: 'user', content: userPrompt }
+                ],
+                stream: false
+              })
+            });
+            if (!res.ok) {
+              throw new Error(`Ollama HTTP ${res.status}`);
             }
+            const data = await res.json();
+            const piece = data?.message?.content || data?.response || '';
+            const cleaned = cleanTranslationOutput(piece);
+            if (!isAdapterErrorOutput(cleaned)) {
+              targetEn = cleaned;
+            }
+          } finally {
+            clearTimeout(timeoutId);
           }
         } else {
-          // Cloud model (Gemini, OpenAI, DeepSeek, Groq via CloudAdapter with direct BYOK fallback)
-          const targetApiKey = getApiKeyForModel(ghostWriterModel) || cloudApiKey;
+          // Cloud model (Gemini, OpenAI, Anthropic, DeepSeek, Groq via CloudAdapter with direct BYOK fallback)
+          const targetApiKey = getApiKeyForModel(activeGhostModel) || cloudApiKey;
           let ghostTranslated = '';
           await aiClient.streamCompletion('cloud', {
-            model: ghostWriterModel,
+            model: activeGhostModel,
             messages: [
-              {
-                role: 'system',
-                content: 'You are an expert technical translator and prompt engineer. Your sole task is to translate Korean queries into professional English prompts. Provide ONLY the translated English text. Do not provide explanations, markdown code blocks, or conversational filler.'
-              },
-              {
-                role: 'user',
-                content: `Translate the following Korean query into a professional, concise, and highly effective English prompt for an AI assistant. Output ONLY the translated English prompt text, with no introductory words, quotes, or markdown wrappers.\n\nQuery: ${raw}`
-              }
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
             ],
             temperature: 0.3,
             apiKey: targetApiKey || undefined,
-            systemInstruction: 'You are an expert technical translator and prompt engineer. Your sole task is to translate Korean queries into professional English prompts. Provide ONLY the translated English text. Do not provide explanations, markdown code blocks, or conversational filler.',
+            systemInstruction: systemPrompt,
             onChunk: (delta: string) => {
               ghostTranslated += delta;
             }
           });
-          if (ghostTranslated.trim()) {
-            targetEn = ghostTranslated.trim().replace(/^["'](.*)["']$/s, '$1');
+          const cleaned = cleanTranslationOutput(ghostTranslated);
+          if (isAdapterErrorOutput(cleaned)) {
+            throw new Error(cleaned || 'Translation failed');
           }
+          targetEn = cleaned;
         }
       }
     } catch {
-      showToast(translateMessage('m025'));
+      setIsGhostLoading(false);
+      showToast(translateMessage('m025'), 'error');
+      return;
+    }
+
+    if (!targetEn) {
+      setIsGhostLoading(false);
+      showToast(translateMessage('m025'), 'error');
+      return;
     }
 
     setGhostTargetEnglish(targetEn);
@@ -2342,7 +2237,7 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
     }, 50);
 
     showToast(translateMessage('m026'));
-  }, [chatInput, ghostWriterModel, ghostWriterLevel, availableChatModels, provider, localEndpointAddress, cloudApiKey, translateToEnglishPrompt, generateGhostTemplate, showToast]);
+  }, [chatInput, ghostWriterModel, ghostWriterModelOptions, selectedModel, ghostWriterLevel, availableChatModels, provider, localEndpointAddress, cloudApiKey, generateGhostTemplate, showToast]);
 
   // When ghostWriterLevel changes, update template if ghostTargetEnglish already exists
   useEffect(() => {
@@ -2353,8 +2248,7 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
   }, [ghostWriterLevel, ghostTargetEnglish, generateGhostTemplate]);
 
   // Handle typing inside Ghost Writer practice input
-  const handleGhostUserInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
+  const handleGhostUserInputChange = useCallback((val: string) => {
     setGhostUserInput(val);
 
     if (!ghostTargetEnglish) return;
@@ -2371,13 +2265,12 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
       }
     }
 
-
     // If 3 typos or more, reveal full correct answer as ghost text
     if (typos >= 3 && !ghostShowFullAnswer) {
       setGhostShowFullAnswer(true);
       showToast(translateMessage('m027'));
     }
-  };
+  }, [ghostTargetEnglish, ghostShowFullAnswer, showToast]);
 
   // Keyboard shortcut handler for Ghost Writer input
   const handleGhostInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -4198,6 +4091,66 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
   const handleContextMenuSSOT = (sessionTitle: string) => {
     handleOpenSSOTGeneratorModal(sessionTitle);
   };
+
+  const handleContextMenuSendReference = useCallback(
+    (target: {
+      type: 'file' | 'folder' | 'session';
+      path: string;
+      name: string;
+      sessionId?: string;
+      folder?: string;
+    }) => {
+      const refType: 'folder' | 'file' = target.type === 'file' ? 'file' : 'folder';
+      const refName =
+        target.type === 'session'
+          ? (target.name || target.path).trim()
+          : (target.path || target.name).trim();
+
+      if (!refName) return;
+
+      const tag = refType === 'folder' ? `@[folder ${refName}] ` : `@[file ${refName}] `;
+
+      if (!isLeftPanelVisible) {
+        setIsLeftPanelVisible(true);
+      }
+      if (isMobile) {
+        setMobileTab('chat');
+      }
+
+      const textarea = chatInputRef.current;
+      const isFocused = Boolean(textarea && document.activeElement === textarea);
+
+      setChatInput((prev) => {
+        if (isFocused && textarea) {
+          const start = textarea.selectionStart ?? prev.length;
+          const end = textarea.selectionEnd ?? start;
+          const before = prev.slice(0, start);
+          const after = prev.slice(end);
+          const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+          return `${before}${needsLeadingSpace ? ' ' : ''}${tag}${after}`;
+        }
+        if (!prev) return tag;
+        const needsLeadingSpace = !/\s$/.test(prev);
+        return `${prev}${needsLeadingSpace ? ' ' : ''}${tag}`;
+      });
+
+      showToast(
+        translateMessage('m022', translateMessage(refType === 'folder' ? 'wFolder' : 'wFile'), refName),
+        'info'
+      );
+
+      setTimeout(() => {
+        const inputEl = chatInputRef.current;
+        if (inputEl) {
+          inputEl.focus();
+          const len = inputEl.value.length;
+          inputEl.setSelectionRange(len, len);
+          adjustChatInputHeight();
+        }
+      }, 30);
+    },
+    [isLeftPanelVisible, isMobile, showToast]
+  );
 
   // Save As File Handler
   const handleSaveAsFile = () => {
@@ -10006,7 +9959,7 @@ ${projectEvents
               ghostShowFullAnswer={ghostShowFullAnswer}
               isGhostLoading={isGhostLoading}
               onGenerateGhostText={handleGenerateGhostText}
-              onGhostUserInputChange={setGhostUserInput}
+              onGhostUserInputChange={handleGhostUserInputChange}
               onGhostInputKeyDown={handleGhostInputKeyDown}
               onSendGhostMessage={handleSendGhostMessage}
               onSetGhostTargetEnglish={setGhostTargetEnglish}
@@ -10741,6 +10694,7 @@ ${projectEvents
             docFileInputRef={docFileInputRef}
             onImportDocumentFiles={handleImportDocumentFiles}
             onContextMenu={handleOpenFileTreeContextMenu}
+            onSendReferenceToOmnibar={handleContextMenuSendReference}
           />
         </React.Suspense>
 
@@ -11264,6 +11218,7 @@ ${projectEvents
         onDelete={handleContextMenuDelete}
         onCopyPath={handleContextMenuCopyPath}
         onOpenSSOTGenerator={handleContextMenuSSOT}
+        onSendReferenceToOmnibar={handleContextMenuSendReference}
       />
 
       {/* Visual Toast Notification Popup */}

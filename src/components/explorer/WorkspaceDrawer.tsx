@@ -131,6 +131,13 @@ export interface WorkspaceDrawerProps {
   docFileInputRef?: React.RefObject<HTMLInputElement | null>;
   onImportDocumentFiles?: (files: File[]) => void;
   onContextMenu?: (e: React.MouseEvent, target: FileTreeContextMenuTarget) => void;
+  onSendReferenceToOmnibar?: (target: {
+    type: 'file' | 'folder' | 'session';
+    path: string;
+    name: string;
+    sessionId?: string;
+    folder?: string;
+  }) => void;
 }
 
 export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
@@ -168,6 +175,7 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
   docFileInputRef,
   onImportDocumentFiles,
   onContextMenu: externalContextMenu,
+  onSendReferenceToOmnibar,
 }) => {
   const { t: dict } = useTranslation();
   const t = dict.core.explorer;
@@ -1080,6 +1088,14 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
             handleCloseContextMenu();
             onOpenSSOTModal(sessionTitle);
           }}
+          onSendReferenceToOmnibar={
+            onSendReferenceToOmnibar
+              ? (target) => {
+                  handleCloseContextMenu();
+                  onSendReferenceToOmnibar(target);
+                }
+              : undefined
+          }
         />
     </>
   );

@@ -603,33 +603,51 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                   handleChatInputKeyDown(e);
                 }}
                 placeholder={t.koreanPromptPlaceholder}
-                className="w-full bg-transparent p-0 text-[0.625rem] text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] border-0 focus:ring-0 focus:outline-none resize-none min-h-[72px] max-h-[260px] overflow-y-auto outline-none font-sans leading-relaxed transition"
+                className="w-full bg-transparent p-0 text-xs text-[var(--text-main)] placeholder:text-[var(--text-tertiary)] border-0 focus:ring-0 focus:outline-none resize-none min-h-[72px] max-h-[260px] overflow-y-auto outline-none font-sans leading-relaxed transition"
               />
             </div>
 
-            {/* Right: Ghost Practice Canvas */}
+            {/* Right: True Translucent Ghost Text Practice Canvas */}
             <div className="flex flex-col px-3 py-2.5 relative bg-transparent">
               <div
                 style={{ height: `${syncedHeight}px` }}
                 className="relative w-full bg-transparent border-0 overflow-hidden"
               >
-                <div className="absolute inset-0 p-0 text-[0.625rem] font-mono leading-relaxed select-none pointer-events-none whitespace-pre-wrap break-words overflow-y-auto">
+                <div className="absolute inset-0 p-0 text-xs font-mono leading-relaxed select-none pointer-events-none whitespace-pre-wrap break-words overflow-y-auto">
                   {isGhostLoading ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 py-2 select-none text-[var(--text-secondary)] gap-2">
                       <Bot className="w-4 h-4 text-[var(--accent-primary)] animate-spin" />
-                      <span className="text-[0.625rem] text-[var(--secondary-accent)] font-medium animate-pulse">{t.ghostGenerating}</span>
+                      <span className="text-[0.6875rem] text-[var(--secondary-accent)] font-medium animate-pulse">{t.ghostGenerating}</span>
                     </div>
                   ) : ghostTargetEnglish ? (
-                    <div>
-                      {ghostShowFullAnswer || ghostWriterLevel === '100' ? (
-                        <span className="text-[var(--accent-primary)] font-medium">{ghostTargetEnglish}</span>
-                      ) : (
-                        <span className="text-[var(--text-secondary)]">{ghostTemplateText}</span>
-                      )}
-                    </div>
+                    (() => {
+                      const ghostDisplay =
+                        ghostShowFullAnswer || ghostWriterLevel === '100'
+                          ? ghostTargetEnglish
+                          : ghostTemplateText || ghostTargetEnglish;
+                      const typedPrefix = ghostUserInput;
+                      const remainingGhost =
+                        typedPrefix.length < ghostDisplay.length
+                          ? ghostDisplay.slice(typedPrefix.length)
+                          : '';
+                      return (
+                        <div>
+                          <span className="text-transparent">{typedPrefix}</span>
+                          <span
+                            className={
+                              ghostShowFullAnswer
+                                ? 'text-[var(--accent-primary)]/50'
+                                : 'text-[var(--text-muted)]/45'
+                            }
+                          >
+                            {remainingGhost}
+                          </span>
+                        </div>
+                      );
+                    })()
                   ) : chatInput.trim() ? (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 py-2 select-none text-[var(--text-secondary)] gap-1.5 pointer-events-auto">
-                      <div className="flex items-center gap-1.5 text-[var(--secondary-accent)] text-[0.625rem] font-medium">
+                      <div className="flex items-center gap-1.5 text-[var(--secondary-accent)] text-[0.6875rem] font-medium">
                         <Bot className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                         <span>{t.waitingForKorean}</span>
                       </div>
@@ -637,7 +655,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                         type="button"
                         onClick={onGenerateGhostText}
                         disabled={isGhostLoading}
-                        className="mt-0.5 px-2.5 py-0.5 rounded text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] text-[0.625rem] font-medium flex items-center gap-1 transition cursor-pointer"
+                        className="mt-0.5 px-2.5 py-0.5 rounded text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] text-[0.6875rem] font-medium flex items-center gap-1 transition cursor-pointer"
                       >
                         <Ghost className="w-2.5 h-2.5" />
                         <span>{t.generateGhostNow}</span>
@@ -646,7 +664,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                   ) : (
                     <div className="flex flex-col items-center justify-center h-full text-center px-4 py-2 select-none text-[var(--text-secondary)] gap-1">
                       <Ghost className="w-4 h-4 text-[var(--text-secondary)] mb-0.5" />
-                      <p className="text-[0.625rem] text-[var(--text-secondary)] font-sans">
+                      <p className="text-[0.6875rem] text-[var(--text-secondary)] font-sans">
                         {t.ghostWriterHint}
                       </p>
                     </div>
@@ -660,7 +678,7 @@ export const UniversalPromptInput: React.FC<UniversalPromptInputProps> = ({
                     onChange={(e) => onGhostUserInputChange?.(e.target.value)}
                     onKeyDown={onGhostInputKeyDown}
                     placeholder=""
-                    className="absolute inset-0 w-full h-full p-0 text-[0.625rem] font-mono leading-relaxed bg-transparent text-emerald-100 placeholder:text-transparent outline-none border-0 resize-none z-10 selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)]"
+                    className="absolute inset-0 w-full h-full p-0 text-xs font-mono leading-relaxed bg-transparent text-[var(--text-main)] caret-[var(--accent-primary)] placeholder:text-transparent outline-none border-0 resize-none z-10 selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)]"
                     spellCheck={false}
                     autoFocus
                   />

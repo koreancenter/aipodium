@@ -8,6 +8,7 @@ import {
   Bot,
   Folder,
   FileText,
+  AtSign,
 } from 'lucide-react';
 
 export interface FileTreeContextMenuTarget {
@@ -42,6 +43,13 @@ export interface FileTreeContextMenuProps {
   }) => void;
   onCopyPath?: (path: string) => void;
   onOpenSSOTGenerator?: (sessionTitle: string) => void;
+  onSendReferenceToOmnibar?: (target: {
+    type: 'file' | 'folder' | 'session';
+    path: string;
+    name: string;
+    sessionId?: string;
+    folder?: string;
+  }) => void;
 }
 
 export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
@@ -56,6 +64,7 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
   onDelete,
   onCopyPath,
   onOpenSSOTGenerator,
+  onSendReferenceToOmnibar,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
   const [coords, setCoords] = useState<{ x: number; y: number }>({ x, y });
@@ -64,8 +73,8 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const menuWidth = 175;
-    const menuHeight = 220;
+    const menuWidth = 185;
+    const menuHeight = 260;
     const padding = 8;
 
     const clampedX = Math.min(
@@ -174,6 +183,29 @@ export const FileTreeContextMenu: React.FC<FileTreeContextMenuProps> = ({
           >
             <FolderPlus className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>새 폴더</span>
+          </button>
+        )}
+
+        {/* Quick Action: Send Reference to Omnibar */}
+        {type !== 'root' && onSendReferenceToOmnibar && (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() =>
+              handleAction(() =>
+                onSendReferenceToOmnibar({
+                  type: type as 'file' | 'folder' | 'session',
+                  path,
+                  name,
+                  sessionId,
+                  folder,
+                })
+              )
+            }
+            className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] cursor-pointer transition-colors w-full text-left"
+          >
+            <AtSign className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
+            <span>옴니바에 참조 추가</span>
           </button>
         )}
 
