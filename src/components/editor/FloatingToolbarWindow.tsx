@@ -75,7 +75,7 @@ export const FloatingToolbarWindow: React.FC<FloatingToolbarWindowProps> = ({
         position: 'fixed',
         left: `${position.x}px`,
         top: `${position.y}px`,
-        zIndex: 9980,
+        zIndex: 45,
       }}
       onMouseDown={(e) => e.preventDefault()}
       className={`rounded-xl bg-[var(--bg-elevated)]/95 backdrop-blur-xl border shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] select-none print:hidden transition-colors ${

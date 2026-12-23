@@ -442,6 +442,8 @@ export interface UnifiedEditorProps {
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   showLineNumbers?: boolean;
+  showIndentGuides?: boolean;
+  showStickyScroll?: boolean;
   quickJumpRequest?: { mode: QuickJumpMode; nonce: number } | null;
 
   // AI Settings props for client-side direct AI features
@@ -487,6 +489,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     isFullscreen = false,
     onToggleFullscreen,
     showLineNumbers: externalShowLineNumbers,
+    showIndentGuides: externalShowIndentGuides,
+    showStickyScroll: externalShowStickyScroll,
     quickJumpRequest,
     activeProvider,
     localEndpoint,
@@ -537,6 +541,10 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   });
   const effectiveShowLineNumbers =
     externalShowLineNumbers !== undefined ? externalShowLineNumbers : internalShowLineNumbers;
+  const effectiveShowIndentGuides =
+    externalShowIndentGuides !== undefined ? externalShowIndentGuides : true;
+  const effectiveShowStickyScroll =
+    externalShowStickyScroll !== undefined ? externalShowStickyScroll : true;
   const [quickJumpMode, setQuickJumpMode] = useState<QuickJumpMode | null>(null);
   const [locationInfo, setLocationInfo] = useState<EditorLocationInfo>({
     currentLine: 1,
@@ -2856,6 +2864,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             onOpenFindReplace={() => setIsFindReplaceOpen(true)}
             onCloseFindReplace={() => setIsFindReplaceOpen(false)}
             showLineNumbers={effectiveShowLineNumbers}
+            showIndentGuides={effectiveShowIndentGuides}
+            showStickyScroll={effectiveShowStickyScroll}
             quickJumpMode={quickJumpMode}
             onOpenQuickJump={(m) => setQuickJumpMode(m)}
             onCloseQuickJump={() => setQuickJumpMode(null)}

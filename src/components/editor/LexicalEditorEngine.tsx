@@ -102,6 +102,8 @@ import {
   type EditorLocationInfo,
 } from './lexical/LineGutterPlugin';
 import { QuickJumpPlugin, type QuickJumpMode } from './lexical/QuickJumpPlugin';
+import { IndentGuidesPlugin } from './lexical/IndentGuidesPlugin';
+import { StickyScrollPlugin } from './lexical/StickyScrollPlugin';
 import { PaperRuler } from './PaperRuler';
 import { ArrowUp } from 'lucide-react';
 import {
@@ -198,6 +200,8 @@ export interface LexicalEditorEngineProps {
   onOpenFindReplace?: () => void;
   onCloseFindReplace?: () => void;
   showLineNumbers?: boolean;
+  showIndentGuides?: boolean;
+  showStickyScroll?: boolean;
   quickJumpMode?: QuickJumpMode | null;
   onOpenQuickJump?: (mode: QuickJumpMode) => void;
   onCloseQuickJump?: () => void;
@@ -971,6 +975,8 @@ export const LexicalEditorEngine = memo(
         onOpenFindReplace,
         onCloseFindReplace,
         showLineNumbers = true,
+        showIndentGuides = true,
+        showStickyScroll = true,
         quickJumpMode = null,
         onOpenQuickJump,
         onCloseQuickJump,
@@ -1109,6 +1115,13 @@ export const LexicalEditorEngine = memo(
               } text-[var(--text-main)]`}
               onFocus={onFocus}
             >
+            <StickyScrollPlugin
+              enabled={showStickyScroll}
+              scrollContainer={anchorElem}
+              anchorElem={innerCanvasElem}
+              showLineNumbers={showLineNumbers}
+              lineMetrics={lineMetrics}
+            />
             <div
               style={
                 zoomScale !== 1
@@ -1202,6 +1215,11 @@ export const LexicalEditorEngine = memo(
                 flashLineNumber={flashLineNumber}
                 onLocationChange={handleLocationUpdate}
                 onMetricsChange={setLineMetrics}
+              />
+              <IndentGuidesPlugin
+                enabled={showIndentGuides}
+                anchorElem={innerCanvasElem}
+                isLightPaper={isLightPaper}
               />
               <QuickJumpPlugin
                 isOpen={quickJumpMode !== null}
