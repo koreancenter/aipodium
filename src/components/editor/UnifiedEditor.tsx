@@ -87,6 +87,8 @@ import {
   reorderToolbarGroups,
 } from './ToolbarModuleManager';
 import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
+import type { EditorLocationInfo } from './lexical/LineGutterPlugin';
+import type { QuickJumpMode } from './lexical/QuickJumpPlugin';
 import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
@@ -439,6 +441,8 @@ export interface UnifiedEditorProps {
   className?: string;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  showLineNumbers?: boolean;
+  quickJumpRequest?: { mode: QuickJumpMode; nonce: number } | null;
 
   // AI Settings props for client-side direct AI features
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
@@ -482,6 +486,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     className = '',
     isFullscreen = false,
     onToggleFullscreen,
+    showLineNumbers: externalShowLineNumbers,
+    quickJumpRequest,
     activeProvider,
     localEndpoint,
     selectedModel,
@@ -521,6 +527,29 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     }
   });
   const [isFindReplaceOpen, setIsFindReplaceOpen] = useState(false);
+  const [internalShowLineNumbers] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_line_numbers');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const effectiveShowLineNumbers =
+    externalShowLineNumbers !== undefined ? externalShowLineNumbers : internalShowLineNumbers;
+  const [quickJumpMode, setQuickJumpMode] = useState<QuickJumpMode | null>(null);
+  const [locationInfo, setLocationInfo] = useState<EditorLocationInfo>({
+    currentLine: 1,
+    totalLines: 1,
+    currentPage: 1,
+    totalPages: 1,
+  });
+
+  useEffect(() => {
+    if (quickJumpRequest) {
+      setQuickJumpMode(quickJumpRequest.mode);
+    }
+  }, [quickJumpRequest]);
   const [modulesPopoverOpen, setModulesPopoverOpen] = useState(false);
   const [modulesPopoverPos, setModulesPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 260 });
   const modulesTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -2826,6 +2855,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             isFindReplaceOpen={isFindReplaceOpen}
             onOpenFindReplace={() => setIsFindReplaceOpen(true)}
             onCloseFindReplace={() => setIsFindReplaceOpen(false)}
+            showLineNumbers={effectiveShowLineNumbers}
+            quickJumpMode={quickJumpMode}
+            onOpenQuickJump={(m) => setQuickJumpMode(m)}
+            onCloseQuickJump={() => setQuickJumpMode(null)}
+            onLocationChange={setLocationInfo}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}
@@ -2882,6 +2916,25 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 {getPaperSizeSpec(paperLayout.paperSize).label} · {paperLayout.orientation === 'landscape' ? '가로' : '세로'}
               </span>
             )}
+            <span className="h-3 w-px bg-white/[0.08] mx-1.5" />
+            <button
+              id="editor-jump-line-btn"
+              type="button"
+              onClick={() => setQuickJumpMode('line')}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="줄 번호로 이동"
+            >
+              줄 {locationInfo.currentLine} / {locationInfo.totalLines}
+            </button>
+            <button
+              id="editor-jump-page-btn"
+              type="button"
+              onClick={() => setQuickJumpMode('page')}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="페이지로 이동"
+            >
+              페이지 {locationInfo.currentPage} / {locationInfo.totalPages}
+            </button>
           </div>
 
           {/* Right: Live Document Stats */}

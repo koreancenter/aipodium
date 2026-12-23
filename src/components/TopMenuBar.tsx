@@ -46,6 +46,9 @@ export interface TopMenuBarProps {
   applyDefaultPanelsForCurrentDevice: () => void;
   isTocOpen: boolean;
   setIsTocOpen: (val: boolean | ((prev: boolean) => boolean)) => void;
+  showLineNumbers?: boolean;
+  setShowLineNumbers?: (val: boolean | ((prev: boolean) => boolean)) => void;
+  onOpenQuickJump?: (mode: 'line' | 'page') => void;
   editorTab: any;
   setEditorTab?: (tab: any) => void;
   onUpdateSessionEditorTab: (tab: any) => void;
@@ -117,6 +120,9 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
   applyDefaultPanelsForCurrentDevice,
   isTocOpen,
   setIsTocOpen,
+  showLineNumbers = true,
+  setShowLineNumbers,
+  onOpenQuickJump,
   editorTab,
   onUpdateSessionEditorTab,
   editorFontSize,
@@ -666,6 +672,52 @@ const MENU_DIVIDER_CLASS =
               <span>{t.documentToc}</span>
               <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">{isTocOpen ? t.open : t.closed}</span>
             </button>
+
+            {setShowLineNumbers && (
+              <button
+                id="view-menu-toggle-line-numbers"
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  setShowLineNumbers((prev: boolean) => !prev);
+                }}
+                className={MENU_ITEM_CLASS}
+              >
+                <span>줄 번호 표시</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
+                  {showLineNumbers ? t.show : t.hide}
+                </span>
+              </button>
+            )}
+
+            {onOpenQuickJump && (
+              <>
+                <button
+                  id="view-menu-jump-line"
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenQuickJump('line');
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <span>줄 번호로 이동</span>
+                  <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">Ctrl+G</span>
+                </button>
+                <button
+                  id="view-menu-jump-page"
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenQuickJump('page');
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <span>페이지로 이동</span>
+                  <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">Ctrl+Shift+G</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"

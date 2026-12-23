@@ -1584,6 +1584,21 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
   const [editorContent, setEditorContent] = useState<string>('');
   const [editorTab, setEditorTab] = useState<'wysiwyg' | 'vibe-canvas' | 'markdown' | 'edit' | 'split' | 'preview'>('wysiwyg');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
+  const [showLineNumbers, setShowLineNumbers] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_line_numbers');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [quickJumpRequest, setQuickJumpRequest] = useState<{ mode: 'line' | 'page'; nonce: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aipodium_editor_line_numbers', String(showLineNumbers));
+    } catch {}
+  }, [showLineNumbers]);
   const [activeTocIndex, setActiveTocIndex] = useState<number>(0);
   const tocItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [isSsotAuditorOpen, setIsSsotAuditorOpen] = useState<boolean>(false);
@@ -9351,6 +9366,9 @@ ${projectEvents
             applyDefaultPanelsForCurrentDevice={applyDefaultPanelsForCurrentDevice}
             isTocOpen={isTocOpen}
             setIsTocOpen={setIsTocOpen}
+            showLineNumbers={showLineNumbers}
+            setShowLineNumbers={setShowLineNumbers}
+            onOpenQuickJump={(mode) => setQuickJumpRequest({ mode, nonce: Date.now() })}
             editorTab={editorTab}
             setEditorTab={setEditorTab}
             onUpdateSessionEditorTab={handleSelectEditorViewMode}
@@ -10452,6 +10470,8 @@ ${projectEvents
                           onToggleDrawing={() => setIsDrawingOverlayOpen((prev) => !prev)}
                           onCloseDrawing={() => setIsDrawingOverlayOpen(false)}
                           isFullscreen={isSection1Collapsed && isSection3Collapsed}
+                          showLineNumbers={showLineNumbers}
+                          quickJumpRequest={quickJumpRequest}
                           onToggleFullscreen={() => {
                             const isFocus = isSection1Collapsed && isSection3Collapsed;
                             if (isFocus) {

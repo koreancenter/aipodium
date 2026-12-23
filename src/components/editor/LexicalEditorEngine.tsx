@@ -96,6 +96,12 @@ import { DocumentOutlinePlugin } from './lexical/DocumentOutlinePlugin';
 import { DocumentMinimapPlugin } from './lexical/DocumentMinimapPlugin';
 import { PageNavigationPlugin } from './lexical/PageNavigationPlugin';
 import { FindReplacePlugin } from './lexical/FindReplacePlugin';
+import {
+  LineGutterPlugin,
+  type EditorLineMetric,
+  type EditorLocationInfo,
+} from './lexical/LineGutterPlugin';
+import { QuickJumpPlugin, type QuickJumpMode } from './lexical/QuickJumpPlugin';
 import { PaperRuler } from './PaperRuler';
 import { ArrowUp } from 'lucide-react';
 import {
@@ -191,6 +197,11 @@ export interface LexicalEditorEngineProps {
   isFindReplaceOpen?: boolean;
   onOpenFindReplace?: () => void;
   onCloseFindReplace?: () => void;
+  showLineNumbers?: boolean;
+  quickJumpMode?: QuickJumpMode | null;
+  onOpenQuickJump?: (mode: QuickJumpMode) => void;
+  onCloseQuickJump?: () => void;
+  onLocationChange?: (info: EditorLocationInfo) => void;
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -959,6 +970,11 @@ export const LexicalEditorEngine = memo(
         isFindReplaceOpen = false,
         onOpenFindReplace,
         onCloseFindReplace,
+        showLineNumbers = true,
+        quickJumpMode = null,
+        onOpenQuickJump,
+        onCloseQuickJump,
+        onLocationChange,
       },
       ref
     ) => {
@@ -966,8 +982,40 @@ export const LexicalEditorEngine = memo(
       const [anchorElem, setAnchorElem] = useState<HTMLDivElement | null>(null);
       const [innerCanvasElem, setInnerCanvasElem] = useState<HTMLDivElement | null>(null);
       const [showScrollTop, setShowScrollTop] = useState(false);
+      const [lineMetrics, setLineMetrics] = useState<EditorLineMetric[]>([]);
+      const [locationInfo, setLocationInfo] = useState<EditorLocationInfo>({
+        currentLine: 1,
+        totalLines: 1,
+        currentPage: 1,
+        totalPages: 1,
+      });
+      const [flashLineNumber, setFlashLineNumber] = useState<number | null>(null);
+      const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
       const { language } = useLanguage();
       const tt = getEditorTranslations(language).tiptap;
+
+      const handleFlashLine = useCallback((lineNumber: number) => {
+        setFlashLineNumber(lineNumber);
+        if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = setTimeout(() => {
+          setFlashLineNumber(null);
+          flashTimerRef.current = null;
+        }, 1100);
+      }, []);
+
+      useEffect(() => {
+        return () => {
+          if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+        };
+      }, []);
+
+      const handleLocationUpdate = useCallback(
+        (info: EditorLocationInfo) => {
+          setLocationInfo(info);
+          onLocationChange?.(info);
+        },
+        [onLocationChange]
+      );
 
       useEffect(() => {
         if (!anchorElem) return;
@@ -1089,7 +1137,9 @@ export const LexicalEditorEngine = memo(
                           ? 'border-black/15 shadow-[0_18px_48px_-14px_rgba(0,0,0,0.55)]'
                           : 'border-white/[0.1] shadow-[0_20px_50px_-14px_rgba(0,0,0,0.8)]'
                       }`
-                    : `relative mx-auto w-full ${maxWidthClass} px-6 sm:px-10 py-8 min-h-full`
+                    : `relative mx-auto w-full ${maxWidthClass} ${
+                        showLineNumbers ? 'pl-12 sm:pl-14 pr-6 sm:pr-10 py-8' : 'px-6 sm:px-10 py-8'
+                      } min-h-full`
                 }
                 style={paperSheetStyle}
               >
@@ -1106,11 +1156,15 @@ export const LexicalEditorEngine = memo(
                   <ContentEditable
                     id="lexical-editor-canvas"
                     aria-label={editorMode === 'vibe-canvas' ? '바이브 캔버스' : '대화 에디터'}
-                    className="min-h-[65vh] outline-none select-text cursor-text focus:outline-none"
+                    className="relative z-[3] min-h-[65vh] outline-none select-text cursor-text focus:outline-none"
                   />
                 }
                 placeholder={
-                  <div className="pointer-events-none select-none absolute top-8 left-6 sm:left-10 text-sm text-[var(--text-tertiary)]">
+                  <div
+                    className={`pointer-events-none select-none absolute top-8 ${
+                      showLineNumbers && !isPaperView ? 'left-12 sm:left-14' : 'left-6 sm:left-10'
+                    } text-sm text-[var(--text-tertiary)]`}
+                  >
                     {placeholder ||
                       (editorMode === 'vibe-canvas'
                         ? "문서를 작성하거나 '/'를 눌러 콜아웃·수식·표·블록을 추가하세요..."
@@ -1137,6 +1191,30 @@ export const LexicalEditorEngine = memo(
                 isOpen={isFindReplaceOpen}
                 onOpen={() => onOpenFindReplace?.()}
                 onClose={() => onCloseFindReplace?.()}
+              />
+              <LineGutterPlugin
+                showLineNumbers={showLineNumbers}
+                anchorElem={innerCanvasElem}
+                scrollContainer={anchorElem}
+                isPaperView={isPaperView}
+                isLightPaper={isLightPaper}
+                paperHeightPx={paperHeightPx}
+                flashLineNumber={flashLineNumber}
+                onLocationChange={handleLocationUpdate}
+                onMetricsChange={setLineMetrics}
+              />
+              <QuickJumpPlugin
+                isOpen={quickJumpMode !== null}
+                initialMode={quickJumpMode || 'line'}
+                onOpen={(m) => onOpenQuickJump?.(m)}
+                onClose={() => onCloseQuickJump?.()}
+                scrollContainer={anchorElem}
+                anchorElem={innerCanvasElem}
+                paperHeightPx={paperHeightPx}
+                lineMetrics={lineMetrics}
+                locationInfo={locationInfo}
+                onFlashLine={handleFlashLine}
+                onToast={onToast}
               />
               <SlashCommandPlugin
                 editorMode={editorMode}

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
 import type { PaperLayoutSettings } from './PaperLayoutConfig';
+import type { EditorLocationInfo } from './lexical/LineGutterPlugin';
+import type { QuickJumpMode } from './lexical/QuickJumpPlugin';
 import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';
 import { getModelDisplayName } from '../../config/models.config';
 import {
@@ -43,6 +45,11 @@ export interface OptimizedEditorProps {
   isFindReplaceOpen?: boolean;
   onOpenFindReplace?: () => void;
   onCloseFindReplace?: () => void;
+  showLineNumbers?: boolean;
+  quickJumpMode?: QuickJumpMode | null;
+  onOpenQuickJump?: (mode: QuickJumpMode) => void;
+  onCloseQuickJump?: () => void;
+  onLocationChange?: (info: EditorLocationInfo) => void;
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
@@ -74,6 +81,11 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   isFindReplaceOpen = false,
   onOpenFindReplace,
   onCloseFindReplace,
+  showLineNumbers = true,
+  quickJumpMode = null,
+  onOpenQuickJump,
+  onCloseQuickJump,
+  onLocationChange,
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
@@ -341,6 +353,11 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           isFindReplaceOpen={isFindReplaceOpen}
           onOpenFindReplace={onOpenFindReplace}
           onCloseFindReplace={onCloseFindReplace}
+          showLineNumbers={showLineNumbers}
+          quickJumpMode={quickJumpMode}
+          onOpenQuickJump={onOpenQuickJump}
+          onCloseQuickJump={onCloseQuickJump}
+          onLocationChange={onLocationChange}
         />
       </React.Suspense>
     );
