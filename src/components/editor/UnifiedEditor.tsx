@@ -59,29 +59,192 @@ const OptimizedEditor = React.lazy(() =>
   import('./OptimizedEditor').then((module) => ({ default: module.OptimizedEditor }))
 );
 
-export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
+export type VibeFontFamilyId =
+  | 'sans'
+  | 'serif'
+  | 'noto-sans-kr'
+  | 'gowun-batang'
+  | 'ibm-plex-kr'
+  | 'inter'
+  | 'merriweather'
+  | 'playfair'
+  | 'lora'
+  | 'source-sans'
+  | 'noto-sans-jp'
+  | 'noto-serif-jp'
+  | 'noto-sans-sc'
+  | 'noto-serif-sc'
+  | 'noto-sans-tc'
+  | 'mono'
+  | 'fira-code'
+  | 'ibm-plex-mono';
+
+export type VibeFontCategory = 'ko' | 'en' | 'cjk' | 'mono';
 
 export interface VibeFontPreset {
   id: VibeFontFamilyId;
   label: string;
+  category: VibeFontCategory;
+  sample: string;
   stack: string;
+  googleFontHref?: string;
 }
 
+export const VIBE_FONT_CATEGORIES: readonly { id: VibeFontCategory; label: string }[] = [
+  { id: 'ko', label: '한국어' },
+  { id: 'en', label: '영문' },
+  { id: 'cjk', label: '일본어 · 중국어' },
+  { id: 'mono', label: '고정폭' },
+] as const;
+
 export const VIBE_FONT_PRESETS: VibeFontPreset[] = [
+  // 한국어
   {
     id: 'sans',
     label: '산세리프',
+    category: 'ko',
+    sample: '가',
     stack: "'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
   },
   {
     id: 'serif',
     label: '명조',
+    category: 'ko',
+    sample: '가',
     stack: "'Noto Serif KR', 'Batang', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap',
   },
+  {
+    id: 'noto-sans-kr',
+    label: '노토 산스',
+    category: 'ko',
+    sample: '가',
+    stack: "'Noto Sans KR', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'gowun-batang',
+    label: '고운 바탕',
+    category: 'ko',
+    sample: '가',
+    stack: "'Gowun Batang', 'Noto Serif KR', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap',
+  },
+  {
+    id: 'ibm-plex-kr',
+    label: 'IBM 플렉스 산스',
+    category: 'ko',
+    sample: '가',
+    stack: "'IBM Plex Sans KR', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap',
+  },
+
+  // 영문
+  {
+    id: 'inter',
+    label: 'Inter',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Inter', 'Pretendard', -apple-system, sans-serif",
+  },
+  {
+    id: 'source-sans',
+    label: 'Source Sans 3',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Source Sans 3', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap',
+  },
+  {
+    id: 'merriweather',
+    label: 'Merriweather',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Merriweather', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap',
+  },
+  {
+    id: 'lora',
+    label: 'Lora',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Lora', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap',
+  },
+  {
+    id: 'playfair',
+    label: 'Playfair Display',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Playfair Display', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap',
+  },
+
+  // 일본어 · 중국어 (CJK)
+  {
+    id: 'noto-sans-jp',
+    label: '일본어 고딕',
+    category: 'cjk',
+    sample: 'あ',
+    stack: "'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'noto-serif-jp',
+    label: '일본어 명조',
+    category: 'cjk',
+    sample: 'あ',
+    stack: "'Noto Serif JP', 'Hiragino Mincho ProN', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&display=swap',
+  },
+  {
+    id: 'noto-sans-sc',
+    label: '중국어 간체 고딕',
+    category: 'cjk',
+    sample: '汉',
+    stack: "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'noto-serif-sc',
+    label: '중국어 간체 명조',
+    category: 'cjk',
+    sample: '汉',
+    stack: "'Noto Serif SC', 'Songti SC', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap',
+  },
+  {
+    id: 'noto-sans-tc',
+    label: '중국어 번체 고딕',
+    category: 'cjk',
+    sample: '漢',
+    stack: "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap',
+  },
+
+  // 고정폭
   {
     id: 'mono',
     label: '모노',
+    category: 'mono',
+    sample: '</>',
     stack: "'JetBrains Mono', 'Fira Code', monospace",
+  },
+  {
+    id: 'fira-code',
+    label: 'Fira Code',
+    category: 'mono',
+    sample: '</>',
+    stack: "'Fira Code', 'JetBrains Mono', monospace",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap',
+  },
+  {
+    id: 'ibm-plex-mono',
+    label: 'IBM Plex Mono',
+    category: 'mono',
+    sample: '</>',
+    stack: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap',
   },
 ];
 
@@ -295,8 +458,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
     try {
       const saved = localStorage.getItem(VIBE_FONT_FAMILY_STORAGE_KEY);
-      if (saved === 'sans' || saved === 'serif' || saved === 'mono') {
-        return saved;
+      if (saved && VIBE_FONT_PRESETS.some((p) => p.id === saved)) {
+        return saved as VibeFontFamilyId;
       }
     } catch {}
     return 'sans';
@@ -454,14 +617,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     try {
       localStorage.setItem(VIBE_FONT_FAMILY_STORAGE_KEY, vibeFontFamily);
     } catch {}
-    if (vibeFontFamily === 'serif' && typeof document !== 'undefined') {
-      const existing = document.getElementById('vibe-noto-serif-kr-font');
-      if (!existing) {
-        const link = document.createElement('link');
-        link.id = 'vibe-noto-serif-kr-font';
-        link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap';
-        document.head.appendChild(link);
+    if (typeof document !== 'undefined') {
+      const preset = VIBE_FONT_PRESETS.find((p) => p.id === vibeFontFamily);
+      if (preset?.googleFontHref) {
+        const linkId = `vibe-google-font-${preset.id}`;
+        if (!document.getElementById(linkId)) {
+          const link = document.createElement('link');
+          link.id = linkId;
+          link.rel = 'stylesheet';
+          link.href = preset.googleFontHref;
+          document.head.appendChild(link);
+        }
       }
     }
   }, [vibeFontFamily]);
@@ -526,7 +692,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         if (triggerEl) {
           const btnRect = triggerEl.getBoundingClientRect();
           const containerRect = editorContainerRef.current.getBoundingClientRect();
-          const popoverWidth = next === 'font' ? 176 : 144;
+          const popoverWidth = next === 'font' ? 224 : 144;
           const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
           const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
           const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
@@ -1702,39 +1868,51 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-family-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-44 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-56 max-h-[340px] overflow-y-auto custom-scrollbar rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5 space-y-2 select-none"
           role="menu"
         >
-          {VIBE_FONT_PRESETS.map((preset) => {
-            const isSelected = preset.id === vibeFontFamily;
+          {VIBE_FONT_CATEGORIES.map((cat) => {
+            const presets = VIBE_FONT_PRESETS.filter((p) => p.category === cat.id);
             return (
-              <button
-                key={preset.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setVibeFontFamily(preset.id);
-                  setOpenTypographyMenu(null);
-                }}
-                className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
-                  isSelected
-                    ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
-                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
-                }`}
-                role="menuitemradio"
-                aria-checked={isSelected}
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className="text-xs w-5 text-center text-[var(--text-tertiary)]"
-                    style={{ fontFamily: preset.stack }}
-                  >
-                    가
-                  </span>
-                  <span style={{ fontFamily: preset.stack }}>{preset.label}</span>
-                </span>
-                {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
-              </button>
+              <div key={cat.id} className="space-y-0.5">
+                <div className="px-2 py-0.5 text-[10px] font-medium text-[var(--text-tertiary)]">
+                  {cat.label}
+                </div>
+                {presets.map((preset) => {
+                  const isSelected = preset.id === vibeFontFamily;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setVibeFontFamily(preset.id);
+                        setOpenTypographyMenu(null);
+                      }}
+                      className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                          : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                      }`}
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="text-xs w-6 text-center text-[var(--text-tertiary)] shrink-0"
+                          style={{ fontFamily: preset.stack }}
+                        >
+                          {preset.sample}
+                        </span>
+                        <span className="truncate" style={{ fontFamily: preset.stack }}>
+                          {preset.label}
+                        </span>
+                      </span>
+                      {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>

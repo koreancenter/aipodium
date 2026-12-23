@@ -71,8 +71,8 @@ export const CodeBlockHeaderPlugin: React.FC<CodeBlockHeaderPluginProps> = ({ an
 
       const anchorRect = anchorElem.getBoundingClientRect();
       const codeRect = domEl.getBoundingClientRect();
-      const top = Math.max(4, codeRect.top - anchorRect.top + anchorElem.scrollTop + 6);
-      const right = Math.max(12, anchorRect.right - codeRect.right + 8);
+      const top = Math.max(4, codeRect.top - anchorRect.top + 6);
+      const right = Math.max(8, anchorRect.right - codeRect.right + 8);
 
       setActiveCodeBlock({
         key,

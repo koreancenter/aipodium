@@ -75,7 +75,7 @@ export const DraggableBlockPlugin: React.FC<DraggableBlockPluginProps> = ({
 
       const anchorRect = anchorElem.getBoundingClientRect();
       const blockRect = found.dom.getBoundingClientRect();
-      const top = blockRect.top - anchorRect.top + anchorElem.scrollTop + 2;
+      const top = blockRect.top - anchorRect.top + 2;
       const left = Math.max(4, blockRect.left - anchorRect.left - 36);
       setHoveredBlock({ key: found.key, top, left });
     };
@@ -100,7 +100,7 @@ export const DraggableBlockPlugin: React.FC<DraggableBlockPluginProps> = ({
       const anchorRect = anchorElem.getBoundingClientRect();
       const rect = found.dom.getBoundingClientRect();
       const isBefore = e.clientY < rect.top + rect.height / 2;
-      const lineTop = (isBefore ? rect.top : rect.bottom) - anchorRect.top + anchorElem.scrollTop;
+      const lineTop = (isBefore ? rect.top : rect.bottom) - anchorRect.top;
       setDropLineTop(lineTop);
       dropTargetRef.current = { key: found.key, position: isBefore ? 'before' : 'after' };
     };

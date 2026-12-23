@@ -298,6 +298,7 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
 
   const [isTableActive, setIsTableActive] = useState(false);
   const [bubblePos, setBubblePos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [selectionRect, setSelectionRect] = useState<{ top: number; bottom: number; left: number; width: number } | undefined>(undefined);
   const [isBubbleVisible, setIsBubbleVisible] = useState(false);
   const [selectedText, setSelectedText] = useState('');
   const [activeMarks, setActiveMarks] = useState<{ bold: boolean; italic: boolean; code: boolean }>({
@@ -437,16 +438,21 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
         setSelectedText(text);
         onSelectionChange?.({ text, blockType });
 
-        // Compute bubble coordinates relative to container
+        // Compute bubble viewport coordinates directly from native Selection rect
         const domSel = window.getSelection();
-        const containerEl = containerRef.current;
-        if (domSel && domSel.rangeCount > 0 && containerEl) {
+        if (domSel && domSel.rangeCount > 0) {
           const rect = domSel.getRangeAt(0).getBoundingClientRect();
-          const containerRect = containerEl.getBoundingClientRect();
           if (rect.width > 0 || rect.height > 0) {
-            const top = Math.max(8, rect.top - containerRect.top + containerEl.scrollTop - 46);
-            const left = Math.max(8, rect.left - containerRect.left + rect.width / 2 - 180);
-            setBubblePos({ top, left });
+            setSelectionRect({
+              top: rect.top,
+              bottom: rect.bottom,
+              left: rect.left,
+              width: rect.width,
+            });
+            setBubblePos({
+              top: Math.max(8, rect.top - 46),
+              left: Math.max(8, rect.left + rect.width / 2 - 140),
+            });
             setIsBubbleVisible(true);
           }
         }
@@ -472,11 +478,19 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
     const unregUpdate = editor.registerUpdateListener(() => {
       syncFormatsAndSelection();
     });
+    const containerEl = containerRef.current;
+    const handleScrollOrResize = () => {
+      syncFormatsAndSelection();
+    };
+    containerEl?.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('resize', handleScrollOrResize);
     return () => {
       unregSel();
       unregUpdate();
+      containerEl?.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('resize', handleScrollOrResize);
     };
-  }, [editor, syncFormatsAndSelection]);
+  }, [editor, syncFormatsAndSelection, containerRef]);
 
   const executeCommand = useCallback(
     (formatType: string) => {
@@ -859,10 +873,12 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
         }}
       />
 
-      {/* Floating Inline AI Bubble Menu */}
+      {/* Floating Inline AI Bubble Menu (fixed viewport portal directly above selection) */}
       {!isTableActive && isBubbleVisible && (selectedText.trim().length > 0 || Boolean(reviewState)) && onAiEditText && (
         <TextFloatingBubbleMenu
           position={bubblePos}
+          fixedPosition={true}
+          selectionRect={selectionRect}
           selectedText={selectedText}
           onApplyFormat={handleBubbleApplyFormat}
           onClose={() => {
@@ -912,6 +928,7 @@ export const LexicalEditorEngine = memo(
     ) => {
       const containerRef = useRef<HTMLDivElement>(null);
       const [anchorElem, setAnchorElem] = useState<HTMLDivElement | null>(null);
+      const [innerCanvasElem, setInnerCanvasElem] = useState<HTMLDivElement | null>(null);
       const { language } = useLanguage();
       const tt = getEditorTranslations(language).tiptap;
 
@@ -940,6 +957,7 @@ export const LexicalEditorEngine = memo(
         >
           <LexicalComposer initialConfig={initialConfig}>
             <div
+              ref={setInnerCanvasElem}
               className={`relative mx-auto w-full ${maxWidthClass} px-6 sm:px-10 py-8 min-h-full`}
               style={{
                 fontSize: fontSize ? `${fontSize}px` : undefined,
@@ -982,13 +1000,13 @@ export const LexicalEditorEngine = memo(
                   input?.click();
                 }}
               />
-              <CodeBlockHeaderPlugin anchorElem={anchorElem} />
+              <CodeBlockHeaderPlugin anchorElem={innerCanvasElem} />
               {editorMode === 'vibe-canvas' && <TablePlugin hasCellMerge={true} hasCellBackgroundColor={true} />}
               {editorMode === 'vibe-canvas' && (
                 <TableActionPlugin enabled={true} anchorElem={anchorElem} />
               )}
               {editorMode === 'vibe-canvas' && (
-                <DraggableBlockPlugin anchorElem={anchorElem} enabled={true} />
+                <DraggableBlockPlugin anchorElem={innerCanvasElem} enabled={true} />
               )}
 
               <LexicalControllerPlugin

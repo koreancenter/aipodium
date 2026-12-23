@@ -22,6 +22,12 @@ test('Vibe Canvas Step 1 Part 1 — Editorial Typography & Scale Controls', asyn
     assert.ok(src.includes("'Noto Serif KR', 'Batang', Georgia, serif"));
     assert.ok(src.includes("label: '모노'"));
     assert.ok(src.includes("'JetBrains Mono', 'Fira Code', monospace"));
+    assert.ok(src.includes("label: 'Merriweather'"));
+    assert.ok(src.includes("label: 'Playfair Display'"));
+    assert.ok(src.includes("label: '일본어 고딕'"));
+    assert.ok(src.includes("label: '중국어 간체 고딕'"));
+    assert.ok(src.includes("label: '중국어 번체 고딕'"));
+    assert.ok(src.includes('VIBE_FONT_CATEGORIES'));
     assert.ok(src.includes('aipodium_vibe_font_family'));
     assert.ok(src.includes('id="vibe-font-family-dropdown"'));
     assert.ok(src.includes('id="vibe-font-family-trigger"'));

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bold,
   Italic,
@@ -53,6 +54,8 @@ export interface InlineRewriteReviewInfo {
 
 export interface TextFloatingBubbleMenuProps {
   position: { top: number; left: number };
+  fixedPosition?: boolean;
+  selectionRect?: { top: number; bottom: number; left: number; width: number };
   selectedText: string;
   onApplyFormat: (formatType: TextFormatAction) => void;
   onCleanText?: () => void;
@@ -171,6 +174,8 @@ export function detectSelectionContextType(text: string): SelectionContentKind {
 
 export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
   position,
+  fixedPosition = false,
+  selectionRect,
   selectedText,
   onApplyFormat,
   onClose,
@@ -207,13 +212,34 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
 
   useLayoutEffect(() => {
     if (!menuRef.current) return;
+    const menuWidth = menuRef.current.offsetWidth || 280;
+    const menuHeight = menuRef.current.offsetHeight || 38;
+
+    if (fixedPosition) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let finalLeft = selectionRect
+        ? selectionRect.left + selectionRect.width / 2 - menuWidth / 2
+        : position.left;
+      finalLeft = Math.max(8, Math.min(vw - menuWidth - 8, finalLeft));
+
+      let finalTop = selectionRect ? selectionRect.top - menuHeight - 8 : position.top;
+      if (finalTop < 52 && selectionRect) {
+        finalTop = Math.min(vh - menuHeight - 8, selectionRect.bottom + 8);
+      }
+      finalTop = Math.max(8, Math.min(vh - menuHeight - 8, finalTop));
+
+      setAdjustedStyle((prev) =>
+        prev.left === finalLeft && prev.top === finalTop ? prev : { top: finalTop, left: finalLeft }
+      );
+      return;
+    }
+
     const parent = menuRef.current.parentElement;
     if (!parent) return;
 
     const parentWidth = parent.clientWidth;
     const parentHeight = parent.clientHeight;
-    const menuWidth = menuRef.current.offsetWidth || 400;
-    const menuHeight = menuRef.current.offsetHeight || 40;
 
     const safeRightMargin = 16;
     const safeLeftMargin = 8;
@@ -240,7 +266,18 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
       if (prev.left === finalLeft && prev.top === finalTop) return prev;
       return { top: finalTop, left: finalLeft };
     });
-  }, [position.left, position.top, isDirectPromptOpen, Boolean(reviewState), contentKind]);
+  }, [
+    fixedPosition,
+    selectionRect?.top,
+    selectionRect?.bottom,
+    selectionRect?.left,
+    selectionRect?.width,
+    position.left,
+    position.top,
+    isDirectPromptOpen,
+    Boolean(reviewState),
+    contentKind,
+  ]);
 
   // Window/container resize observer for real-time safety
   useEffect(() => {
@@ -522,13 +559,15 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
     );
   };
 
-  return (
+  const menuNode = (
     <div
       ref={menuRef}
       id="text-floating-bubble-menu"
       style={{
+        position: fixedPosition ? 'fixed' : 'absolute',
         top: `${adjustedStyle.top}px`,
         left: `${adjustedStyle.left}px`,
+        zIndex: fixedPosition ? 9992 : undefined,
       }}
       onMouseDown={(e) => {
         // Prevent editor blur unless interacting directly with the inline input
@@ -537,7 +576,7 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
           e.preventDefault();
         }
       }}
-      className="absolute z-[var(--z-floating-menu)] flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-16px))] season-shell"
+      className={`${fixedPosition ? '' : 'absolute z-[var(--z-floating-menu)]'} flex flex-col bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.1] rounded-xl p-1 text-xs text-[var(--text-main)] select-none shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)] animate-in fade-in duration-100 max-w-[min(calc(100vw-16px),calc(100%-16px))] season-shell`}
     >
       {reviewState ? (
         /* Post-Rewrite Instant Review Bar (Icon-Only) */
@@ -734,4 +773,9 @@ export const TextFloatingBubbleMenu: React.FC<TextFloatingBubbleMenuProps> = ({
       )}
     </div>
   );
+
+  if (fixedPosition && typeof document !== 'undefined') {
+    return createPortal(menuNode, document.body);
+  }
+  return menuNode;
 };
