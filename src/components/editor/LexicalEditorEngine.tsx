@@ -50,6 +50,8 @@ import {
   INSERT_ORDERED_LIST_COMMAND,
   INSERT_CHECK_LIST_COMMAND,
   $isListNode,
+  $isListItemNode,
+  $getListDepth,
 } from '@lexical/list';
 import { CodeNode, CodeHighlightNode, $createCodeNode, $isCodeNode } from '@lexical/code';
 import { LinkNode, AutoLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link';
@@ -420,6 +422,12 @@ const LexicalControllerPlugin: React.FC<LexicalInternalPluginProps> = ({
         const fmt = element.getFormatType();
         if (fmt === 'center' || fmt === 'right') textAlign = fmt;
         indentLevel = element.getIndent();
+      }
+      if (listNode && $isListNode(listNode)) {
+        const listItemNode = $findMatchingParent(anchorNode, (n) => $isListItemNode(n));
+        const depthIndent = Math.max(0, $getListDepth(listNode) - 1);
+        const itemIndent = listItemNode && $isListItemNode(listItemNode) ? listItemNode.getIndent() : 0;
+        indentLevel = Math.max(indentLevel, depthIndent, itemIndent);
       }
 
       setActiveMarks({ bold, italic, code });

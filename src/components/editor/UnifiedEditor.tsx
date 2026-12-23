@@ -1516,7 +1516,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     if (groupId === 'typography') {
       if (!isVibeCanvasMode) return null;
       return (
-        <div ref={typographyMenuRef} className="flex items-center gap-0.5 shrink-0">
+        <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
           <div className="relative shrink-0" id="vibe-font-family-dropdown">
             <button
               ref={fontTriggerRef}
@@ -1524,16 +1524,18 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleToggleTypographyMenu('font')}
-              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              className={`h-6 px-2 rounded-md border transition flex items-center gap-1.5 max-w-[120px] cursor-pointer select-none shrink-0 ${
                 openTypographyMenu === 'font'
-                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                  ? 'bg-white/[0.08] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                  : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
               }`}
-              title={`문서 서체 선택 (${activeFontPreset.label})`}
+              title={`문서 서체 선택: ${activeFontPreset.label}`}
               aria-label="문서 서체 선택"
               aria-expanded={openTypographyMenu === 'font'}
             >
               <Type className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span className="text-[11px] font-medium truncate">{activeFontPreset.label}</span>
+              <ChevronDown className="w-3 h-3 shrink-0 opacity-60" strokeWidth={1.75} />
             </button>
           </div>
           <div className="relative shrink-0" id="vibe-font-size-control">
@@ -1543,16 +1545,18 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleToggleTypographyMenu('size')}
-              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              className={`h-6 px-1.5 rounded-md border transition flex items-center gap-1 cursor-pointer select-none shrink-0 ${
                 openTypographyMenu === 'size'
-                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                  ? 'bg-white/[0.08] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                  : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
               }`}
-              title={`글자 크기 (${vibeFontSize}px)`}
+              title={`글자 크기: ${vibeFontSize}px`}
               aria-label="글자 크기"
               aria-expanded={openTypographyMenu === 'size'}
             >
               <ALargeSmall className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span className="text-[11px] font-mono tabular-nums">{vibeFontSize}px</span>
+              <ChevronDown className="w-3 h-3 shrink-0 opacity-60" strokeWidth={1.75} />
             </button>
           </div>
           <div className="relative shrink-0" id="vibe-line-height-control">
@@ -1805,7 +1809,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 disabled={isRichTextMode && activeFormats.indentLevel <= 0}
                 className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
                   isRichTextMode && activeFormats.indentLevel <= 0
-                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    ? 'text-[var(--text-muted)]/60 cursor-not-allowed'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
                 }`}
                 title="내어쓰기"
@@ -1821,7 +1825,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 disabled={isRichTextMode && activeFormats.indentLevel >= 6}
                 className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
                   isRichTextMode && activeFormats.indentLevel >= 6
-                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    ? 'text-[var(--text-muted)]/60 cursor-not-allowed'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
                 }`}
                 title="들여쓰기"
@@ -2026,7 +2030,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         className="shrink-0 h-9 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center select-none z-10 text-xs overflow-x-auto scrollbar-none flex-nowrap"
       >
         <div
-          className={`mx-auto w-full ${canvasMaxWidthClass} px-6 sm:px-10 flex items-center justify-between gap-2 flex-nowrap`}
+          className={
+            isVibeCanvasMode
+              ? 'mx-auto w-fit min-w-0 px-4 sm:px-6 flex items-center justify-center gap-2 flex-nowrap'
+              : `mx-auto w-full ${canvasMaxWidthClass} px-6 sm:px-10 flex items-center justify-between gap-2 flex-nowrap`
+          }
         >
           {/* Left Section: Modular Functional Groups (Reorderable & Undockable) */}
           <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
@@ -2102,7 +2110,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           </div>
 
           {/* Right Section: Canvas Controls */}
-          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+          <div
+            className={`flex items-center gap-1.5 shrink-0 flex-nowrap ${
+              isVibeCanvasMode ? 'border-l border-white/[0.07] pl-2' : ''
+            }`}
+          >
             {isToolbarCustomized && (
               <button
                 id="toolbar-layout-reset-btn"
