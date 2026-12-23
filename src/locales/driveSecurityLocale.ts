@@ -198,7 +198,7 @@ const DRIVE_SECURITY_TRANSLATIONS = {
     roleAssignment: {
       roles: {
         chat: { title: '대화 및 질의', shortDesc: '좌측 패널 대화 및 코드 상담' },
-        inline: { title: '인라인 보조', shortDesc: '에디터 실시간 문장 및 코드 자동 완성' },
+        inline: { title: '인라인 보조', shortDesc: '에디터 인라인 번역·다듬기·요약 및 문장 보조' },
         planning: { title: '기획 및 종합', shortDesc: '통합 마크다운 문서 자동 생성' },
         ssot: { title: '기준 문서 생성', shortDesc: '기준 마스터 문서 생성 및 종합' },
         review: { title: '품질 검수 및 감사', shortDesc: '문서 모순점 및 누락 항목 정밀 검사' }
@@ -222,6 +222,8 @@ const DRIVE_SECURITY_TRANSLATIONS = {
       reset: '초기화',
       cloudModels: '클라우드 모델',
       localAi: '로컬 AI',
+      followChatModel: '채팅 모델과 동일',
+      defaultSyncLabel: '기본 연동',
       footerNote: '지정된 모델은 각 기능 실행 시 자동으로 호출됩니다.',
       cancel: '취소',
       saveRoles: '역할 모델 저장'
@@ -424,7 +426,7 @@ const DRIVE_SECURITY_TRANSLATIONS = {
     roleAssignment: {
       roles: {
         chat: { title: 'Chat and questions', shortDesc: 'Left panel chat and code consulting' },
-        inline: { title: 'Inline assist', shortDesc: 'Real-time sentence and code completion in the editor' },
+        inline: { title: 'Inline assist', shortDesc: 'Editor inline translate, refine, summarize & writing assist' },
         planning: { title: 'Planning and synthesis', shortDesc: 'Automatic generation of integrated Markdown documents' },
         ssot: { title: 'Reference document generation', shortDesc: 'Generate and consolidate the master reference document' },
         review: { title: 'Quality review and audit', shortDesc: 'Detailed check for contradictions and missing items' }
@@ -448,6 +450,8 @@ const DRIVE_SECURITY_TRANSLATIONS = {
       reset: 'Reset',
       cloudModels: 'Cloud models',
       localAi: 'Local AI',
+      followChatModel: 'Same as chat model',
+      defaultSyncLabel: 'Default',
       footerNote: 'Assigned models are called automatically when each feature runs.',
       cancel: 'Cancel',
       saveRoles: 'Save role models'

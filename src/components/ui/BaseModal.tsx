@@ -67,7 +67,7 @@ export function BaseModal({ children, titleId, onClose, className = '', overlayI
     <div
       id={overlayId}
       ref={overlayRef}
-      className={`fixed inset-0 flex items-center justify-center bg-[var(--bg-main)]/80 ${overlayClassName} ${nested ? 'z-[var(--z-modal-nested)]' : 'z-[var(--z-modal)]'}`}
+      className={`fixed inset-0 flex items-start justify-center pt-[7vh] sm:pt-[10vh] pb-6 overflow-y-auto bg-[var(--bg-main)]/75 ${overlayClassName} ${nested ? 'z-[var(--z-modal-nested)]' : 'z-[var(--z-modal)]'}`}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -79,7 +79,7 @@ export function BaseModal({ children, titleId, onClose, className = '', overlayI
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg text-[var(--text-main)] outline-none ${className}`}
+        className={`relative ap-glass-modal rounded-xl text-[var(--text-main)] outline-none ${className}`}
       >
         {children}
       </div>

@@ -192,7 +192,7 @@ test('8. Editor modularization structure verification', async () => {
   const editorDir = path.resolve(process.cwd(), 'src/components/editor');
   assert.ok(fs.existsSync(path.join(editorDir, 'UnifiedEditor.tsx')), 'UnifiedEditor.tsx must exist');
   assert.ok(fs.existsSync(path.join(editorDir, 'OptimizedEditor.tsx')), 'OptimizedEditor.tsx must exist');
-  assert.ok(fs.existsSync(path.join(editorDir, 'TiptapWysiwygEditor.tsx')), 'TiptapWysiwygEditor.tsx must exist');
+  assert.ok(fs.existsSync(path.join(editorDir, 'LexicalEditorEngine.tsx')), 'LexicalEditorEngine.tsx must exist');
   assert.ok(fs.existsSync(path.join(editorDir, 'TableGridPicker.tsx')), 'TableGridPicker.tsx must exist');
   assert.ok(fs.existsSync(path.join(editorDir, 'TableFloatingBubbleMenu.tsx')), 'TableFloatingBubbleMenu.tsx must exist');
   assert.ok(fs.existsSync(path.join(editorDir, 'TextFloatingBubbleMenu.tsx')), 'TextFloatingBubbleMenu.tsx must exist');

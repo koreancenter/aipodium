@@ -1,6 +1,6 @@
 /**
- * Consolidates Tiptap WYSIWYG, Markdown source editor, Table helpers, and Freeform drawing overlay
- * into a single controlled component.
+ * Consolidates Lexical Memo Editor ('대화 에디터'), Vibe Canvas ('바이브 캔버스'),
+ * Table helpers, and Freeform drawing overlay into a single controlled component.
  */
 
 import React, { useState, useCallback, useRef, useEffect, useMemo, Suspense } from 'react';
@@ -24,7 +24,6 @@ import {
   MoveHorizontal,
   PenLine,
   BookOpen,
-  Code2,
   PenTool,
   Maximize2,
   Minimize2,
@@ -38,14 +37,58 @@ import {
   IndentDecrease,
   Highlighter,
   Shapes,
-  ImagePlus
+  ImagePlus,
+  Info,
+  Sigma,
+  Scissors,
+  BarChart3,
+  GripVertical,
+  ExternalLink,
+  RotateCcw,
+  FileText,
+  ZoomIn,
+  ZoomOut,
+  ListTree,
+  Map as MapIcon,
+  AlignVerticalSpaceAround,
+  Type,
+  ALargeSmall,
+  SlidersHorizontal,
+  LayoutGrid,
+  Search,
+  Pin,
+  PinOff
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
-import type { TiptapWysiwygEditorRef, ActiveEditorFormats } from './TiptapWysiwygEditor';
+import { FloatingToolbarWindow } from './FloatingToolbarWindow';
+import {
+  type PaperLayoutSettings,
+  PAPER_SIZE_SPECS,
+  PAPER_MARGIN_SPECS,
+  MIN_EDITOR_ZOOM,
+  MAX_EDITOR_ZOOM,
+  getPaperSizeSpec,
+  buildDynamicPrintPageCss,
+  loadPaperLayout,
+  savePaperLayout,
+} from './PaperLayoutConfig';
+import {
+  type ToolbarGroupId,
+  type ToolbarLayoutState,
+  DEFAULT_TOOLBAR_ORDER,
+  TOOLBAR_GROUP_LABELS,
+  createDefaultToolbarLayout,
+  loadToolbarLayout,
+  saveToolbarLayout,
+  reorderToolbarGroups,
+} from './ToolbarModuleManager';
+import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
+import type { EditorLocationInfo } from './lexical/LineGutterPlugin';
+import type { QuickJumpMode } from './lexical/QuickJumpPlugin';
 import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
 import { ACCEPTED_IMAGE_INPUT_ACCEPT, processImageOrSvgFile } from '../../utils/imageUploadHelper';
@@ -56,29 +99,192 @@ const OptimizedEditor = React.lazy(() =>
   import('./OptimizedEditor').then((module) => ({ default: module.OptimizedEditor }))
 );
 
-export type VibeFontFamilyId = 'sans' | 'serif' | 'mono';
+export type VibeFontFamilyId =
+  | 'sans'
+  | 'serif'
+  | 'noto-sans-kr'
+  | 'gowun-batang'
+  | 'ibm-plex-kr'
+  | 'inter'
+  | 'merriweather'
+  | 'playfair'
+  | 'lora'
+  | 'source-sans'
+  | 'noto-sans-jp'
+  | 'noto-serif-jp'
+  | 'noto-sans-sc'
+  | 'noto-serif-sc'
+  | 'noto-sans-tc'
+  | 'mono'
+  | 'fira-code'
+  | 'ibm-plex-mono';
+
+export type VibeFontCategory = 'ko' | 'en' | 'cjk' | 'mono';
 
 export interface VibeFontPreset {
   id: VibeFontFamilyId;
   label: string;
+  category: VibeFontCategory;
+  sample: string;
   stack: string;
+  googleFontHref?: string;
 }
 
+export const VIBE_FONT_CATEGORIES: readonly { id: VibeFontCategory; label: string }[] = [
+  { id: 'ko', label: '한국어' },
+  { id: 'en', label: '영문' },
+  { id: 'cjk', label: '일본어 · 중국어' },
+  { id: 'mono', label: '고정폭' },
+] as const;
+
 export const VIBE_FONT_PRESETS: VibeFontPreset[] = [
+  // 한국어
   {
     id: 'sans',
     label: '산세리프',
+    category: 'ko',
+    sample: '가',
     stack: "'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
   },
   {
     id: 'serif',
     label: '명조',
+    category: 'ko',
+    sample: '가',
     stack: "'Noto Serif KR', 'Batang', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap',
   },
+  {
+    id: 'noto-sans-kr',
+    label: '노토 산스',
+    category: 'ko',
+    sample: '가',
+    stack: "'Noto Sans KR', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'gowun-batang',
+    label: '고운 바탕',
+    category: 'ko',
+    sample: '가',
+    stack: "'Gowun Batang', 'Noto Serif KR', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap',
+  },
+  {
+    id: 'ibm-plex-kr',
+    label: 'IBM 플렉스 산스',
+    category: 'ko',
+    sample: '가',
+    stack: "'IBM Plex Sans KR', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap',
+  },
+
+  // 영문
+  {
+    id: 'inter',
+    label: 'Inter',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Inter', 'Pretendard', -apple-system, sans-serif",
+  },
+  {
+    id: 'source-sans',
+    label: 'Source Sans 3',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Source Sans 3', 'Pretendard', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap',
+  },
+  {
+    id: 'merriweather',
+    label: 'Merriweather',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Merriweather', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap',
+  },
+  {
+    id: 'lora',
+    label: 'Lora',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Lora', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap',
+  },
+  {
+    id: 'playfair',
+    label: 'Playfair Display',
+    category: 'en',
+    sample: 'Aa',
+    stack: "'Playfair Display', 'Noto Serif KR', Georgia, serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap',
+  },
+
+  // 일본어 · 중국어 (CJK)
+  {
+    id: 'noto-sans-jp',
+    label: '일본어 고딕',
+    category: 'cjk',
+    sample: 'あ',
+    stack: "'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'noto-serif-jp',
+    label: '일본어 명조',
+    category: 'cjk',
+    sample: 'あ',
+    stack: "'Noto Serif JP', 'Hiragino Mincho ProN', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&display=swap',
+  },
+  {
+    id: 'noto-sans-sc',
+    label: '중국어 간체 고딕',
+    category: 'cjk',
+    sample: '汉',
+    stack: "'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap',
+  },
+  {
+    id: 'noto-serif-sc',
+    label: '중국어 간체 명조',
+    category: 'cjk',
+    sample: '汉',
+    stack: "'Noto Serif SC', 'Songti SC', serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap',
+  },
+  {
+    id: 'noto-sans-tc',
+    label: '중국어 번체 고딕',
+    category: 'cjk',
+    sample: '漢',
+    stack: "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap',
+  },
+
+  // 고정폭
   {
     id: 'mono',
     label: '모노',
+    category: 'mono',
+    sample: '</>',
     stack: "'JetBrains Mono', 'Fira Code', monospace",
+  },
+  {
+    id: 'fira-code',
+    label: 'Fira Code',
+    category: 'mono',
+    sample: '</>',
+    stack: "'Fira Code', 'JetBrains Mono', monospace",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap',
+  },
+  {
+    id: 'ibm-plex-mono',
+    label: 'IBM Plex Mono',
+    category: 'mono',
+    sample: '</>',
+    stack: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+    googleFontHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap',
   },
 ];
 
@@ -187,13 +393,13 @@ export function computeDocumentTextStats(rawValue: string | null | undefined): D
   };
 }
 
-export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'markdown';
+export type EditorViewMode = 'wysiwyg' | 'vibe-canvas' | 'edit';
 
 export function normalizeUnifiedEditorMode(rawMode: string | null | undefined): string {
   if (!rawMode) return 'wysiwyg';
   if (rawMode === 'vibe' || rawMode === 'vibe-canvas') return 'vibe-canvas';
-  if (rawMode === 'edit' || rawMode === 'markdown') return 'markdown';
-  if (rawMode === 'split' || rawMode === 'preview') return rawMode;
+  if (rawMode === 'edit') return 'edit';
+  if (rawMode === 'preview') return 'preview';
   return 'wysiwyg';
 }
 
@@ -221,7 +427,7 @@ export interface UnifiedEditorProps {
   onFocus?: () => void;
   onSelectionChange?: (selection: EditorSelectionContext | null) => void;
   editorRef?: React.RefObject<HTMLTextAreaElement | null>;
-  tiptapRef?: React.Ref<TiptapWysiwygEditorRef>;
+  tiptapRef?: React.Ref<LexicalEditorRef>;
   ref?: React.Ref<UnifiedEditorRef>;
   apiRef?: React.Ref<UnifiedEditorRef>;
   isDrawingOpen?: boolean;
@@ -235,11 +441,14 @@ export interface UnifiedEditorProps {
   className?: string;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  showLineNumbers?: boolean;
+  quickJumpRequest?: { mode: QuickJumpMode; nonce: number } | null;
 
   // AI Settings props for client-side direct AI features
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
+  onOpenInlineModelSettings?: () => void;
   cloudApiKey?: string;
   apiKeys?: Record<string, string>;
 }
@@ -277,21 +486,81 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     className = '',
     isFullscreen = false,
     onToggleFullscreen,
+    showLineNumbers: externalShowLineNumbers,
+    quickJumpRequest,
     activeProvider,
     localEndpoint,
     selectedModel,
+    onOpenInlineModelSettings,
     cloudApiKey,
     apiKeys,
   } = props;
   const [internalMode, setInternalMode] = useState<string>(() => normalizeUnifiedEditorMode(mode));
   const isRichTextMode = internalMode === 'wysiwyg' || internalMode === 'vibe-canvas';
   const isVibeCanvasMode = internalMode === 'vibe-canvas';
-  const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide'>('standard');
+  const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide' | 'full'>('wide');
+  const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayoutState>(() => loadToolbarLayout());
+  const [draggingGroupId, setDraggingGroupId] = useState<ToolbarGroupId | null>(null);
+  const [paperLayout, setPaperLayout] = useState<PaperLayoutSettings>(() => loadPaperLayout());
+  const [paperPopoverOpen, setPaperPopoverOpen] = useState(false);
+  const [paperPopoverPos, setPaperPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 240 });
+  const [showOutline, setShowOutline] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aipodium_editor_outline_open') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showMinimap, setShowMinimap] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_minimap_open');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [typewriterScroll, setTypewriterScroll] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aipodium_editor_typewriter_scroll') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isFindReplaceOpen, setIsFindReplaceOpen] = useState(false);
+  const [internalShowLineNumbers] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_line_numbers');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const effectiveShowLineNumbers =
+    externalShowLineNumbers !== undefined ? externalShowLineNumbers : internalShowLineNumbers;
+  const [quickJumpMode, setQuickJumpMode] = useState<QuickJumpMode | null>(null);
+  const [locationInfo, setLocationInfo] = useState<EditorLocationInfo>({
+    currentLine: 1,
+    totalLines: 1,
+    currentPage: 1,
+    totalPages: 1,
+  });
+
+  useEffect(() => {
+    if (quickJumpRequest) {
+      setQuickJumpMode(quickJumpRequest.mode);
+    }
+  }, [quickJumpRequest]);
+  const [modulesPopoverOpen, setModulesPopoverOpen] = useState(false);
+  const [modulesPopoverPos, setModulesPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 260 });
+  const modulesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const modulesPopoverRef = useRef<HTMLDivElement | null>(null);
+  const paperTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const paperPopoverRef = useRef<HTMLDivElement | null>(null);
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
     try {
       const saved = localStorage.getItem(VIBE_FONT_FAMILY_STORAGE_KEY);
-      if (saved === 'sans' || saved === 'serif' || saved === 'mono') {
-        return saved;
+      if (saved && VIBE_FONT_PRESETS.some((p) => p.id === saved)) {
+        return saved as VibeFontFamilyId;
       }
     } catch {}
     return 'sans';
@@ -365,7 +634,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     canRedo: false,
   });
   const internalEditorRef = useRef<HTMLTextAreaElement | null>(null);
-  const internalTiptapRef = useRef<TiptapWysiwygEditorRef | null>(null);
+  const internalTiptapRef = useRef<LexicalEditorRef | null>(null);
   const markdownImageInputRef = useRef<HTMLInputElement | null>(null);
   const editorContainerRef = useRef<HTMLDivElement | null>(null);
   const docStats = useMemo(() => computeDocumentTextStats(value), [value]);
@@ -420,8 +689,202 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   }, [onToggleFullscreen]);
 
   const handleToggleCanvasWidth = useCallback(() => {
-    setCanvasWidth((prev) => (prev === 'standard' ? 'wide' : 'standard'));
+    setCanvasWidth((prev) => (prev === 'wide' ? 'full' : prev === 'full' ? 'standard' : 'wide'));
   }, []);
+
+  useEffect(() => {
+    saveToolbarLayout(toolbarLayout);
+  }, [toolbarLayout]);
+
+  useEffect(() => {
+    savePaperLayout(paperLayout);
+    if (typeof document !== 'undefined') {
+      const styleId = 'vibe-dynamic-page-style';
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = buildDynamicPrintPageCss(paperLayout);
+    }
+  }, [paperLayout]);
+
+  useEffect(() => {
+    if (!paperPopoverOpen && !modulesPopoverOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as globalThis.Node;
+      if (
+        paperPopoverOpen &&
+        paperPopoverRef.current &&
+        !paperPopoverRef.current.contains(target) &&
+        (!paperTriggerRef.current || !paperTriggerRef.current.contains(target))
+      ) {
+        setPaperPopoverOpen(false);
+      }
+      if (
+        modulesPopoverOpen &&
+        modulesPopoverRef.current &&
+        !modulesPopoverRef.current.contains(target) &&
+        (!modulesTriggerRef.current || !modulesTriggerRef.current.contains(target))
+      ) {
+        setModulesPopoverOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPaperPopoverOpen(false);
+        setModulesPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [paperPopoverOpen, modulesPopoverOpen]);
+
+  const handleToggleModulesPopover = useCallback(() => {
+    setOpenTypographyMenu(null);
+    setColorPopoverOpen(false);
+    setPaperPopoverOpen(false);
+    setModulesPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && modulesTriggerRef.current && editorContainerRef.current) {
+        const btnRect = modulesTriggerRef.current.getBoundingClientRect();
+        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        const popoverWidth = 208;
+        const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+        const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+        const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+        setModulesPopoverPos({ top, left });
+      }
+      return next;
+    });
+  }, []);
+
+  const handleTogglePaperViewMode = useCallback(() => {
+    setPaperPopoverOpen(false);
+    setPaperLayout((prev) => ({
+      ...prev,
+      viewMode: prev.viewMode === 'paper' ? 'continuous' : 'paper',
+    }));
+  }, []);
+
+  const handleTogglePaperPopover = useCallback(() => {
+    setOpenTypographyMenu(null);
+    setColorPopoverOpen(false);
+    setPaperPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && paperTriggerRef.current && editorContainerRef.current) {
+        const btnRect = paperTriggerRef.current.getBoundingClientRect();
+        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        const popoverWidth = 256;
+        const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+        const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+        const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+        setPaperPopoverPos({ top, left });
+      }
+      return next;
+    });
+  }, []);
+
+  const handleAdjustZoom = useCallback((delta: number) => {
+    setPaperLayout((prev) => ({
+      ...prev,
+      zoom: Math.max(MIN_EDITOR_ZOOM, Math.min(MAX_EDITOR_ZOOM, prev.zoom + delta)),
+    }));
+  }, []);
+
+  const handleToggleOutline = useCallback(() => {
+    setShowOutline((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('aipodium_editor_outline_open', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleToggleMinimap = useCallback(() => {
+    setShowMinimap((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('aipodium_editor_minimap_open', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleToggleTypewriterScroll = useCallback(() => {
+    setTypewriterScroll((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('aipodium_editor_typewriter_scroll', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleUndockGroup = useCallback((groupId: ToolbarGroupId, anchorRect?: DOMRect) => {
+    const x = anchorRect ? Math.max(16, Math.min(window.innerWidth - 280, Math.round(anchorRect.left))) : 120;
+    const y = anchorRect ? Math.max(84, Math.round(anchorRect.bottom + 14)) : 120;
+    setToolbarLayout((prev) => ({
+      ...prev,
+      floating: {
+        ...prev.floating,
+        [groupId]: { x, y, collapsed: false },
+      },
+    }));
+  }, []);
+
+  const handleDockGroup = useCallback((groupId: ToolbarGroupId) => {
+    setToolbarLayout((prev) => {
+      const nextFloating = { ...prev.floating };
+      delete nextFloating[groupId];
+      return { ...prev, floating: nextFloating };
+    });
+  }, []);
+
+  const handleMoveFloatingGroup = useCallback((groupId: ToolbarGroupId, pos: { x: number; y: number }) => {
+    setToolbarLayout((prev) => ({
+      ...prev,
+      floating: {
+        ...prev.floating,
+        [groupId]: {
+          ...(prev.floating[groupId] || {}),
+          x: pos.x,
+          y: pos.y,
+        },
+      },
+    }));
+  }, []);
+
+  const handleToggleFloatingCollapse = useCallback((groupId: ToolbarGroupId) => {
+    setToolbarLayout((prev) => {
+      const current = prev.floating[groupId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        floating: {
+          ...prev.floating,
+          [groupId]: { ...current, collapsed: !current.collapsed },
+        },
+      };
+    });
+  }, []);
+
+  const handleResetToolbarLayout = useCallback(() => {
+    setToolbarLayout(createDefaultToolbarLayout());
+  }, []);
+
+  const isToolbarCustomized =
+    Object.keys(toolbarLayout.floating).length > 0 ||
+    toolbarLayout.order.some((id, idx) => id !== DEFAULT_TOOLBAR_ORDER[idx]);
+
+  const canvasMaxWidthClass =
+    canvasWidth === 'full' ? 'max-w-none' : canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl';
 
   // Keep internal mode in sync with incoming mode prop
   useEffect(() => {
@@ -449,14 +912,17 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     try {
       localStorage.setItem(VIBE_FONT_FAMILY_STORAGE_KEY, vibeFontFamily);
     } catch {}
-    if (vibeFontFamily === 'serif' && typeof document !== 'undefined') {
-      const existing = document.getElementById('vibe-noto-serif-kr-font');
-      if (!existing) {
-        const link = document.createElement('link');
-        link.id = 'vibe-noto-serif-kr-font';
-        link.rel = 'stylesheet';
-        link.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap';
-        document.head.appendChild(link);
+    if (typeof document !== 'undefined') {
+      const preset = VIBE_FONT_PRESETS.find((p) => p.id === vibeFontFamily);
+      if (preset?.googleFontHref) {
+        const linkId = `vibe-google-font-${preset.id}`;
+        if (!document.getElementById(linkId)) {
+          const link = document.createElement('link');
+          link.id = linkId;
+          link.rel = 'stylesheet';
+          link.href = preset.googleFontHref;
+          document.head.appendChild(link);
+        }
       }
     }
   }, [vibeFontFamily]);
@@ -521,7 +987,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         if (triggerEl) {
           const btnRect = triggerEl.getBoundingClientRect();
           const containerRect = editorContainerRef.current.getBoundingClientRect();
-          const popoverWidth = next === 'font' ? 176 : 144;
+          const popoverWidth = next === 'font' ? 224 : 144;
           const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
           const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
           const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
@@ -566,7 +1032,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   );
 
   const handleTiptapRef = useCallback(
-    (instance: TiptapWysiwygEditorRef | null) => {
+    (instance: LexicalEditorRef | null) => {
       internalTiptapRef.current = instance;
       if (typeof tiptapRef === 'function') {
         tiptapRef(instance);
@@ -578,128 +1044,36 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   );
 
   // Map UnifiedEditor mode to underlying tab
-  const mappedEditorTab: 'wysiwyg' | 'edit' | 'split' | 'preview' =
-    isRichTextMode
-      ? 'wysiwyg'
-      : internalMode === 'split'
-      ? 'split'
+  const mappedEditorTab: 'wysiwyg' | 'vibe-canvas' | 'edit' | 'preview' =
+    internalMode === 'vibe-canvas'
+      ? 'vibe-canvas'
+      : internalMode === 'edit'
+      ? 'edit'
       : internalMode === 'preview'
       ? 'preview'
-      : 'edit';
+      : 'wysiwyg';
 
-  // Dual-Mode formatting handler
+  // Lexical & Code formatting handler
   const applyFormat = useCallback(
     (action: string, options?: { rows?: number; cols?: number }) => {
       const isWysiwyg = isRichTextMode;
 
       if (isWysiwyg) {
-        const tiptap = internalTiptapRef.current;
-        if (tiptap) {
+        const lexical = internalTiptapRef.current;
+        if (lexical) {
           if (action === 'undo') {
-            tiptap.undo?.();
+            lexical.undo?.();
             return;
           }
           if (action === 'redo') {
-            tiptap.redo?.();
+            lexical.redo?.();
             return;
           }
-          const editor = tiptap.getEditor ? tiptap.getEditor() : null;
-          if (editor) {
-            switch (action) {
-              case 'bold':
-                editor.chain().focus().toggleBold().run();
-                break;
-              case 'italic':
-                editor.chain().focus().toggleItalic().run();
-                break;
-              case 'h1':
-                editor.chain().focus().toggleHeading({ level: 1 }).run();
-                break;
-              case 'h2':
-                editor.chain().focus().toggleHeading({ level: 2 }).run();
-                break;
-              case 'h3':
-                editor.chain().focus().toggleHeading({ level: 3 }).run();
-                break;
-              case 'bullet':
-              case 'bulletList':
-                editor.chain().focus().toggleBulletList().run();
-                break;
-              case 'number':
-              case 'orderedList':
-                editor.chain().focus().toggleOrderedList().run();
-                break;
-              case 'task':
-              case 'taskList':
-                editor.chain().focus().toggleTaskList().run();
-                break;
-              case 'quote':
-              case 'blockquote':
-                editor.chain().focus().toggleBlockquote().run();
-                break;
-              case 'codeblock':
-              case 'codeBlock':
-                editor.chain().focus().toggleCodeBlock().run();
-                break;
-              case 'code':
-                editor.chain().focus().toggleCode().run();
-                break;
-              case 'rule':
-              case 'horizontalRule':
-                editor.chain().focus().setHorizontalRule().run();
-                break;
-              case 'strike':
-              case 'strikethrough':
-                editor.chain().focus().toggleStrike().run();
-                break;
-              case 'alignLeft':
-                (editor.chain().focus() as any).setTextAlign('left').run();
-                break;
-              case 'alignCenter':
-                (editor.chain().focus() as any).setTextAlign('center').run();
-                break;
-              case 'alignRight':
-                (editor.chain().focus() as any).setTextAlign('right').run();
-                break;
-              case 'indent':
-                (editor.chain().focus() as any).increaseIndent().run();
-                break;
-              case 'outdent':
-                (editor.chain().focus() as any).decreaseIndent().run();
-                break;
-              case 'table': {
-                const r = options?.rows || 3;
-                const c = options?.cols || 3;
-                if (editor.commands.insertTable) {
-                  editor.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run();
-                } else if (tiptap.insertTable) {
-                  tiptap.insertTable(r, c);
-                }
-                break;
-              }
-              case 'diagram':
-              case 'diagramBlock':
-                (editor.chain().focus() as any).setDiagramBlock().run();
-                break;
-              default:
-                if (action.startsWith('textColor:')) {
-                  const colorVal = action.slice('textColor:'.length);
-                  (editor.chain().focus() as any).setTextColor(colorVal === 'inherit' ? null : colorVal).run();
-                } else if (action.startsWith('textHighlight:')) {
-                  const bgVal = action.slice('textHighlight:'.length);
-                  (editor.chain().focus() as any).setTextHighlight(bgVal === 'none' ? null : bgVal).run();
-                } else {
-                  tiptap.executeCommand(action);
-                }
-                break;
-            }
-          } else {
-            if (action === 'table') {
-              tiptap.insertTable?.(options?.rows || 3, options?.cols || 3);
-            } else {
-              tiptap.executeCommand(action);
-            }
+          if (action === 'table') {
+            lexical.insertTable?.(options?.rows || 3, options?.cols || 3);
+            return;
           }
+          lexical.executeCommand(action);
         }
         return;
       }
@@ -1027,11 +1401,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const handleRequestAiDraft = useCallback(() => {
     let cursorContext = '';
     if (isRichTextMode) {
-      const editor = internalTiptapRef.current?.getEditor?.();
-      if (editor) {
-        const { from } = editor.state.selection;
-        cursorContext = editor.state.doc.textBetween(Math.max(0, from - 600), from, '\n').trim();
-      }
+      cursorContext = (value || '').slice(-600).trim();
     } else if (activeEditorRef.current) {
       const pos = activeEditorRef.current.selectionStart || 0;
       cursorContext = (value || '').slice(Math.max(0, pos - 600), pos).trim();
@@ -1171,95 +1541,79 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
   const shouldUseOverlayFullscreen = !onToggleFullscreen && internalFullscreen;
 
-  return (
-    <div
-      ref={editorContainerRef}
-      spellCheck={false}
-      className={`${
-        shouldUseOverlayFullscreen
-          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
-          : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
-      } ${className}`}
-      style={{
-        '--editor-font-size': `${vibeFontSize}px`,
-        '--vibe-font-family': activeFontPreset.stack,
-        '--vibe-line-height': String(vibeLineHeight),
-      } as React.CSSProperties}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleCursorActivity}
-      onClick={handleCursorActivity}
-    >
-      {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
-      <div
-        id="unified-editor-top-toolbar"
-        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
-      >
-        {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
-        <div className="flex items-center shrink-0 flex-nowrap">
-          {isVibeCanvasMode && (
-            <>
-              <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
-            {/* Font Family Switcher */}
-            <div className="relative shrink-0" id="vibe-font-family-dropdown">
-              <button
-                ref={fontTriggerRef}
-                id="vibe-font-family-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('font')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0"
-                title="문서 서체 선택"
-                aria-label="문서 서체 선택"
-                aria-expanded={openTypographyMenu === 'font'}
-              >
-                <span style={{ fontFamily: activeFontPreset.stack }}>{activeFontPreset.label}</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
+  const renderToolbarGroupContent = (groupId: ToolbarGroupId): React.ReactNode => {
+    if (groupId === 'typography') {
+      if (!isVibeCanvasMode) return null;
+      return (
+        <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
+          <div className="relative shrink-0" id="vibe-font-family-dropdown">
+            <button
+              ref={fontTriggerRef}
+              id="vibe-font-family-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('font')}
+              className={`h-6 px-2 rounded-md border transition flex items-center gap-1.5 max-w-[120px] cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'font'
+                  ? 'bg-white/[0.08] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                  : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
+              }`}
+              title={`문서 서체 선택: ${activeFontPreset.label}`}
+              aria-label="문서 서체 선택"
+              aria-expanded={openTypographyMenu === 'font'}
+            >
+              <Type className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span className="text-[11px] font-medium truncate">{activeFontPreset.label}</span>
+              <ChevronDown className="w-3 h-3 shrink-0 opacity-60" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="relative shrink-0" id="vibe-font-size-control">
+            <button
+              ref={sizeTriggerRef}
+              id="vibe-font-size-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('size')}
+              className={`h-6 px-1.5 rounded-md border transition flex items-center gap-1 cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'size'
+                  ? 'bg-white/[0.08] border-[var(--accent-primary)]/50 text-[var(--accent-primary)]'
+                  : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06]'
+              }`}
+              title={`글자 크기: ${vibeFontSize}px`}
+              aria-label="글자 크기"
+              aria-expanded={openTypographyMenu === 'size'}
+            >
+              <ALargeSmall className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span className="text-[11px] font-mono tabular-nums">{vibeFontSize}px</span>
+              <ChevronDown className="w-3 h-3 shrink-0 opacity-60" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="relative shrink-0" id="vibe-line-height-control">
+            <button
+              ref={lineHeightTriggerRef}
+              id="vibe-line-height-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('lineHeight')}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'lineHeight'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={`줄간격 (${vibeLineHeight})`}
+              aria-label="줄간격"
+              aria-expanded={openTypographyMenu === 'lineHeight'}
+            >
+              <AlignJustify className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      );
+    }
 
-            {/* Base Font Size Control */}
-            <div className="relative shrink-0" id="vibe-font-size-control">
-              <button
-                ref={sizeTriggerRef}
-                id="vibe-font-size-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('size')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-                title="글자 크기"
-                aria-label="글자 크기"
-                aria-expanded={openTypographyMenu === 'size'}
-              >
-                <span>{vibeFontSize}px</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {/* Line-Height Selector Control */}
-            <div className="relative shrink-0" id="vibe-line-height-control">
-              <button
-                ref={lineHeightTriggerRef}
-                id="vibe-line-height-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('lineHeight')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-                title="줄간격"
-                aria-label="줄간격"
-                aria-expanded={openTypographyMenu === 'lineHeight'}
-              >
-                <AlignJustify className="w-3 h-3 opacity-65 shrink-0" strokeWidth={1.75} />
-                <span>{vibeLineHeight}</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
-              </div>
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1.5 shrink-0" />
-            </>
-          )}
-
-          <div className="flex items-center gap-0.5 shrink-0 whitespace-nowrap">
-          {/* History: Undo, Redo */}
+    if (groupId === 'history') {
+      return (
+        <>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1290,10 +1644,13 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Redo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+        </>
+      );
+    }
 
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Structure: Heading1, Heading2, Heading3 */}
+    if (groupId === 'formatting') {
+      return (
+        <>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1336,10 +1693,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Heading3 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Inline Format: Bold, Italic, Strikethrough, Code */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1396,39 +1749,42 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Code className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+          {isVibeCanvasMode && (
+            <button
+              ref={colorButtonRef}
+              id="vibe-color-highlight-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleColorPopover}
+              className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                colorPopoverOpen || (isRichTextMode && (activeFormats.textColor || activeFormats.textHighlight))
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="글자 색상 및 배경 강조"
+              aria-label="글자 색상 및 배경 강조"
+              aria-expanded={colorPopoverOpen}
+            >
+              <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {(activeFormats.textColor || activeFormats.textHighlight) && (
+                <span
+                  className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
+                  style={{
+                    backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
+                  }}
+                />
+              )}
+            </button>
+          )}
+        </>
+      );
+    }
 
+    if (groupId === 'paragraph') {
+      return (
+        <>
           {isVibeCanvasMode && (
             <>
-              {/* Text Color & Highlight Popover Trigger */}
-              <button
-                ref={colorButtonRef}
-                id="vibe-color-highlight-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleToggleColorPopover}
-                className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-                  colorPopoverOpen || (isRichTextMode && (activeFormats.textColor || activeFormats.textHighlight))
-                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-                }`}
-                title="글자 색상 및 배경 강조"
-                aria-label="글자 색상 및 배경 강조"
-                aria-expanded={colorPopoverOpen}
-              >
-                <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
-                {(activeFormats.textColor || activeFormats.textHighlight) && (
-                  <span
-                    className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
-                    style={{
-                      backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
-                    }}
-                  />
-                )}
-              </button>
-
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-              {/* Paragraph & Heading Alignment: Left, Center, Right */}
               <button
                 id="vibe-align-left-btn"
                 type="button"
@@ -1474,10 +1830,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               >
                 <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
-
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-              {/* Paragraph & Heading Indentation: Outdent / Indent */}
               <button
                 id="vibe-indent-decrease-btn"
                 type="button"
@@ -1486,7 +1838,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 disabled={isRichTextMode && activeFormats.indentLevel <= 0}
                 className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
                   isRichTextMode && activeFormats.indentLevel <= 0
-                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    ? 'text-[var(--text-muted)]/60 cursor-not-allowed'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
                 }`}
                 title="내어쓰기"
@@ -1502,7 +1854,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 disabled={isRichTextMode && activeFormats.indentLevel >= 6}
                 className={`h-6 w-6 rounded-md transition flex items-center justify-center select-none shrink-0 ${
                   isRichTextMode && activeFormats.indentLevel >= 6
-                    ? 'text-[var(--text-tertiary)]/40 cursor-not-allowed'
+                    ? 'text-[var(--text-muted)]/60 cursor-not-allowed'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] cursor-pointer'
                 }`}
                 title="들여쓰기"
@@ -1512,10 +1864,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               </button>
             </>
           )}
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1572,6 +1920,14 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Quote className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+        </>
+      );
+    }
+
+    if (groupId === 'insert') {
+      if (!isVibeCanvasMode) return null;
+      return (
+        <>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1586,83 +1942,379 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('rule')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="구분선"
+            aria-label="Horizontal rule"
+          >
+            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-callout-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('callout')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="콜아웃 박스 삽입"
+            aria-label="콜아웃 박스 삽입"
+          >
+            <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-equation-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('equation')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="수식 블록 삽입"
+            aria-label="수식 블록 삽입"
+          >
+            <Sigma className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-pagebreak-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('pagebreak')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="페이지 나누기 삽입"
+            aria-label="페이지 나누기 삽입"
+          >
+            <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-chart-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('chart')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="차트 삽입"
+            aria-label="차트 삽입"
+          >
+            <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-diagram-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('diagramBlock')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="도형 캔버스 삽입"
+            aria-label="도형 캔버스 삽입"
+          >
+            <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-image-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleOpenExternalImagePicker}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="이미지 / 외부 SVG 삽입"
+            aria-label="이미지 / 외부 SVG 삽입"
+          >
+            <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleRequestAiDraft}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="AI 초안 작성 (/)"
+            aria-label="AI Draft"
+          >
+            <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+        </>
+      );
+    }
 
-          {isVibeCanvasMode && (
-            <>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('rule')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="구분선"
-                aria-label="Horizontal rule"
-              >
-                <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-diagram-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('diagramBlock')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="도형 캔버스 삽입"
-                aria-label="도형 캔버스 삽입"
-              >
-                <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-image-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleOpenExternalImagePicker}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="이미지 / 외부 SVG 삽입"
-                aria-label="이미지 / 외부 SVG 삽입"
-              >
-                <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
+    return null;
+  };
 
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+  return (
+    <div
+      ref={editorContainerRef}
+      spellCheck={false}
+      className={`${
+        shouldUseOverlayFullscreen
+          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
+          : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
+      } ${className}`}
+      style={{
+        '--editor-font-size': `${vibeFontSize}px`,
+        '--vibe-font-family': activeFontPreset.stack,
+        '--vibe-line-height': String(vibeLineHeight),
+      } as React.CSSProperties}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleCursorActivity}
+      onClick={handleCursorActivity}
+    >
+      {/* Top Toolbar: Aligned 1:1 with Editor Canvas Axis + Modular Draggable/Undockable Groups */}
+      <div
+        id="unified-editor-top-toolbar"
+        className="shrink-0 h-9 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center select-none z-10 text-xs overflow-x-auto scrollbar-none flex-nowrap"
+      >
+        <div
+          className={
+            isVibeCanvasMode
+              ? 'mx-auto w-fit min-w-0 px-4 sm:px-6 flex items-center justify-center gap-2 flex-nowrap'
+              : `mx-auto w-full ${canvasMaxWidthClass} px-6 sm:px-10 flex items-center justify-between gap-2 flex-nowrap`
+          }
+        >
+          {/* Left Section: Modular Functional Groups (Reorderable & Undockable) */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+            {toolbarLayout.order.map((groupId) => {
+              if (toolbarLayout.floating[groupId]) return null;
+              const content = renderToolbarGroupContent(groupId);
+              if (!content) return null;
+              return (
+                <div
+                  key={groupId}
+                  data-toolbar-group={groupId}
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggingGroupId(groupId);
+                    e.dataTransfer.effectAllowed = 'move';
+                    try {
+                      e.dataTransfer.setData('text/plain', groupId);
+                    } catch {}
+                  }}
+                  onDragOver={(e) => {
+                    if (draggingGroupId && draggingGroupId !== groupId) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggingGroupId && draggingGroupId !== groupId) {
+                      setToolbarLayout((prev) => ({
+                        ...prev,
+                        order: reorderToolbarGroups(prev.order, draggingGroupId, groupId),
+                      }));
+                    }
+                    setDraggingGroupId(null);
+                  }}
+                  onDragEnd={(e) => {
+                    const toolbarEl = document.getElementById('unified-editor-top-toolbar');
+                    const toolbarBottom = toolbarEl?.getBoundingClientRect().bottom ?? 90;
+                    if (draggingGroupId === groupId && e.clientY > toolbarBottom + 36) {
+                      handleUndockGroup(
+                        groupId,
+                        new DOMRect(e.clientX - 40, e.clientY - 12, 80, 24)
+                      );
+                    }
+                    setDraggingGroupId(null);
+                  }}
+                  className={`group/tb flex items-center gap-0.5 pr-1.5 border-r border-white/[0.07] last:border-r-0 shrink-0 rounded-md transition-colors ${
+                    draggingGroupId === groupId ? 'opacity-50' : ''
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-5 flex items-center justify-center text-[var(--text-tertiary)]/50 group-hover/tb:text-[var(--text-muted)] cursor-grab active:cursor-grabbing shrink-0"
+                    title={`${TOOLBAR_GROUP_LABELS[groupId]} 그룹 드래그 이동 또는 아래로 끌어 분리`}
+                  >
+                    <GripVertical className="w-3 h-3" />
+                  </span>
+                  {content}
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      const rect = (e.currentTarget.parentElement || e.currentTarget).getBoundingClientRect();
+                      handleUndockGroup(groupId, rect);
+                    }}
+                    className="w-4 h-5 rounded flex items-center justify-center text-[var(--text-tertiary)] opacity-0 group-hover/tb:opacity-100 hover:text-[var(--accent-primary)] hover:bg-white/[0.06] transition cursor-pointer shrink-0"
+                    title={`${TOOLBAR_GROUP_LABELS[groupId]} 플로팅 창으로 분리`}
+                    aria-label={`${TOOLBAR_GROUP_LABELS[groupId]} 플로팅 창으로 분리`}
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
 
-              {/* AI Draft Trigger */}
+          {/* Right Section: Canvas Controls */}
+          <div
+            className={`flex items-center gap-1.5 shrink-0 flex-nowrap ${
+              isVibeCanvasMode ? 'border-l border-white/[0.07] pl-2' : ''
+            }`}
+          >
+            {isToolbarCustomized && (
               <button
+                id="toolbar-layout-reset-btn"
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={handleRequestAiDraft}
+                onClick={handleResetToolbarLayout}
                 className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="AI 초안 작성 (/)"
-                aria-label="AI Draft"
+                title="툴바 배치 초기화"
+                aria-label="툴바 배치 초기화"
               >
-                <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
-            </>
-          )}
-        </div>
-        </div>
+            )}
 
-        {/* Right Section: Canvas Controls */}
-        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
-          {/* Document Width Toggle (Vibe Canvas mode only): Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
-          {isVibeCanvasMode && (
+            {/* Document Outline (TOC) Toggle */}
+            <button
+              id="editor-outline-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleOutline}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                showOutline
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={showOutline ? '문서 목차 닫기' : '문서 목차 열기'}
+              aria-label="문서 목차 전환"
+              aria-pressed={showOutline}
+            >
+              <ListTree className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* VS Code-Style Document Minimap Toggle */}
+            <button
+              id="editor-minimap-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleMinimap}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                showMinimap
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={showMinimap ? '문서 미니맵 숨기기' : '문서 미니맵 보기'}
+              aria-label="문서 미니맵 전환"
+              aria-pressed={showMinimap}
+            >
+              <MapIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Typewriter Scroll Toggle */}
+            <button
+              id="editor-typewriter-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleTypewriterScroll}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                typewriterScroll
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={typewriterScroll ? '타자기 스크롤 끄기' : '타자기 스크롤 켜기'}
+              aria-label="타자기 스크롤 전환"
+              aria-pressed={typewriterScroll}
+            >
+              <AlignVerticalSpaceAround className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Find & Replace Toggle */}
+            <button
+              id="editor-find-replace-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setIsFindReplaceOpen((prev) => !prev)}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                isFindReplaceOpen
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="찾기 및 바꾸기 (Ctrl+F)"
+              aria-label="찾기 및 바꾸기"
+              aria-pressed={isFindReplaceOpen}
+            >
+              <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Toolbar Modules Dock / Float Manager */}
+            <button
+              ref={modulesTriggerRef}
+              id="toolbar-modules-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleModulesPopover}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                modulesPopoverOpen || Object.keys(toolbarLayout.floating).length > 0
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="툴바 그룹 플로팅 분리 및 도킹 관리"
+              aria-label="툴바 그룹 관리"
+              aria-expanded={modulesPopoverOpen}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Continuous Edit View vs Paged Paper View Toggle (Icon-Only) */}
+            <button
+              id="editor-paper-view-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleTogglePaperViewMode}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                paperLayout.viewMode === 'paper'
+                  ? 'bg-white/[0.09] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={paperLayout.viewMode === 'paper' ? '편집 화면으로 전환' : '용지 화면으로 전환'}
+              aria-label="편집 화면과 용지 화면 전환"
+              aria-pressed={paperLayout.viewMode === 'paper'}
+            >
+              <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+            </button>
+
+            {/* Paper Size / Orientation / Margin Settings Trigger (Icon-Only, visible in Paper View) */}
+            {paperLayout.viewMode === 'paper' && (
+              <button
+                ref={paperTriggerRef}
+                id="vibe-paper-settings-trigger"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleTogglePaperPopover}
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  paperPopoverOpen
+                    ? 'bg-white/[0.09] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title={`인쇄 용지 설정 (${getPaperSizeSpec(paperLayout.paperSize).label} ${
+                  paperLayout.orientation === 'landscape' ? '가로' : '세로'
+                })`}
+                aria-label="인쇄 용지 크기 및 여백 설정"
+                aria-expanded={paperPopoverOpen}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              </button>
+            )}
+
+            {/* Document Width Cycle: Wide (1024px) -> Full -> Standard (768px) */}
             <button
               id="editor-canvas-width-toggle"
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleToggleCanvasWidth}
               className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-                canvasWidth === 'wide'
+                canvasWidth !== 'standard'
                   ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
               }`}
-              title={canvasWidth === 'wide' ? '표준 문서 폭 (768px)' : '넓은 캔버스 폭 (1024px)'}
+              title={
+                canvasWidth === 'wide'
+                  ? '전체 폭으로 전환'
+                  : canvasWidth === 'full'
+                  ? '표준 폭으로 전환'
+                  : '넓은 폭으로 전환'
+              }
               aria-label="Document width toggle"
-              aria-pressed={canvasWidth === 'wide'}
+              aria-pressed={canvasWidth !== 'standard'}
             >
               <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
-          )}
 
-          {/* View Mode Switcher: Compact icon-only 3-mode segmented control */}
+          {/* View Mode Switcher: Icon-Only 2-mode segmented control ('대화 에디터' vs '바이브 캔버스') */}
           <div
             id="editor-mode-switcher"
             role="group"
@@ -1673,13 +2325,13 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('wysiwyg')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
+              className={`w-6 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'wysiwyg'
                   ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
-              title="위지윅 에디터"
-              aria-label="위지윅 에디터"
+              title={et.wysiwyg}
+              aria-label={et.wysiwyg}
               aria-pressed={internalMode === 'wysiwyg'}
             >
               <PenLine className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -1688,7 +2340,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('vibe-canvas')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
+              className={`w-6 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'vibe-canvas'
                   ? 'bg-white/[0.09] text-[var(--accent-primary)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -1698,21 +2350,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               aria-pressed={internalMode === 'vibe-canvas'}
             >
               <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => handleModeSelect('markdown')}
-              className={`w-7 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
-                internalMode === 'markdown' || internalMode === 'edit'
-                  ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-              title="마크다운 소스"
-              aria-label="마크다운 소스"
-              aria-pressed={internalMode === 'markdown' || internalMode === 'edit'}
-            >
-              <Code2 className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -1753,7 +2390,29 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             )}
           </button>
         </div>
+        </div>
       </div>
+
+      {/* Undocked Floating Toolbar Windows */}
+      {toolbarLayout.order.map((groupId) => {
+        const floatingPos = toolbarLayout.floating[groupId];
+        if (!floatingPos) return null;
+        const content = renderToolbarGroupContent(groupId);
+        if (!content) return null;
+        return (
+          <FloatingToolbarWindow
+            key={`floating-${groupId}`}
+            groupId={groupId}
+            title={TOOLBAR_GROUP_LABELS[groupId]}
+            position={floatingPos}
+            onMove={handleMoveFloatingGroup}
+            onToggleCollapse={handleToggleFloatingCollapse}
+            onDock={handleDockGroup}
+          >
+            {content}
+          </FloatingToolbarWindow>
+        );
+      })}
 
       {/* Typography Dropdown Popovers (Anchored outside overflow-x-auto strip, Vibe Canvas only) */}
       {isVibeCanvasMode && openTypographyMenu === 'font' && (
@@ -1762,39 +2421,51 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           id="vibe-font-family-popover"
           style={{ top: `${typographyPopoverPos.top}px`, left: `${typographyPopoverPos.left}px` }}
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-[var(--z-floating-menu)] w-44 rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1 space-y-0.5 select-none"
+          className="absolute z-[var(--z-floating-menu)] w-56 max-h-[340px] overflow-y-auto custom-scrollbar rounded-lg bg-[var(--bg-elevated)] border border-white/[0.08] shadow-[0_16px_36px_-10px_rgba(0,0,0,0.85)] p-1.5 space-y-2 select-none"
           role="menu"
         >
-          {VIBE_FONT_PRESETS.map((preset) => {
-            const isSelected = preset.id === vibeFontFamily;
+          {VIBE_FONT_CATEGORIES.map((cat) => {
+            const presets = VIBE_FONT_PRESETS.filter((p) => p.category === cat.id);
             return (
-              <button
-                key={preset.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setVibeFontFamily(preset.id);
-                  setOpenTypographyMenu(null);
-                }}
-                className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
-                  isSelected
-                    ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
-                    : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
-                }`}
-                role="menuitemradio"
-                aria-checked={isSelected}
-              >
-                <span className="flex items-center gap-2">
-                  <span
-                    className="text-xs w-5 text-center text-[var(--text-tertiary)]"
-                    style={{ fontFamily: preset.stack }}
-                  >
-                    가
-                  </span>
-                  <span style={{ fontFamily: preset.stack }}>{preset.label}</span>
-                </span>
-                {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
-              </button>
+              <div key={cat.id} className="space-y-0.5">
+                <div className="px-2 py-0.5 text-[10px] font-medium text-[var(--text-tertiary)]">
+                  {cat.label}
+                </div>
+                {presets.map((preset) => {
+                  const isSelected = preset.id === vibeFontFamily;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setVibeFontFamily(preset.id);
+                        setOpenTypographyMenu(null);
+                      }}
+                      className={`w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] transition cursor-pointer ${
+                        isSelected
+                          ? 'bg-white/[0.08] text-[var(--text-main)] font-medium'
+                          : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-[var(--text-main)]'
+                      }`}
+                      role="menuitemradio"
+                      aria-checked={isSelected}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="text-xs w-6 text-center text-[var(--text-tertiary)] shrink-0"
+                          style={{ fontFamily: preset.stack }}
+                        >
+                          {preset.sample}
+                        </span>
+                        <span className="truncate" style={{ fontFamily: preset.stack }}>
+                          {preset.label}
+                        </span>
+                      </span>
+                      {isSelected && <Check className="w-3 h-3 text-[var(--accent-primary)] shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
             );
           })}
         </div>
@@ -1966,6 +2637,181 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
       )}
 
+      {/* Toolbar Group Dock / Float Manager Popover */}
+      {modulesPopoverOpen && (
+        <div
+          ref={modulesPopoverRef}
+          id="toolbar-modules-popover"
+          style={{ top: `${modulesPopoverPos.top}px`, left: `${modulesPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-[var(--z-floating-menu)] w-52 rounded-xl bg-[var(--bg-elevated)] border border-white/[0.09] shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] p-2 space-y-1.5 select-none"
+          role="dialog"
+          aria-label="툴바 그룹 관리"
+        >
+          <div className="px-1.5 py-0.5 flex items-center justify-between">
+            <span className="text-[10px] font-medium text-[var(--text-tertiary)]">
+              툴바 그룹 분리 · 도킹
+            </span>
+            {isToolbarCustomized && (
+              <button
+                type="button"
+                onClick={handleResetToolbarLayout}
+                className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+              >
+                모두 도킹
+              </button>
+            )}
+          </div>
+          {toolbarLayout.order.map((groupId) => {
+            if ((groupId === 'typography' || groupId === 'insert') && !isVibeCanvasMode) return null;
+            const isFloating = Boolean(toolbarLayout.floating[groupId]);
+            return (
+              <button
+                key={groupId}
+                type="button"
+                onClick={() => {
+                  if (isFloating) {
+                    handleDockGroup(groupId);
+                  } else {
+                    const offsetIdx = Object.keys(toolbarLayout.floating).length;
+                    handleUndockGroup(
+                      groupId,
+                      new DOMRect(120 + offsetIdx * 36, 92 + offsetIdx * 42, 80, 24)
+                    );
+                  }
+                }}
+                className="w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)] transition cursor-pointer"
+              >
+                <span>{TOOLBAR_GROUP_LABELS[groupId]}</span>
+                <span className="flex items-center gap-1 text-[10px] text-[var(--text-tertiary)]">
+                  {isFloating ? (
+                    <>
+                      <Pin className="w-3 h-3 text-[var(--accent-primary)]" />
+                      <span className="text-[var(--accent-primary)]">플로팅</span>
+                    </>
+                  ) : (
+                    <>
+                      <PinOff className="w-3 h-3" />
+                      <span>도킹</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Paper Size, Orientation, Margin & Tone Popover */}
+      {paperLayout.viewMode === 'paper' && paperPopoverOpen && (
+        <div
+          ref={paperPopoverRef}
+          id="vibe-paper-settings-popover"
+          style={{ top: `${paperPopoverPos.top}px`, left: `${paperPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-[var(--z-floating-menu)] w-64 rounded-xl bg-[var(--bg-elevated)] border border-white/[0.09] shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] p-3 space-y-3 select-none"
+          role="dialog"
+          aria-label="인쇄 용지 설정"
+        >
+          {/* Paper Sizes */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 크기</div>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_SIZE_SPECS.map((spec) => {
+                const isSelected = paperLayout.paperSize === spec.id;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => setPaperLayout((prev) => ({ ...prev, paperSize: spec.id }))}
+                    className={`h-7 px-2 rounded-lg text-[11px] font-mono transition cursor-pointer border ${
+                      isSelected
+                        ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-semibold'
+                        : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {spec.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Orientation */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 방향</div>
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  { id: 'portrait', label: '세로' },
+                  { id: 'landscape', label: '가로' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, orientation: opt.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.orientation === opt.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Margin */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 여백</div>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_MARGIN_SPECS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, margin: m.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.margin === m.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Paper Surface Tone */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 배경</div>
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  { id: 'dark', label: '다크 용지' },
+                  { id: 'light', label: '인쇄 용지' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, paperTone: opt.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.paperTone === opt.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <Suspense
           fallback={
@@ -1995,36 +2841,117 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             fontSize={vibeFontSize}
             fontFamily={activeFontPreset.stack}
             lineHeight={vibeLineHeight}
-            canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
+            canvasWidth={canvasWidth}
+            paperLayout={paperLayout}
+            showOutline={showOutline}
+            onCloseOutline={() => {
+              setShowOutline(false);
+              try {
+                localStorage.setItem('aipodium_editor_outline_open', 'false');
+              } catch {}
+            }}
+            showMinimap={showMinimap}
+            typewriterScroll={typewriterScroll}
+            isFindReplaceOpen={isFindReplaceOpen}
+            onOpenFindReplace={() => setIsFindReplaceOpen(true)}
+            onCloseFindReplace={() => setIsFindReplaceOpen(false)}
+            showLineNumbers={effectiveShowLineNumbers}
+            quickJumpMode={quickJumpMode}
+            onOpenQuickJump={(m) => setQuickJumpMode(m)}
+            onCloseQuickJump={() => setQuickJumpMode(null)}
+            onLocationChange={setLocationInfo}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}
             selectedModel={selectedModel}
+            onOpenInlineModelSettings={onOpenInlineModelSettings}
             cloudApiKey={cloudApiKey}
             apiKeys={apiKeys}
           />
         </Suspense>
       </div>
 
-      {/* Whisper-quiet Live Character & Word Counter Footer (Vibe Canvas mode only) */}
+      {/* Whisper-quiet Live Character & Word Counter + Zoom Footer (Vibe Canvas mode only) */}
       {isVibeCanvasMode && (
         <footer
           id="vibe-canvas-status-footer"
           aria-label="문서 글자 수 및 읽기 시간"
-          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-between gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
         >
-          <span>
-            공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
-          </span>
-          <span>
-            공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
-          </span>
-          <span>
-            단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
-          </span>
-          <span>
-            예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
-          </span>
+          {/* Left: Zoom Controls & Active Paper Spec */}
+          <div className="flex items-center gap-1.5">
+            <button
+              id="editor-zoom-out-btn"
+              type="button"
+              onClick={() => handleAdjustZoom(-10)}
+              disabled={paperLayout.zoom <= MIN_EDITOR_ZOOM}
+              className="w-5 h-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+              title="화면 축소"
+              aria-label="화면 축소"
+            >
+              <ZoomOut className="w-3 h-3" />
+            </button>
+            <button
+              id="editor-zoom-reset-btn"
+              type="button"
+              onClick={() => setPaperLayout((prev) => ({ ...prev, zoom: 100 }))}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="100% 기본 배율로 복원"
+            >
+              {paperLayout.zoom}%
+            </button>
+            <button
+              id="editor-zoom-in-btn"
+              type="button"
+              onClick={() => handleAdjustZoom(10)}
+              disabled={paperLayout.zoom >= MAX_EDITOR_ZOOM}
+              className="w-5 h-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+              title="화면 확대"
+              aria-label="화면 확대"
+            >
+              <ZoomIn className="w-3 h-3" />
+            </button>
+            {paperLayout.viewMode === 'paper' && (
+              <span className="ml-2 text-[10.5px] text-[var(--text-tertiary)]">
+                {getPaperSizeSpec(paperLayout.paperSize).label} · {paperLayout.orientation === 'landscape' ? '가로' : '세로'}
+              </span>
+            )}
+            <span className="h-3 w-px bg-white/[0.08] mx-1.5" />
+            <button
+              id="editor-jump-line-btn"
+              type="button"
+              onClick={() => setQuickJumpMode('line')}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="줄 번호로 이동"
+            >
+              줄 {locationInfo.currentLine} / {locationInfo.totalLines}
+            </button>
+            <button
+              id="editor-jump-page-btn"
+              type="button"
+              onClick={() => setQuickJumpMode('page')}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="페이지로 이동"
+            >
+              페이지 {locationInfo.currentPage} / {locationInfo.totalPages}
+            </button>
+          </div>
+
+          {/* Right: Live Document Stats */}
+          <div className="flex items-center gap-4">
+            <span>
+              공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
+            </span>
+            <span>
+              공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
+            </span>
+            <span>
+              단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
+            </span>
+            <span>
+              예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
+            </span>
+          </div>
         </footer>
       )}
 

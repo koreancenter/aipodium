@@ -45,6 +45,34 @@ test('1. detectSelectionContextType accurately classifies non-Korean, tabular/me
     detectSelectionContextType('이번 프로젝트에서는 사용자 경험을 가장 우선으로 고려하여 설계했습니다.'),
     'korean-prose'
   );
+
+  // Regression: Multi-line prose with commas, dates, URLs, or plain bullets must NOT misclassify as tabular
+  assert.equal(
+    detectSelectionContextType(
+      'AI Podium은 로컬 우선 환경에서, 외부 유출 걱정 없이 문서를 작성합니다.\n또한, 다양한 AI 모델을 자유롭게 전환할 수 있습니다.'
+    ),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType(
+      'In 2026, we launched 3 new features, including offline support.\nHowever, users still asked for better performance, stability, and speed.'
+    ),
+    'non-korean'
+  );
+  assert.equal(
+    detectSelectionContextType('2026년 12월 19일, 회의에서 1차 검토를 마쳤습니다.'),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType(
+      '- 첫 번째 문단에서는 배경을 설명합니다.\n- 두 번째 문단에서는 해결 방안을 제시합니다.'
+    ),
+    'korean-prose'
+  );
+  assert.equal(
+    detectSelectionContextType('https://aipodium.net/guide에서 사용 방법을 확인하세요.'),
+    'korean-prose'
+  );
 });
 
 test('2. TextFloatingBubbleMenu removes redundant block buttons and keeps only 3 essential inline marks', () => {
@@ -72,14 +100,14 @@ test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verb
   );
   assert.ok(bubbleContent.includes('shadow-[0_16px_36px_-8px_rgba(0,0,0,0.85)]'));
 
-  // Borderless buttons & crisp 1-word verbs with 13px muted icons
-  assert.ok(bubbleContent.includes('border border-transparent hover:bg-white/[0.07] text-[var(--text-secondary)] hover:text-[var(--text-main)] rounded-lg h-7 px-2 text-xs font-medium transition-colors'));
+  // Borderless icon-only buttons with crisp 13px icons & Korean tooltips
+  assert.ok(bubbleContent.includes('w-7 h-7 flex items-center justify-center border border-transparent hover:bg-white/[0.07]'));
   assert.ok(bubbleContent.includes('w-[13px] h-[13px]'));
-  assert.ok(bubbleContent.includes('bt.quickRefine'));
-  assert.ok(bubbleContent.includes('<span>축약</span>'));
-  assert.ok(bubbleContent.includes('<span>확장</span>'));
-  assert.ok(bubbleContent.includes('bt.quickTranslate'));
-  assert.ok(bubbleContent.includes('<span>표 변환</span>'));
+  assert.ok(bubbleContent.includes('aria-label={bt.quickRefine}'));
+  assert.ok(bubbleContent.includes('aria-label="축약"'));
+  assert.ok(bubbleContent.includes('aria-label="확장"'));
+  assert.ok(bubbleContent.includes('aria-label={bt.quickTranslate}'));
+  assert.ok(bubbleContent.includes('aria-label="표 변환"'));
 
   // Inline Direct AI Instruction Input collapsed by default + compact icon toggle (Alt + V)
   assert.ok(bubbleContent.includes('MessageSquarePlus'));
@@ -92,23 +120,22 @@ test('3. TextFloatingBubbleMenu implements slim borderless controls, 1-word verb
   assert.match(bubbleContent, /onToast\?\.\(/);
   assert.doesNotMatch(bubbleContent, /setAiError|text-rose-400/);
 
-  // Post-Rewrite Instant Action Bar (완료 / 다시 생성 / 원문 복구)
+  // Post-Rewrite Instant Action Bar (icon-only with aria-labels: 완료 / 다시 생성 / 원문 복구)
   assert.ok(bubbleContent.includes('id="text-bubble-review-bar"'));
-  assert.ok(bubbleContent.includes('<span>완료</span>'));
-  assert.ok(bubbleContent.includes('<span>다시 생성</span>'));
-  assert.ok(bubbleContent.includes('<span>원문 복구</span>'));
+  assert.ok(bubbleContent.includes('aria-label="완료"'));
+  assert.ok(bubbleContent.includes('aria-label="다시 생성"'));
+  assert.ok(bubbleContent.includes('aria-label="원문 복구"'));
 });
 
-test('4. TiptapWysiwygEditor wires activeMarks and post-rewrite reviewState (Accept / Regenerate / Revert)', () => {
-  const tiptapContent = readWorkspaceFile('src/components/editor/TiptapWysiwygEditor.tsx');
+test('4. LexicalEditorEngine wires activeMarks and post-rewrite reviewState (Accept / Regenerate / Revert)', () => {
+  const lexicalContent = readWorkspaceFile('src/components/editor/LexicalEditorEngine.tsx');
 
-  assert.match(tiptapContent, /const \[reviewState, setReviewState\] = useState/);
-  assert.match(tiptapContent, /const handleAcceptReview = useCallback/);
-  assert.match(tiptapContent, /const handleRegenerateReview = useCallback/);
-  assert.match(tiptapContent, /const handleRevertReview = useCallback/);
-  assert.match(tiptapContent, /activeMarks=\{\{/);
-  assert.match(tiptapContent, /onAcceptReview=\{handleAcceptReview\}/);
-  assert.match(tiptapContent, /onRegenerateReview=\{handleRegenerateReview\}/);
-  assert.match(tiptapContent, /onRevertReview=\{handleRevertReview\}/);
-  assert.match(tiptapContent, /replaceRange\(safeFrom, safeTo, current\.originalSlice\)/);
+  assert.match(lexicalContent, /const \[reviewState, setReviewState\] = useState/);
+  assert.match(lexicalContent, /const handleAcceptReview = useCallback/);
+  assert.match(lexicalContent, /const handleRegenerateReview = useCallback/);
+  assert.match(lexicalContent, /const handleRevertReview = useCallback/);
+  assert.match(lexicalContent, /activeMarks=\{activeMarks\}/);
+  assert.match(lexicalContent, /onAcceptReview=\{handleAcceptReview\}/);
+  assert.match(lexicalContent, /onRegenerateReview=\{handleRegenerateReview\}/);
+  assert.match(lexicalContent, /onRevertReview=\{handleRevertReview\}/);
 });

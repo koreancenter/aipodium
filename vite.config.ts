@@ -125,7 +125,6 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: [
-        { find: /^@tiptap\/pm$/, replacement: path.resolve(__dirname, 'src/shims/tiptap-pm.ts') },
         { find: '@', replacement: path.resolve(__dirname, '.') },
       ],
     },
@@ -136,16 +135,18 @@ export default defineConfig(() => {
         'react-dom/client',
         'react/jsx-runtime',
         'react/jsx-dev-runtime',
-        '@tiptap/react',
-        '@tiptap/starter-kit',
-        '@tiptap/extension-table',
-        '@tiptap/extension-table-row',
-        '@tiptap/extension-table-cell',
-        '@tiptap/extension-table-header',
-        '@tiptap/extension-task-list',
-        '@tiptap/extension-task-item',
-        '@tiptap/extension-placeholder',
-        'tiptap-markdown'
+        'lexical',
+        '@lexical/react',
+        '@lexical/rich-text',
+        '@lexical/list',
+        '@lexical/table',
+        '@lexical/code',
+        '@lexical/link',
+        '@lexical/markdown',
+        '@lexical/html',
+        '@lexical/history',
+        '@lexical/selection',
+        '@lexical/utils',
       ],
     },
     worker: {
@@ -168,7 +169,7 @@ export default defineConfig(() => {
               if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/node_modules/scheduler/')) return 'vendor-react';
               if (id.includes('@mlc-ai')) return 'vendor-webllm';
               if (id.includes('katex')) return 'vendor-katex';
-              if (id.includes('@tiptap') || id.includes('prosemirror')) return 'vendor-editor';
+              if (id.includes('lexical') || id.includes('@lexical')) return 'vendor-editor';
               if (id.includes('pdfjs-dist') || id.includes('pdf-lib') || id.includes('tesseract.js')) return 'vendor-pdf';
               if (id.includes('xlsx') || id.includes('jszip') || id.includes('mammoth') || id.includes('turndown')) return 'vendor-converters';
               if (id.includes('lucide-react')) return 'vendor-icons';

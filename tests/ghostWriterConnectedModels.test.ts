@@ -63,3 +63,27 @@ test('4. WebLLM ID matches WEB_LLM_MODEL_ID and Settings Korean empty-state labe
   assert.doesNotMatch(koBody.noConnectedModelsHint, /\([A-Za-z]+\)/);
   assert.doesNotMatch(koBody.goToAiEngine, /\([A-Za-z]+\)/);
 });
+
+test('5. Ghost Writer uses dedicated model (not overwritten by Omni Bar), removes hard-coded fallback, and renders true ghost text without parentheses', () => {
+  const appContent = readWorkspaceFile('src/App.tsx');
+  const promptInputContent = readWorkspaceFile('src/components/chat/UniversalPromptInput.tsx');
+
+  // Must NOT overwrite ghostWriterModel whenever effectiveInlineModel / Omni Bar changes
+  assert.doesNotMatch(
+    appContent,
+    /useEffect\(\(\)\s*=>\s*\{\s*setGhostWriterModel\(effectiveInlineModel\);\s*\},\s*\[effectiveInlineModel\]\)/
+  );
+
+  // Must NOT contain the hard-coded English lookup fallback dictionary
+  assert.doesNotMatch(appContent, /const translateToEnglishPrompt = useCallback/);
+
+  // Must NOT mask words with fixed-width "(            )" parentheses
+  assert.doesNotMatch(appContent, /\(\s{4,}\)/);
+
+  // Must wire handleGhostUserInputChange instead of raw setGhostUserInput
+  assert.match(appContent, /onGhostUserInputChange=\{handleGhostUserInputChange\}/);
+
+  // UniversalPromptInput must render character-aligned translucent ghost text overlay
+  assert.match(promptInputContent, /<span className="text-transparent">\{typedPrefix\}<\/span>/);
+  assert.match(promptInputContent, /ghostDisplay\.slice\(typedPrefix\.length\)/);
+});

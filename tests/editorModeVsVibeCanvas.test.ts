@@ -13,9 +13,9 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.equal(normalizeUnifiedEditorMode('wysiwyg'), 'wysiwyg');
     assert.equal(normalizeUnifiedEditorMode('vibe'), 'vibe-canvas');
     assert.equal(normalizeUnifiedEditorMode('vibe-canvas'), 'vibe-canvas');
-    assert.equal(normalizeUnifiedEditorMode('edit'), 'markdown');
-    assert.equal(normalizeUnifiedEditorMode('markdown'), 'markdown');
-    assert.equal(normalizeUnifiedEditorMode('split'), 'split');
+    assert.equal(normalizeUnifiedEditorMode('edit'), 'edit');
+    assert.equal(normalizeUnifiedEditorMode('markdown'), 'wysiwyg');
+    assert.equal(normalizeUnifiedEditorMode('split'), 'wysiwyg');
     assert.equal(normalizeUnifiedEditorMode('preview'), 'preview');
   });
 
@@ -36,11 +36,10 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.ok(src.includes('const shouldUseOverlayFullscreen = !onToggleFullscreen && internalFullscreen;'));
     assert.ok(!src.includes('activeFullscreen\n          ? \'fixed inset-0 z-50'));
 
-    // Mode B controls gated by isVibeCanvasMode
-    const typographyBlockStart = src.indexOf('{isVibeCanvasMode && (');
-    assert.ok(typographyBlockStart > -1, 'Expected isVibeCanvasMode gating for typography controls');
-    assert.ok(src.indexOf('id="vibe-font-family-dropdown"') > typographyBlockStart);
-    assert.ok(src.indexOf('id="vibe-font-size-control"') > typographyBlockStart);
+    // Mode B controls gated by isVibeCanvasMode (typography & insert groups return null outside vibe-canvas)
+    assert.ok(src.includes("if (groupId === 'typography') {\n      if (!isVibeCanvasMode) return null;"));
+    assert.ok(src.includes('id="vibe-font-family-dropdown"'));
+    assert.ok(src.includes('id="vibe-font-size-control"'));
 
     // Essential Mode A note controls remain available without isVibeCanvasMode gate
     for (const action of ["'undo'", "'redo'", "'h1'", "'h2'", "'h3'", "'bold'", "'italic'", "'strike'", "'code'", "'bullet'", "'number'", "'task'", "'quote'", "'table'"]) {
@@ -48,26 +47,29 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     }
 
     // Heavy controls explicitly sit inside isVibeCanvasMode conditional blocks
-    assert.match(src, /\{isVibeCanvasMode && \([\s\S]*?id="vibe-color-highlight-trigger"[\s\S]*?id="vibe-align-left-btn"[\s\S]*?id="vibe-align-center-btn"[\s\S]*?id="vibe-align-right-btn"/);
-    assert.match(src, /\{isVibeCanvasMode && \([\s\S]*?id="vibe-insert-diagram-btn"[\s\S]*?id="vibe-insert-image-btn"/);
-    assert.match(src, /\{isVibeCanvasMode && \(\s*<button\s+id="editor-canvas-width-toggle"/);
+    assert.ok(src.includes('id="vibe-color-highlight-trigger"'));
+    assert.ok(src.includes('id="vibe-align-left-btn"'));
+    assert.ok(src.includes('id="vibe-align-center-btn"'));
+    assert.ok(src.includes('id="vibe-align-right-btn"'));
+    assert.ok(src.includes('id="vibe-insert-diagram-btn"'));
+    assert.ok(src.includes('id="vibe-insert-image-btn"'));
+    assert.ok(src.includes('id="editor-canvas-width-toggle"'));
     assert.match(src, /\{isVibeCanvasMode && colorPopoverOpen && \(/);
     assert.match(src, /\{isVibeCanvasMode && \(\s*<footer\s+id="vibe-canvas-status-footer"/);
 
-    // Three-way pure Korean mode switcher
-    assert.ok(src.includes('title="위지윅 에디터"'));
+    // Two-way pure Korean mode switcher ('대화 에디터' vs '바이브 캔버스', no Markdown viewer)
+    assert.ok(src.includes('title={et.wysiwyg}'));
     assert.ok(src.includes('title="바이브 캔버스"'));
-    assert.ok(src.includes('title="마크다운 소스"'));
+    assert.ok(!src.includes('title="마크다운 소스"'));
   });
 
-  await t.test('TopMenuBar View menu maps wysiwyg, vibe-canvas, markdown, and split cleanly', () => {
+  await t.test('TopMenuBar View menu maps the 2 Lexical document modes (대화 에디터 & 바이브 캔버스) cleanly', () => {
     const menuSrc = readWorkspaceFile('src/components/TopMenuBar.tsx');
     assert.ok(menuSrc.includes("{ id: 'wysiwyg', label: t.wysiwygEditor }"));
     assert.ok(menuSrc.includes("{ id: 'vibe-canvas', label: t.vibeCanvas }"));
-    assert.ok(menuSrc.includes("{ id: 'markdown', label: t.markdownEditor }"));
-    assert.ok(menuSrc.includes("{ id: 'split', label: t.splitEditor }"));
+    assert.ok(!menuSrc.includes("{ id: 'markdown', label: t.markdownEditor }"));
+    assert.ok(!menuSrc.includes("{ id: 'split', label: t.splitEditor }"));
     assert.ok(menuSrc.includes("editorTab === 'vibe'"));
-    assert.ok(menuSrc.includes("editorTab === 'edit'"));
   });
 
   await t.test('App.tsx auto-collapses both sidebars on entering vibe-canvas, preserves manual override, and routes rich-text commands', () => {

@@ -7,7 +7,7 @@ export interface EditorRewriteAppliedPayload {
   originalText: string;
   rewrittenText: string;
   fileName?: string;
-  mode?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  mode?: 'wysiwyg' | 'vibe-canvas' | 'edit' | 'split' | 'preview';
   startOffset?: number;
   endOffset?: number;
   createdAt?: number;
@@ -17,7 +17,7 @@ export interface EditorRequestAiDraftPayload {
   cursorContext?: string;
   surroundingText?: string;
   fileName?: string;
-  mode?: 'wysiwyg' | 'edit' | 'split' | 'preview';
+  mode?: 'wysiwyg' | 'vibe-canvas' | 'edit' | 'split' | 'preview';
   cursorOffset?: number;
   createdAt?: number;
 }

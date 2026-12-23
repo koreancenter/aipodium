@@ -1,5 +1,4 @@
 import React, { useState, useRef, useCallback, useEffect, useId } from 'react';
-import { NodeViewWrapper } from '@tiptap/react';
 import { useTranslation } from '../../context/LanguageContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import type { AppLanguage } from '../../locales/language';
@@ -505,7 +504,7 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
   };
 
   return (
-    <NodeViewWrapper
+    <div
       data-diagram-block="true"
       className={`vibe-diagram-block my-4 rounded-xl border bg-[var(--bg-surface)]/80 overflow-hidden select-none transition-colors ${
         selected ? 'border-[var(--accent-primary)]/50' : 'border-white/[0.08]'
@@ -1055,6 +1054,6 @@ export const InteractiveDiagramBlock: React.FC<any> = ({ node, updateAttributes,
       >
         <span className="w-8 h-0.5 rounded-full bg-white/[0.16]" />
       </div>
-    </NodeViewWrapper>
+    </div>
   );
 };

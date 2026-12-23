@@ -8,6 +8,9 @@ import {
   FileCode,
   FileSpreadsheet,
   FileJson,
+  FileImage,
+  FileAudio,
+  FileVideo,
   Pencil,
   Trash2,
   GripVertical,
@@ -83,6 +86,7 @@ export const InlineRenameInput: React.FC<{
 };
 
 import { FileTreeContextMenuTarget } from './FileTreeContextMenu';
+import { classifyWorkspaceFile } from '../services/workspaceStorageService';
 export type { FileTreeContextMenuTarget };
 
 interface RecursiveFolderTreeProps {
@@ -155,16 +159,45 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
 
   const getFileIcon = (fileName: string, isSelected: boolean) => {
     const lower = fileName.toLowerCase();
-    if (lower.endsWith('.md') || lower.endsWith('.markdown')) {
+    const kind = classifyWorkspaceFile(fileName);
+
+    if (kind === 'image') {
       return (
-        <FileText
+        <FileImage
           className={`w-3.5 h-3.5 shrink-0 ${
-            isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+            isSelected ? 'text-sky-400' : 'text-sky-400/80'
           }`}
         />
       );
     }
-    if (lower.endsWith('.csv')) {
+    if (kind === 'audio') {
+      return (
+        <FileAudio
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isSelected ? 'text-violet-400' : 'text-violet-400/80'
+          }`}
+        />
+      );
+    }
+    if (kind === 'video') {
+      return (
+        <FileVideo
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isSelected ? 'text-rose-400' : 'text-rose-400/80'
+          }`}
+        />
+      );
+    }
+    if (kind === 'pdf') {
+      return (
+        <FileText
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isSelected ? 'text-rose-400' : 'text-rose-400/80'
+          }`}
+        />
+      );
+    }
+    if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
       return (
         <FileSpreadsheet
           className={`w-3.5 h-3.5 shrink-0 ${
@@ -173,7 +206,7 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
         />
       );
     }
-    if (lower.endsWith('.json')) {
+    if (lower.endsWith('.json') || lower.endsWith('.jsonc')) {
       return (
         <FileJson
           className={`w-3.5 h-3.5 shrink-0 ${
@@ -182,8 +215,23 @@ export const RecursiveFolderTree: React.FC<RecursiveFolderTreeProps> = ({
         />
       );
     }
-    if (lower.endsWith('.html') || lower.endsWith('.htm')) {
-      return <FileCode className="w-3.5 h-3.5 text-[var(--accent-primary)]/80 shrink-0" />;
+    if (kind === 'code') {
+      return (
+        <FileCode
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--accent-primary)]/80'
+          }`}
+        />
+      );
+    }
+    if (kind === 'markdown') {
+      return (
+        <FileText
+          className={`w-3.5 h-3.5 shrink-0 ${
+            isSelected ? 'text-[var(--accent-primary)]' : 'text-[var(--text-secondary)]'
+          }`}
+        />
+      );
     }
     return <FileText className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" />;
   };

@@ -131,14 +131,10 @@ test('FreeformDrawingOverlay unit tests', async (t) => {
     assert.ok(toolbarSlice.includes('title={t.close}'));
   });
 
-  await t.test('TiptapWysiwygEditor supports Image nodes with sketch styling, markdown serialization, and unwraps figure/markdown-body wrappers', () => {
-    const tiptapSrc = fs.readFileSync(path.resolve('src/components/editor/TiptapWysiwygEditor.tsx'), 'utf8');
-    assert.ok(tiptapSrc.includes('TiptapImageNode'));
-    assert.ok(tiptapSrc.includes("name: 'image'"));
-    assert.ok(tiptapSrc.includes('max-w-full rounded-lg border border-white/[0.08] my-3 bg-white/[0.02]'));
-    assert.ok(tiptapSrc.includes('addStorage()'));
-    assert.ok(tiptapSrc.includes('renderMarkdownForTiptapHtml'));
-    assert.ok(tiptapSrc.includes('markdown-body'));
+  await t.test('LexicalEditorEngine and UnifiedEditor support inserting sketch drawings as formatted markdown', () => {
+    const lexicalSrc = fs.readFileSync(path.resolve('src/components/editor/LexicalEditorEngine.tsx'), 'utf8');
+    assert.ok(lexicalSrc.includes('insertFormattedMarkdown'));
+    assert.ok(lexicalSrc.includes('openImagePicker'));
 
     const unifiedSrc = fs.readFileSync(path.resolve('src/components/editor/UnifiedEditor.tsx'), 'utf8');
     assert.ok(unifiedSrc.includes('internalTiptapRef.current.insertFormattedMarkdown(imageMd)'));

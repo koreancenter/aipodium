@@ -1,7 +1,7 @@
 (function () {
   try {
     var palettes = {
-      default: { main: '#0D0F14', surface: '#11141B', editor: '#151922', elevated: '#1A1F2B', accent: '#38BDF8', text: '#F8FAFC', muted: '#94A3B8' },
+      default: { main: '#0A0C10', surface: '#0E1017', editor: '#12151E', elevated: '#151822', accent: '#73B0FA', text: '#F4F6FA', muted: '#A1ABBF' },
       spring: { main: '#100E13', surface: '#15121B', editor: '#1A1622', elevated: '#211C2B', accent: '#F48FB1', text: '#FAF6FA', muted: '#AA9EB8' },
       summer: { main: '#0A1015', surface: '#0E161D', editor: '#131E27', elevated: '#192632', accent: '#2DD4BF', text: '#F5FAFC', muted: '#91B0BD' },
       autumn: { main: '#120F0D', surface: '#181412', editor: '#1F1A17', elevated: '#27211D', accent: '#F5B041', text: '#FAF7F4', muted: '#B0A396' },

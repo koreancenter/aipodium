@@ -7,7 +7,7 @@ import {
 import { HelpTooltip } from './HelpTooltip';
 import { BaseModal } from './ui/BaseModal';
 import type { AiRoleModels } from '../types';
-import { DEFAULT_AI_ROLE_MODELS } from '../types';
+import { DEFAULT_AI_ROLE_MODELS, FOLLOW_CHAT_MODEL_ID } from '../types';
 import { getModelDisplayName as getConfigDisplayName } from '../config/models.config';
 import { useTranslation } from '../context/LanguageContext';
 
@@ -90,7 +90,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
   const completeModelList = useMemo(() => {
     const list = [...availableModels];
     const ensureModel = (id: string) => {
-      if (id && !list.some((m) => m.id === id)) {
+      if (id && id !== FOLLOW_CHAT_MODEL_ID && !list.some((m) => m.id === id)) {
         list.push({
           id,
           name: id,
@@ -108,6 +108,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
   }, [availableModels, localRoles]);
 
   const getModelDisplayName = (id: string) => {
+    if (id === FOLLOW_CHAT_MODEL_ID) return t.followChatModel;
     const found = completeModelList.find((m) => m.id === id);
     if (!found) return getConfigDisplayName(id);
     return found.name.replace(/\s*\([^)]*\)/g, '').trim();
@@ -119,7 +120,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
     if (type === 'balanced') {
       setLocalRoles({
         chat: 'gemini-2.5-flash',
-        ghostWriter: 'gemini-2.5-flash',
+        ghostWriter: FOLLOW_CHAT_MODEL_ID,
         architect: 'gemini-2.5-pro',
         ssot: 'gemini-2.5-pro',
         critic: 'gemini-2.5-pro'
@@ -128,7 +129,7 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
     } else if (type === 'deep') {
       setLocalRoles({
         chat: 'gemini-2.5-pro',
-        ghostWriter: 'gemini-2.5-flash',
+        ghostWriter: FOLLOW_CHAT_MODEL_ID,
         architect: 'gemini-2.5-pro',
         ssot: 'gemini-2.5-pro',
         critic: 'gemini-2.5-pro'
@@ -297,6 +298,32 @@ export const AiRoleAssignmentModal: React.FC<AiRoleAssignmentModalProps> = ({
                         openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
                       } w-full bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-white/[0.08] rounded-xl shadow-[0_20px_40px_-15px_rgba(0,0,0,0.85)] p-1 z-[var(--z-dropdown)] max-h-56 overflow-y-auto`}
                     >
+                      {/* 인라인 보조 전용: 채팅 모델과 동일 기본 옵션 */}
+                      {meta.key === 'ghostWriter' && (
+                        <div className="mb-1 pb-1 border-b border-white/[0.07]">
+                          <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
+                            {t.defaultSyncLabel}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLocalRoles((prev) => ({ ...prev, ghostWriter: FOLLOW_CHAT_MODEL_ID }));
+                              setOpenDropdownKey(null);
+                            }}
+                            className={`w-full px-2.5 py-1.5 rounded-md text-xs flex items-center justify-between transition-colors text-left cursor-pointer ${
+                              currentModelId === FOLLOW_CHAT_MODEL_ID
+                                ? 'bg-white/[0.06] text-[var(--text-main)] font-medium'
+                                : 'text-[var(--text-muted)] hover:bg-white/[0.06] hover:text-[var(--text-main)]'
+                            }`}
+                          >
+                            <span className="truncate">{t.followChatModel}</span>
+                            {currentModelId === FOLLOW_CHAT_MODEL_ID && (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 ml-1.5" />
+                            )}
+                          </button>
+                        </div>
+                      )}
+
                       {/* 클라우드 모델 섹션 */}
                       <div className="px-2.5 py-1 text-[10px] text-[var(--text-tertiary)] font-medium select-none">
                         {t.cloudModels}

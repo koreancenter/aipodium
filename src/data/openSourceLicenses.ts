@@ -168,23 +168,14 @@ export const THIRD_PARTY_LICENSES: readonly OpenSourcePackageNotice[] = [
     "description": "조합형 데이터 차트 시각화 라이브러리"
   },
   {
-    "name": "@tiptap/*",
-    "version": "3.35.2",
+    "name": "lexical / @lexical/*",
+    "version": "0.31+",
     "spdx": "MIT",
     "licenseKey": "MIT",
     "category": "editor",
-    "repositoryUrl": "https://github.com/ueberdosis/tiptap",
-    "licenseNote": "react, starter-kit, pm, placeholder, table, task-list 확장 패키지 포함",
-    "description": "모듈형 리치 텍스트 문서 편집기 코어"
-  },
-  {
-    "name": "tiptap-markdown",
-    "version": "0.9.0",
-    "spdx": "MIT",
-    "licenseKey": "MIT",
-    "category": "editor",
-    "repositoryUrl": "https://github.com/aguingand/tiptap-markdown",
-    "description": "Tiptap 마크다운 직렬화 확장"
+    "repositoryUrl": "https://github.com/facebook/lexical",
+    "licenseNote": "Meta Platforms, Inc.의 Lexical 코어 및 react, rich-text, list, table, code, link, markdown, html, history, selection, utils 패키지 포함",
+    "description": "확장 가능한 리치 텍스트 문서 편집기 엔진"
   },
   {
     "name": "turndown",

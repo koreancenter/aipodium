@@ -46,6 +46,9 @@ export interface TopMenuBarProps {
   applyDefaultPanelsForCurrentDevice: () => void;
   isTocOpen: boolean;
   setIsTocOpen: (val: boolean | ((prev: boolean) => boolean)) => void;
+  showLineNumbers?: boolean;
+  setShowLineNumbers?: (val: boolean | ((prev: boolean) => boolean)) => void;
+  onOpenQuickJump?: (mode: 'line' | 'page') => void;
   editorTab: any;
   setEditorTab?: (tab: any) => void;
   onUpdateSessionEditorTab: (tab: any) => void;
@@ -117,6 +120,9 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
   applyDefaultPanelsForCurrentDevice,
   isTocOpen,
   setIsTocOpen,
+  showLineNumbers = true,
+  setShowLineNumbers,
+  onOpenQuickJump,
   editorTab,
   onUpdateSessionEditorTab,
   editorFontSize,
@@ -233,10 +239,10 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
 
 const MENU_POPOVER_CLASS = windowWidth < 768
   ? 'p-1 text-[13px] text-[var(--text-secondary)]'
-  : 'absolute left-0 top-full mt-1.5 min-w-[220px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-[13px] text-[var(--text-secondary)]';
+  : 'absolute left-0 top-full mt-1.5 min-w-[220px] ap-glass-popover rounded-lg p-1 z-[var(--z-floating-menu)] text-[13px] text-[var(--text-secondary)]';
 const SUBMENU_POPOVER_CLASS = windowWidth < 768
   ? 'pl-3 border-l border-[var(--border-color)] text-[13px] text-[var(--text-secondary)]'
-  : 'absolute top-0 left-full ml-1.5 min-w-[190px] bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-lg p-1 z-[var(--z-dropdown)] text-[13px] text-[var(--text-secondary)]';
+  : 'absolute top-0 left-full ml-1.5 min-w-[190px] ap-glass-popover rounded-lg p-1 z-[var(--z-floating-menu)] text-[13px] text-[var(--text-secondary)]';
 const MENU_ITEM_CLASS =
   'w-full flex items-center justify-between gap-6 px-2.5 py-1.5 rounded text-[13px] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-[var(--text-main)] text-left transition-colors cursor-pointer';
 const MENU_ITEM_ACTIVE_CLASS =
@@ -667,6 +673,52 @@ const MENU_DIVIDER_CLASS =
               <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">{isTocOpen ? t.open : t.closed}</span>
             </button>
 
+            {setShowLineNumbers && (
+              <button
+                id="view-menu-toggle-line-numbers"
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  setShowLineNumbers((prev: boolean) => !prev);
+                }}
+                className={MENU_ITEM_CLASS}
+              >
+                <span>줄 번호 표시</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
+                  {showLineNumbers ? t.show : t.hide}
+                </span>
+              </button>
+            )}
+
+            {onOpenQuickJump && (
+              <>
+                <button
+                  id="view-menu-jump-line"
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenQuickJump('line');
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <span>줄 번호로 이동</span>
+                  <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">Ctrl+G</span>
+                </button>
+                <button
+                  id="view-menu-jump-page"
+                  type="button"
+                  onClick={() => {
+                    closeMenu();
+                    onOpenQuickJump('page');
+                  }}
+                  className={MENU_ITEM_CLASS}
+                >
+                  <span>페이지로 이동</span>
+                  <span className="text-[10px] font-mono text-[var(--text-tertiary)] shrink-0">Ctrl+Shift+G</span>
+                </button>
+              </>
+            )}
+
             <button
               type="button"
               onClick={() => {
@@ -687,15 +739,11 @@ const MENU_DIVIDER_CLASS =
             {[
               { id: 'wysiwyg', label: t.wysiwygEditor },
               { id: 'vibe-canvas', label: t.vibeCanvas },
-              { id: 'markdown', label: t.markdownEditor },
-              { id: 'split', label: t.splitEditor },
             ].map((tab) => {
               const normalizedActiveTab =
-                editorTab === 'edit'
-                  ? 'markdown'
-                  : editorTab === 'vibe'
+                editorTab === 'vibe' || editorTab === 'vibe-canvas'
                   ? 'vibe-canvas'
-                  : editorTab;
+                  : 'wysiwyg';
               const isSelected = normalizedActiveTab === tab.id;
               return (
                 <button

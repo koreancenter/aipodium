@@ -13,6 +13,7 @@ interface WorkspaceDocumentsOptions {
   fileFolders: Record<string, string>;
   openTabs: string[];
   isLocked: boolean;
+  isGuest?: boolean;
   autoSaveTimerRef: RefObject<NodeJS.Timeout | null>;
   isStorageWriteBlockedRef: RefObject<boolean>;
   activeVaultKeyRef: RefObject<string | null>;
@@ -28,12 +29,13 @@ export function useWorkspaceDocuments({
   fileFolders,
   openTabs,
   isLocked,
+  isGuest = false,
   autoSaveTimerRef,
   isStorageWriteBlockedRef,
   activeVaultKeyRef,
 }: WorkspaceDocumentsOptions) {
   useEffect(() => {
-    if (isLocked || isStorageWriteBlockedRef.current) {
+    if (isLocked || isGuest || isStorageWriteBlockedRef.current) {
       return;
     }
 
@@ -42,7 +44,7 @@ export function useWorkspaceDocuments({
     }
 
     autoSaveTimerRef.current = setTimeout(async () => {
-      if (isLocked || isStorageWriteBlockedRef.current) {
+      if (isLocked || isGuest || isStorageWriteBlockedRef.current) {
         return;
       }
 
@@ -102,5 +104,5 @@ export function useWorkspaceDocuments({
         autoSaveTimerRef.current = null;
       }
     };
-  }, [sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile, fileFolders, openTabs, isLocked]);
+  }, [sessions, activeSessionId, trashSessions, editorContent, files, currentActiveFile, fileFolders, openTabs, isLocked, isGuest]);
 }

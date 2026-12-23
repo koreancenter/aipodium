@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Podium - 내가 지휘하는 AI 오케스트라</title>
-  <meta name="description" content="외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요." />
-  <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#0D0F14" />
+  <title>AI Podium — 로컬 우선 AI 문서 워크스페이스 | Ollama · Gemini 오프라인 편집기</title>
+  <meta name="description" content="외부 서버 저장 없이 브라우저에서 안전하게 작성하는 로컬 우선 AI 문서 워크스페이스. 바이브 캔버스 편집기, 용지 보기, 차트·수식, Gemini API와 오프라인 Ollama·WebLLM을 하나의 화면에서 활용하세요." />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0A0C10" />
   <script src="/theme-init.js"></script>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,35 +21,40 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://aipodium.net/" />
   <meta property="og:site_name" content="AI Podium" />
-  <meta property="og:title" content="AI Podium - 내가 지휘하는 AI 오케스트라" />
-  <meta property="og:description" content="외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요." />
-  <meta property="og:image" content="/favicon.svg" />
+  <meta property="og:title" content="AI Podium — 로컬 우선 AI 문서 워크스페이스" />
+  <meta property="og:description" content="외부 서버 저장 0%. 바이브 캔버스 편집기, Gemini API와 오프라인 Ollama·WebLLM으로 안전하게 기준 문서를 완성하세요." />
+  <meta property="og:image" content="https://aipodium.net/pwa-512x512.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta property="og:image:alt" content="AI Podium 로컬 우선 AI 문서 워크스페이스" />
   <meta property="og:locale" content="ko_KR" />
+  <meta property="og:locale:alternate" content="en_US" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="AI Podium - 내가 지휘하는 AI 오케스트라" />
-  <meta name="twitter:description" content="외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요." />
-  <meta name="twitter:image" content="/favicon.svg" />
+  <meta name="twitter:title" content="AI Podium — 로컬 우선 AI 문서 워크스페이스" />
+  <meta name="twitter:description" content="외부 서버 저장 0%. 바이브 캔버스 편집기, Gemini API와 오프라인 Ollama·WebLLM으로 안전하게 기준 문서를 완성하세요." />
+  <meta name="twitter:image" content="https://aipodium.net/pwa-512x512.png" />
 
-  <!-- Schema.org JSON-LD Structured Data for Lighthouse SEO -->
+  <!-- Schema.org JSON-LD Structured Data for Google SEO -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "AI Podium",
+    "alternateName": "AI Podium 로컬 우선 AI 문서 워크스페이스",
     "url": "https://aipodium.net/",
+    "image": "https://aipodium.net/pwa-512x512.png",
     "inLanguage": ["ko", "en"],
     "applicationCategory": "ProductivityApplication",
-    "operatingSystem": "All",
-    "description": "비즈니스와 지식을 하나로 묶는 로컬 우선 AI 문서 워크스페이스. 외부 유출 걱정 없는 안전한 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요.",
+    "operatingSystem": "Web, Windows, macOS, Linux",
+    "description": "외부 서버 저장 없이 브라우저에서 안전하게 작성하는 로컬 우선 AI 문서 워크스페이스. 바이브 캔버스 편집기, 인쇄 용지 보기, 차트·수식, Gemini API와 오프라인 Ollama·WebLLM을 지원합니다.",
     "featureList": [
-      "Vibe Canvas AI 워드프로세서 및 마크다운 실시간 양방향 동기화",
-      "로컬 Ollama 및 브라우저 WebGPU 기반 WebLLM 오프라인 AI 실행",
-      "SSOT 기준 문서 일관성 및 적합성 검사",
-      "인터랙티브 벡터 다이어그램 캔버스",
-      "마스터 PIN 및 복구 키 기반 제로 지식 로컬 볼트 암호화",
-      "마크다운, PDF, DOCX 다중 형식 내보내기"
+      "바이브 캔버스 및 A4·Letter 인쇄 용지 편집기 (표, 차트, 수식, 벡터 도식, 문서 목차, 미니맵)",
+      "Gemini 개인 API 키와 로컬 Ollama·브라우저 WebLLM 하이브리드 AI 오케스트라",
+      "기준 문서 정합성 검사 및 용어·수치 불일치 자동 탐지",
+      "마스터 PIN 및 비상 복구 키 기반 제로 지식 로컬 볼트 암호화",
+      "로컬 폴더 직접 연동 및 PDF·DOCX·마크다운 손실 없는 내보내기"
     ],
     "offers": {
       "@type": "Offer",
@@ -65,26 +70,34 @@
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "AI Podium은 무료로 사용할 수 있으며 오프라인 로컬 실행을 지원하나요?",
+        "name": "회원가입 없이 바로 사용할 수 있나요?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "네. AI Podium은 별도 회원가입이나 구독료 없이 무료로 사용할 수 있는 로컬 우선 워크스페이스입니다. 문서 편집과 저장은 오프라인에서 100% 동작하며, 로컬 Ollama 서버 또는 브라우저 내 WebGPU 기반 WebLLM을 연결하면 외부 인터넷 없이도 AI 추론을 실행할 수 있습니다."
+          "text": "네. 별도 서버 회원가입 없이 상단에서 게스트 모드로 즉시 체험하거나, 기기 내 마스터 PIN을 설정해 로컬 계정을 만들어 안전하게 문서를 보관할 수 있습니다."
         }
       },
       {
         "@type": "Question",
-        "name": "개인 API 키와 작성한 문서는 어떻게 안전하게 보관되나요?",
+        "name": "내 문서와 API 키는 어디에 저장되나요?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "AI Podium은 운영자 서버에 사용자 문서나 API 키를 일절 저장하지 않는 서버 저장 정보 제로 정책을 따릅니다. 모든 문서와 개인 API 키는 사용자 기기의 브라우저 저장소에만 로컬 암호화되어 보관되며, 마스터 PIN과 비상 복구 키로 볼트를 잠글 수 있습니다."
+          "text": "모든 문서와 개인 API 키는 사용자 기기의 브라우저 로컬 저장소에만 암호화되어 보관되며, 운영자 서버로 전송되거나 수집되지 않습니다."
         }
       },
       {
         "@type": "Question",
-        "name": "어떤 문서 편집 및 내보내기 형식을 지원하나요?",
+        "name": "Gemini와 로컬 Ollama를 함께 쓸 수 있나요?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "리치 위지윅 편집기와 표준 마크다운 원문 보기를 실시간으로 양방향 동기화하며, 완성된 문서는 마크다운, 인쇄용 PDF, 워드 호환 DOCX 형식으로 손실 없이 내보낼 수 있습니다."
+          "text": "네. 환경설정에서 Gemini 개인 API 키와 로컬 Ollama 서버 또는 브라우저 WebLLM을 함께 등록해 두고, 문서 보안 수준에 따라 모델을 즉시 전환할 수 있습니다."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "작성한 문서를 PDF나 DOCX로 내보낼 수 있나요?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "네. 바이브 캔버스에서 편집한 문서를 인쇄용 PDF, 워드 호환 DOCX, 표준 마크다운 형식으로 손실 없이 내보내고 로컬 폴더와 직접 연동할 수 있습니다."
         }
       }
     ]
@@ -98,7 +111,7 @@
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
   </noscript>
 </head>
-<body class="bg-[var(--bg-main,#0D0F14)] text-[var(--text-main,#F8FAFC)] antialiased h-screen overflow-hidden select-none">
+<body class="bg-[var(--bg-main,#0A0C10)] text-[var(--text-main,#F4F6FA)] antialiased h-dvh overflow-hidden select-none">
   <div id="root">
     <div style="height:100vh;display:flex;flex-direction:column;background:var(--bg-main,#0D0F14);color:var(--text-main,#F8FAFC);font-family:'Inter','Pretendard Variable','Pretendard',system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;">
       <header style="height:38px;background:var(--bg-main,#0D0F14);border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;padding:0 12px;user-select:none;flex-shrink:0;">
@@ -128,20 +141,20 @@
             외부 유출 걱정 없는 안전한 로컬 우선 환경에서 흩어진 자료를 하나의 명확한 기준 문서로 통합하세요.
           </p>
           <p style="font-size:12px;line-height:1.6;color:var(--text-muted,#94A3B8);margin:0 0 18px 0;">
-            Privacy-first, local-first AI document workspace with offline Ollama and WebLLM execution, SSOT consistency auditing, and real-time Markdown/WYSIWYG editing.
+            Privacy-first, local-first AI document workspace with Vibe Canvas page view, offline Ollama and WebLLM execution, SSOT consistency auditing, and clean PDF/DOCX export.
           </p>
           <ul style="list-style:none;padding:0;margin:0 0 20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;width:100%;text-align:left;font-size:12px;color:var(--text-muted,#B4C0D3);">
             <li style="padding:10px 12px;border-radius:8px;background:var(--bg-surface,#11141B);border:1px solid rgba(255,255,255,0.08);">
-              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">오프라인 로컬 LLM 지원</strong>
-              Ollama 및 브라우저 WebLLM으로 기밀 문서를 외부 전송 없이 추론합니다.
+              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">바이브 캔버스 및 용지 편집기</strong>
+              인쇄 용지 보기, 표·차트·수식, 문서 목차와 미니맵으로 문서를 정교하게 작성합니다.
             </li>
             <li style="padding:10px 12px;border-radius:8px;background:var(--bg-surface,#11141B);border:1px solid rgba(255,255,255,0.08);">
-              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">SSOT 문서 적합성 검사</strong>
+              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">하이브리드 AI 오케스트라</strong>
+              Gemini 개인 API 키와 오프라인 Ollama·브라우저 WebLLM을 자유롭게 전환합니다.
+            </li>
+            <li style="padding:10px 12px;border-radius:8px;background:var(--bg-surface,#11141B);border:1px solid rgba(255,255,255,0.08);">
+              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">기준 문서 정합성 검사</strong>
               기준 문서 대비 용어 불일치와 수치 충돌을 자동 탐지합니다.
-            </li>
-            <li style="padding:10px 12px;border-radius:8px;background:var(--bg-surface,#11141B);border:1px solid rgba(255,255,255,0.08);">
-              <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">마크다운 및 위지윅 통합 편집</strong>
-              Vibe Canvas 리치 편집기와 마크다운 원문을 실시간으로 동기화합니다.
             </li>
             <li style="padding:10px 12px;border-radius:8px;background:var(--bg-surface,#11141B);border:1px solid rgba(255,255,255,0.08);">
               <strong style="display:block;color:var(--text-main,#F8FAFC);font-weight:600;margin-bottom:2px;">제로 지식 로컬 볼트 암호화</strong>

@@ -229,8 +229,16 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
               </div>
             )}
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="font-medium text-[var(--text-main)] truncate text-xs">{user.name || '게스트'}</div>
-              <div className="text-[0.625rem] text-[var(--text-muted)] truncate mt-0.5 font-mono">{user.email || '게스트 로컬 세션'}</div>
+              <div className="font-medium text-[var(--text-main)] truncate text-xs">
+                {user.provider === 'guest' ? '게스트 모드' : user.name || '로컬 계정'}
+              </div>
+              <div className="text-[0.625rem] text-[var(--text-muted)] truncate mt-0.5">
+                {user.provider === 'guest'
+                  ? '임시 세션 · 데이터 미저장'
+                  : user.provider === 'local'
+                  ? '로컬 암호화 볼트 · 자동 저장'
+                  : user.email || '로컬 볼트 계정'}
+              </div>
             </div>
           </div>
 
@@ -246,7 +254,7 @@ export const UserProfileBadge: React.FC<UserProfileBadgeProps> = ({
                 className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-white/[0.06] text-[var(--accent-primary)] font-medium flex items-center gap-2 transition cursor-pointer text-xs"
               >
                 <Zap className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
-                <span>계정 연동 및 클라우드 백업</span>
+                <span>로컬 계정 등록하기</span>
               </button>
             )}
 
