@@ -306,8 +306,77 @@ async function startServer() {
           { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B (Groq)", desc: "Instant \xB7 \uC989\uAC01 \uC751\uB2F5", tier: "Fast" }
         ]
       };
+      if (vendor === "gemini") {
+        const effectiveKey = resolveGeminiApiKey(trimmedKey);
+        if (effectiveKey) {
+          try {
+            const upstream = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(effectiveKey)}`,
+              {
+                method: "GET",
+                signal: AbortSignal.timeout(8e3)
+              }
+            );
+            if (upstream.ok) {
+              const data = await upstream.json();
+              const nonChatPattern = /(?:embedding|imagen|veo|tts|native-audio|audio|robotics|aqa|image-generation|image-preview|computer-use|deep-research|bisociative|tuning)/i;
+              const seen = /* @__PURE__ */ new Set();
+              const liveModels = [];
+              if (Array.isArray(data?.models)) {
+                for (const entry of data.models) {
+                  const id = typeof entry?.name === "string" ? entry.name.trim().replace(/^models\//i, "") : "";
+                  if (!id || seen.has(id)) continue;
+                  if (!id.toLowerCase().startsWith("gemini-")) continue;
+                  if (nonChatPattern.test(id)) continue;
+                  if (Array.isArray(entry?.supportedGenerationMethods) && !entry.supportedGenerationMethods.includes("generateContent")) {
+                    continue;
+                  }
+                  seen.add(id);
+                  const lower = id.toLowerCase();
+                  const tier = lower.includes("flash-lite") ? "Light" : lower.includes("pro") ? "Pro" : lower.includes("flash") ? "Fast" : "API";
+                  const limit = typeof entry?.inputTokenLimit === "number" ? entry.inputTokenLimit : 0;
+                  const ctx = limit >= 1e6 ? `${Math.round(limit / 1e6 * 10) / 10}M \uD1A0\uD070` : limit >= 1e3 ? `${Math.round(limit / 1e3)}K \uD1A0\uD070` : "";
+                  liveModels.push({
+                    id,
+                    name: typeof entry?.displayName === "string" && entry.displayName.trim() || id,
+                    desc: ctx ? `${tier} \xB7 ${ctx}` : `${tier} \xB7 Gemini API`,
+                    tier
+                  });
+                }
+              }
+              const versionScore = (id) => {
+                const match = id.match(/^gemini-(\d+)(?:\.(\d+))?/i);
+                if (!match) return 0;
+                return (parseInt(match[1], 10) || 0) * 100 + (parseInt(match[2] || "0", 10) || 0);
+              };
+              const isExp = (id) => /(?:preview|exp|experimental|-\d{3}$|-\d{2}-\d{2}|-\d{4}$)/i.test(id);
+              const variantRank = (id) => {
+                const l = id.toLowerCase();
+                if (l.includes("flash-lite")) return 2;
+                if (l.includes("flash")) return 0;
+                if (l.includes("pro")) return 1;
+                return 3;
+              };
+              liveModels.sort((a, b) => {
+                const verDiff = versionScore(b.id) - versionScore(a.id);
+                if (verDiff !== 0) return verDiff;
+                const expDiff = Number(isExp(a.id)) - Number(isExp(b.id));
+                if (expDiff !== 0) return expDiff;
+                const varDiff = variantRank(a.id) - variantRank(b.id);
+                if (varDiff !== 0) return varDiff;
+                return a.id.localeCompare(b.id);
+              });
+              if (liveModels.length > 0) {
+                return res.json({ models: liveModels, vendor, source: "live" });
+              }
+            }
+          } catch (upstreamErr) {
+            console.warn("[models] Live Gemini models fetch failed, using fallback catalog:", upstreamErr);
+          }
+        }
+      }
       const models = catalogMap[vendor] || catalogMap.gemini;
-      return res.json({ models, vendor });
+      return res.json({ models, vendor, source: "fallback" });
     } catch (err) {
       return res.status(500).json({ error: "Failed to fetch models" });
     }
