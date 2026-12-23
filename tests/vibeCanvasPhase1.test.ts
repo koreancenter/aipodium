@@ -47,7 +47,9 @@ test('3. UnifiedEditor and OptimizedEditor support Undo/Redo, active format trac
 test('4. Part 2 editorial measure toggle (max-w-3xl / max-w-5xl) and strike active tracking', () => {
   const lexicalContent = readWorkspaceFile('src/components/editor/LexicalEditorEngine.tsx');
   assert.ok(lexicalContent.includes("const strike = selection.hasFormat('strikethrough')"));
-  assert.ok(lexicalContent.includes("canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl'"));
+  assert.ok(lexicalContent.includes("canvasWidth === 'full'"));
+  assert.ok(lexicalContent.includes("'max-w-5xl'"));
+  assert.ok(lexicalContent.includes("'max-w-3xl'"));
   assert.ok(lexicalContent.includes('px-10 py-8'));
 
   const optimizedContent = readWorkspaceFile('src/components/editor/OptimizedEditor.tsx');

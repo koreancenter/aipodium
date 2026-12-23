@@ -33,7 +33,7 @@ test('3. UnifiedEditor top toolbar exposes 2 document modes (대화 에디터 & 
   const content = fs.readFileSync(unifiedEditorPath, 'utf-8');
 
   assert.match(content, /id="unified-editor-top-toolbar"/);
-  assert.ok(content.includes('h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)]'));
+  assert.ok(content.includes('h-9 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)]'));
   assert.match(content, /handleModeSelect\('wysiwyg'\)/);
   assert.match(content, /handleModeSelect\('vibe-canvas'\)/);
   assert.ok(!content.includes('title="마크다운 소스"'), 'Markdown source viewer button must be removed');

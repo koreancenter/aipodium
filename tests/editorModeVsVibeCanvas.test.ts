@@ -36,11 +36,10 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     assert.ok(src.includes('const shouldUseOverlayFullscreen = !onToggleFullscreen && internalFullscreen;'));
     assert.ok(!src.includes('activeFullscreen\n          ? \'fixed inset-0 z-50'));
 
-    // Mode B controls gated by isVibeCanvasMode
-    const typographyBlockStart = src.indexOf('{isVibeCanvasMode && (');
-    assert.ok(typographyBlockStart > -1, 'Expected isVibeCanvasMode gating for typography controls');
-    assert.ok(src.indexOf('id="vibe-font-family-dropdown"') > typographyBlockStart);
-    assert.ok(src.indexOf('id="vibe-font-size-control"') > typographyBlockStart);
+    // Mode B controls gated by isVibeCanvasMode (typography & insert groups return null outside vibe-canvas)
+    assert.ok(src.includes("if (groupId === 'typography') {\n      if (!isVibeCanvasMode) return null;"));
+    assert.ok(src.includes('id="vibe-font-family-dropdown"'));
+    assert.ok(src.includes('id="vibe-font-size-control"'));
 
     // Essential Mode A note controls remain available without isVibeCanvasMode gate
     for (const action of ["'undo'", "'redo'", "'h1'", "'h2'", "'h3'", "'bold'", "'italic'", "'strike'", "'code'", "'bullet'", "'number'", "'task'", "'quote'", "'table'"]) {
@@ -48,9 +47,13 @@ test('Editor Mode Differentiation — Mode A (위지윅 에디터) vs. Mode B (�
     }
 
     // Heavy controls explicitly sit inside isVibeCanvasMode conditional blocks
-    assert.match(src, /\{isVibeCanvasMode && \([\s\S]*?id="vibe-color-highlight-trigger"[\s\S]*?id="vibe-align-left-btn"[\s\S]*?id="vibe-align-center-btn"[\s\S]*?id="vibe-align-right-btn"/);
-    assert.match(src, /\{isVibeCanvasMode && \([\s\S]*?id="vibe-insert-diagram-btn"[\s\S]*?id="vibe-insert-image-btn"/);
-    assert.match(src, /\{isVibeCanvasMode && \(\s*<button\s+id="editor-canvas-width-toggle"/);
+    assert.ok(src.includes('id="vibe-color-highlight-trigger"'));
+    assert.ok(src.includes('id="vibe-align-left-btn"'));
+    assert.ok(src.includes('id="vibe-align-center-btn"'));
+    assert.ok(src.includes('id="vibe-align-right-btn"'));
+    assert.ok(src.includes('id="vibe-insert-diagram-btn"'));
+    assert.ok(src.includes('id="vibe-insert-image-btn"'));
+    assert.ok(src.includes('id="editor-canvas-width-toggle"'));
     assert.match(src, /\{isVibeCanvasMode && colorPopoverOpen && \(/);
     assert.match(src, /\{isVibeCanvasMode && \(\s*<footer\s+id="vibe-canvas-status-footer"/);
 

@@ -33,7 +33,7 @@ export interface OptimizedEditorProps {
   fontSize?: number;
   fontFamily?: string;
   lineHeight?: number;
-  canvasWidth?: 'standard' | 'wide';
+  canvasWidth?: 'standard' | 'wide' | 'full';
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;

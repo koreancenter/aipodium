@@ -41,13 +41,27 @@ import {
   Info,
   Sigma,
   Scissors,
-  BarChart3
+  BarChart3,
+  GripVertical,
+  ExternalLink,
+  RotateCcw
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
 import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
+import { FloatingToolbarWindow } from './FloatingToolbarWindow';
+import {
+  type ToolbarGroupId,
+  type ToolbarLayoutState,
+  DEFAULT_TOOLBAR_ORDER,
+  TOOLBAR_GROUP_LABELS,
+  createDefaultToolbarLayout,
+  loadToolbarLayout,
+  saveToolbarLayout,
+  reorderToolbarGroups,
+} from './ToolbarModuleManager';
 import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
 import { getDefaultDiagramShapes, DIAGRAM_DEFAULT_HEIGHT } from './diagramDefaults';
 import { renderMarkdownToHtml as defaultRenderMarkdownToHtml } from '../../utils/markdownParser';
@@ -454,7 +468,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const [internalMode, setInternalMode] = useState<string>(() => normalizeUnifiedEditorMode(mode));
   const isRichTextMode = internalMode === 'wysiwyg' || internalMode === 'vibe-canvas';
   const isVibeCanvasMode = internalMode === 'vibe-canvas';
-  const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide'>('standard');
+  const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide' | 'full'>('wide');
+  const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayoutState>(() => loadToolbarLayout());
+  const [draggingGroupId, setDraggingGroupId] = useState<ToolbarGroupId | null>(null);
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
     try {
       const saved = localStorage.getItem(VIBE_FONT_FAMILY_STORAGE_KEY);
@@ -588,8 +604,71 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   }, [onToggleFullscreen]);
 
   const handleToggleCanvasWidth = useCallback(() => {
-    setCanvasWidth((prev) => (prev === 'standard' ? 'wide' : 'standard'));
+    setCanvasWidth((prev) => (prev === 'wide' ? 'full' : prev === 'full' ? 'standard' : 'wide'));
   }, []);
+
+  useEffect(() => {
+    saveToolbarLayout(toolbarLayout);
+  }, [toolbarLayout]);
+
+  const handleUndockGroup = useCallback((groupId: ToolbarGroupId, anchorRect?: DOMRect) => {
+    const x = anchorRect ? Math.max(16, Math.min(window.innerWidth - 280, Math.round(anchorRect.left))) : 120;
+    const y = anchorRect ? Math.max(84, Math.round(anchorRect.bottom + 14)) : 120;
+    setToolbarLayout((prev) => ({
+      ...prev,
+      floating: {
+        ...prev.floating,
+        [groupId]: { x, y, collapsed: false },
+      },
+    }));
+  }, []);
+
+  const handleDockGroup = useCallback((groupId: ToolbarGroupId) => {
+    setToolbarLayout((prev) => {
+      const nextFloating = { ...prev.floating };
+      delete nextFloating[groupId];
+      return { ...prev, floating: nextFloating };
+    });
+  }, []);
+
+  const handleMoveFloatingGroup = useCallback((groupId: ToolbarGroupId, pos: { x: number; y: number }) => {
+    setToolbarLayout((prev) => ({
+      ...prev,
+      floating: {
+        ...prev.floating,
+        [groupId]: {
+          ...(prev.floating[groupId] || {}),
+          x: pos.x,
+          y: pos.y,
+        },
+      },
+    }));
+  }, []);
+
+  const handleToggleFloatingCollapse = useCallback((groupId: ToolbarGroupId) => {
+    setToolbarLayout((prev) => {
+      const current = prev.floating[groupId];
+      if (!current) return prev;
+      return {
+        ...prev,
+        floating: {
+          ...prev.floating,
+          [groupId]: { ...current, collapsed: !current.collapsed },
+        },
+      };
+    });
+  }, []);
+
+  const handleResetToolbarLayout = useCallback(() => {
+    setToolbarLayout(createDefaultToolbarLayout());
+  }, []);
+
+  const isToolbarCustomized =
+    Object.keys(toolbarLayout.floating).length > 0 ||
+    toolbarLayout.order.some((id, idx) => id !== DEFAULT_TOOLBAR_ORDER[idx]);
+
+  const canvasMaxWidthClass =
+    canvasWidth === 'full' ? 'max-w-none' : canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl';
 
   // Keep internal mode in sync with incoming mode prop
   useEffect(() => {
@@ -1246,95 +1325,67 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
 
   const shouldUseOverlayFullscreen = !onToggleFullscreen && internalFullscreen;
 
-  return (
-    <div
-      ref={editorContainerRef}
-      spellCheck={false}
-      className={`${
-        shouldUseOverlayFullscreen
-          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
-          : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
-      } ${className}`}
-      style={{
-        '--editor-font-size': `${vibeFontSize}px`,
-        '--vibe-font-family': activeFontPreset.stack,
-        '--vibe-line-height': String(vibeLineHeight),
-      } as React.CSSProperties}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleCursorActivity}
-      onClick={handleCursorActivity}
-    >
-      {/* Top Toolbar: Mode-differentiated (Quick Note vs Full Vibe Canvas Word Processor) */}
-      <div
-        id="unified-editor-top-toolbar"
-        className="shrink-0 h-9 px-3 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center justify-between select-none z-10 text-xs gap-2 overflow-x-auto scrollbar-none flex-nowrap"
-      >
-        {/* Left Section: Typography Controls (Vibe Canvas only) + Formatting Controls */}
-        <div className="flex items-center shrink-0 flex-nowrap">
-          {isVibeCanvasMode && (
-            <>
-              <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
-            {/* Font Family Switcher */}
-            <div className="relative shrink-0" id="vibe-font-family-dropdown">
-              <button
-                ref={fontTriggerRef}
-                id="vibe-font-family-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('font')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0"
-                title="문서 서체 선택"
-                aria-label="문서 서체 선택"
-                aria-expanded={openTypographyMenu === 'font'}
-              >
-                <span style={{ fontFamily: activeFontPreset.stack }}>{activeFontPreset.label}</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
+  const renderToolbarGroupContent = (groupId: ToolbarGroupId): React.ReactNode => {
+    if (groupId === 'typography') {
+      if (!isVibeCanvasMode) return null;
+      return (
+        <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
+          <div className="relative shrink-0" id="vibe-font-family-dropdown">
+            <button
+              ref={fontTriggerRef}
+              id="vibe-font-family-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('font')}
+              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0"
+              title="문서 서체 선택"
+              aria-label="문서 서체 선택"
+              aria-expanded={openTypographyMenu === 'font'}
+            >
+              <span style={{ fontFamily: activeFontPreset.stack }}>{activeFontPreset.label}</span>
+              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="relative shrink-0" id="vibe-font-size-control">
+            <button
+              ref={sizeTriggerRef}
+              id="vibe-font-size-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('size')}
+              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
+              title="글자 크기"
+              aria-label="글자 크기"
+              aria-expanded={openTypographyMenu === 'size'}
+            >
+              <span>{vibeFontSize}px</span>
+              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+            </button>
+          </div>
+          <div className="relative shrink-0" id="vibe-line-height-control">
+            <button
+              ref={lineHeightTriggerRef}
+              id="vibe-line-height-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => handleToggleTypographyMenu('lineHeight')}
+              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
+              title="줄간격"
+              aria-label="줄간격"
+              aria-expanded={openTypographyMenu === 'lineHeight'}
+            >
+              <AlignJustify className="w-3 h-3 opacity-65 shrink-0" strokeWidth={1.75} />
+              <span>{vibeLineHeight}</span>
+              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+            </button>
+          </div>
+        </div>
+      );
+    }
 
-            {/* Base Font Size Control */}
-            <div className="relative shrink-0" id="vibe-font-size-control">
-              <button
-                ref={sizeTriggerRef}
-                id="vibe-font-size-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('size')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-                title="글자 크기"
-                aria-label="글자 크기"
-                aria-expanded={openTypographyMenu === 'size'}
-              >
-                <span>{vibeFontSize}px</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {/* Line-Height Selector Control */}
-            <div className="relative shrink-0" id="vibe-line-height-control">
-              <button
-                ref={lineHeightTriggerRef}
-                id="vibe-line-height-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleToggleTypographyMenu('lineHeight')}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-                title="줄간격"
-                aria-label="줄간격"
-                aria-expanded={openTypographyMenu === 'lineHeight'}
-              >
-                <AlignJustify className="w-3 h-3 opacity-65 shrink-0" strokeWidth={1.75} />
-                <span>{vibeLineHeight}</span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
-              </button>
-            </div>
-              </div>
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1.5 shrink-0" />
-            </>
-          )}
-
-          <div className="flex items-center gap-0.5 shrink-0 whitespace-nowrap">
-          {/* History: Undo, Redo */}
+    if (groupId === 'history') {
+      return (
+        <>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1365,10 +1416,13 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Redo2 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+        </>
+      );
+    }
 
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Structure: Heading1, Heading2, Heading3 */}
+    if (groupId === 'formatting') {
+      return (
+        <>
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1411,10 +1465,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Heading3 className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Inline Format: Bold, Italic, Strikethrough, Code */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1471,39 +1521,42 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Code className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+          {isVibeCanvasMode && (
+            <button
+              ref={colorButtonRef}
+              id="vibe-color-highlight-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleColorPopover}
+              className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                colorPopoverOpen || (isRichTextMode && (activeFormats.textColor || activeFormats.textHighlight))
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="글자 색상 및 배경 강조"
+              aria-label="글자 색상 및 배경 강조"
+              aria-expanded={colorPopoverOpen}
+            >
+              <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {(activeFormats.textColor || activeFormats.textHighlight) && (
+                <span
+                  className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
+                  style={{
+                    backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
+                  }}
+                />
+              )}
+            </button>
+          )}
+        </>
+      );
+    }
 
+    if (groupId === 'paragraph') {
+      return (
+        <>
           {isVibeCanvasMode && (
             <>
-              {/* Text Color & Highlight Popover Trigger */}
-              <button
-                ref={colorButtonRef}
-                id="vibe-color-highlight-trigger"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleToggleColorPopover}
-                className={`relative h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-                  colorPopoverOpen || (isRichTextMode && (activeFormats.textColor || activeFormats.textHighlight))
-                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-                }`}
-                title="글자 색상 및 배경 강조"
-                aria-label="글자 색상 및 배경 강조"
-                aria-expanded={colorPopoverOpen}
-              >
-                <Highlighter className="w-3.5 h-3.5" strokeWidth={1.75} />
-                {(activeFormats.textColor || activeFormats.textHighlight) && (
-                  <span
-                    className="absolute bottom-0.5 left-1.5 right-1.5 h-[2px] rounded-full"
-                    style={{
-                      backgroundColor: activeFormats.textColor || activeFormats.textHighlight || 'var(--accent-primary)',
-                    }}
-                  />
-                )}
-              </button>
-
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-              {/* Paragraph & Heading Alignment: Left, Center, Right */}
               <button
                 id="vibe-align-left-btn"
                 type="button"
@@ -1549,10 +1602,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               >
                 <AlignRight className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
-
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-              {/* Paragraph & Heading Indentation: Outdent / Indent */}
               <button
                 id="vibe-indent-decrease-btn"
                 type="button"
@@ -1587,10 +1636,6 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               </button>
             </>
           )}
-
-          <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
-
-          {/* Blocks: List, ListOrdered, CheckSquare, Quote, Table */}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -1647,139 +1692,259 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
           >
             <Quote className="w-3.5 h-3.5" strokeWidth={1.75} />
           </button>
+        </>
+      );
+    }
 
-          {isVibeCanvasMode && (
-            <>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('table')}
-                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-                  isRichTextMode && activeFormats.table
-                    ? 'bg-white/[0.08] text-[var(--accent-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
-                }`}
-                title={et.table}
-                aria-label="Table"
-              >
-                <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('rule')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="구분선"
-                aria-label="Horizontal rule"
-              >
-                <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-callout-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('callout')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="콜아웃 박스 삽입"
-                aria-label="콜아웃 박스 삽입"
-              >
-                <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-equation-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('equation')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="수식 블록 삽입"
-                aria-label="수식 블록 삽입"
-              >
-                <Sigma className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-pagebreak-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('pagebreak')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="페이지 나누기 삽입"
-                aria-label="페이지 나누기 삽입"
-              >
-                <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-chart-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('chart')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="차트 삽입"
-                aria-label="차트 삽입"
-              >
-                <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-diagram-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => handleApplyFormat('diagramBlock')}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="도형 캔버스 삽입"
-                aria-label="도형 캔버스 삽입"
-              >
-                <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                id="vibe-insert-image-btn"
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleOpenExternalImagePicker}
-                className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="이미지 / 외부 SVG 삽입"
-                aria-label="이미지 / 외부 SVG 삽입"
-              >
-                <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
-              </button>
+    if (groupId === 'insert') {
+      if (!isVibeCanvasMode) return null;
+      return (
+        <>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('table')}
+            className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+              isRichTextMode && activeFormats.table
+                ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+            }`}
+            title={et.table}
+            aria-label="Table"
+          >
+            <TableIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('rule')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="구분선"
+            aria-label="Horizontal rule"
+          >
+            <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-callout-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('callout')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="콜아웃 박스 삽입"
+            aria-label="콜아웃 박스 삽입"
+          >
+            <Info className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-equation-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('equation')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="수식 블록 삽입"
+            aria-label="수식 블록 삽입"
+          >
+            <Sigma className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-pagebreak-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('pagebreak')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="페이지 나누기 삽입"
+            aria-label="페이지 나누기 삽입"
+          >
+            <Scissors className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-chart-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('chart')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="차트 삽입"
+            aria-label="차트 삽입"
+          >
+            <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-diagram-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => handleApplyFormat('diagramBlock')}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="도형 캔버스 삽입"
+            aria-label="도형 캔버스 삽입"
+          >
+            <Shapes className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            id="vibe-insert-image-btn"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleOpenExternalImagePicker}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="이미지 / 외부 SVG 삽입"
+            aria-label="이미지 / 외부 SVG 삽입"
+          >
+            <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={handleRequestAiDraft}
+            className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
+            title="AI 초안 작성 (/)"
+            aria-label="AI Draft"
+          >
+            <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
+          </button>
+        </>
+      );
+    }
 
-              <div className="h-3.5 w-px bg-white/[0.07] mx-1 shrink-0" />
+    return null;
+  };
 
-              {/* AI Draft Trigger */}
+  return (
+    <div
+      ref={editorContainerRef}
+      spellCheck={false}
+      className={`${
+        shouldUseOverlayFullscreen
+          ? 'fixed inset-0 z-[var(--z-floating-menu)] bg-[var(--bg-editor)] season-shell flex flex-col'
+          : 'relative w-full h-full flex flex-col flex-1 overflow-hidden'
+      } ${className}`}
+      style={{
+        '--editor-font-size': `${vibeFontSize}px`,
+        '--vibe-font-family': activeFontPreset.stack,
+        '--vibe-line-height': String(vibeLineHeight),
+      } as React.CSSProperties}
+      onKeyDown={handleKeyDown}
+      onKeyUp={handleCursorActivity}
+      onClick={handleCursorActivity}
+    >
+      {/* Top Toolbar: Aligned 1:1 with Editor Canvas Axis + Modular Draggable/Undockable Groups */}
+      <div
+        id="unified-editor-top-toolbar"
+        className="shrink-0 h-9 bg-[var(--bg-editor)] season-shell border-b border-[var(--border-hairline)] flex items-center select-none z-10 text-xs overflow-x-auto scrollbar-none flex-nowrap"
+      >
+        <div
+          className={`mx-auto w-full ${canvasMaxWidthClass} px-6 sm:px-10 flex items-center justify-between gap-2 flex-nowrap`}
+        >
+          {/* Left Section: Modular Functional Groups (Reorderable & Undockable) */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+            {toolbarLayout.order.map((groupId) => {
+              if (toolbarLayout.floating[groupId]) return null;
+              const content = renderToolbarGroupContent(groupId);
+              if (!content) return null;
+              return (
+                <div
+                  key={groupId}
+                  data-toolbar-group={groupId}
+                  draggable
+                  onDragStart={(e) => {
+                    setDraggingGroupId(groupId);
+                    e.dataTransfer.effectAllowed = 'move';
+                    try {
+                      e.dataTransfer.setData('text/plain', groupId);
+                    } catch {}
+                  }}
+                  onDragOver={(e) => {
+                    if (draggingGroupId && draggingGroupId !== groupId) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (draggingGroupId && draggingGroupId !== groupId) {
+                      setToolbarLayout((prev) => ({
+                        ...prev,
+                        order: reorderToolbarGroups(prev.order, draggingGroupId, groupId),
+                      }));
+                    }
+                    setDraggingGroupId(null);
+                  }}
+                  onDragEnd={(e) => {
+                    const toolbarEl = document.getElementById('unified-editor-top-toolbar');
+                    const toolbarBottom = toolbarEl?.getBoundingClientRect().bottom ?? 90;
+                    if (draggingGroupId === groupId && e.clientY > toolbarBottom + 36) {
+                      handleUndockGroup(
+                        groupId,
+                        new DOMRect(e.clientX - 40, e.clientY - 12, 80, 24)
+                      );
+                    }
+                    setDraggingGroupId(null);
+                  }}
+                  className={`group/tb flex items-center gap-0.5 pr-1.5 border-r border-white/[0.07] last:border-r-0 shrink-0 rounded-md transition-colors ${
+                    draggingGroupId === groupId ? 'opacity-50' : ''
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-5 flex items-center justify-center text-[var(--text-tertiary)]/50 group-hover/tb:text-[var(--text-muted)] cursor-grab active:cursor-grabbing shrink-0"
+                    title={`${TOOLBAR_GROUP_LABELS[groupId]} 그룹 드래그 이동 또는 아래로 끌어 분리`}
+                  >
+                    <GripVertical className="w-3 h-3" />
+                  </span>
+                  {content}
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => {
+                      const rect = (e.currentTarget.parentElement || e.currentTarget).getBoundingClientRect();
+                      handleUndockGroup(groupId, rect);
+                    }}
+                    className="w-4 h-5 rounded flex items-center justify-center text-[var(--text-tertiary)] opacity-0 group-hover/tb:opacity-100 hover:text-[var(--accent-primary)] hover:bg-white/[0.06] transition cursor-pointer shrink-0"
+                    title={`${TOOLBAR_GROUP_LABELS[groupId]} 플로팅 창으로 분리`}
+                    aria-label={`${TOOLBAR_GROUP_LABELS[groupId]} 플로팅 창으로 분리`}
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Right Section: Canvas Controls */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
+            {isToolbarCustomized && (
               <button
+                id="toolbar-layout-reset-btn"
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={handleRequestAiDraft}
+                onClick={handleResetToolbarLayout}
                 className="h-6 w-6 rounded-md text-[var(--text-muted)] hover:text-[var(--accent-primary)] hover:bg-white/[0.05] transition flex items-center justify-center cursor-pointer select-none shrink-0"
-                title="AI 초안 작성 (/)"
-                aria-label="AI Draft"
+                title="툴바 배치 초기화"
+                aria-label="툴바 배치 초기화"
               >
-                <Bot className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
               </button>
-            </>
-          )}
-        </div>
-        </div>
+            )}
 
-        {/* Right Section: Canvas Controls */}
-        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap">
-          {/* Document Width Toggle (Vibe Canvas mode only): Standard Editorial Measure (max-w-3xl) vs Wide Canvas (max-w-5xl) */}
-          {isVibeCanvasMode && (
+            {/* Document Width Cycle: Wide (1024px) -> Full -> Standard (768px) */}
             <button
               id="editor-canvas-width-toggle"
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleToggleCanvasWidth}
               className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
-                canvasWidth === 'wide'
+                canvasWidth !== 'standard'
                   ? 'bg-white/[0.08] text-[var(--accent-primary)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
               }`}
-              title={canvasWidth === 'wide' ? '표준 문서 폭 (768px)' : '넓은 캔버스 폭 (1024px)'}
+              title={
+                canvasWidth === 'wide'
+                  ? '전체 폭으로 전환'
+                  : canvasWidth === 'full'
+                  ? '표준 폭으로 전환'
+                  : '넓은 폭으로 전환'
+              }
               aria-label="Document width toggle"
-              aria-pressed={canvasWidth === 'wide'}
+              aria-pressed={canvasWidth !== 'standard'}
             >
               <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
-          )}
 
           {/* View Mode Switcher: 2-mode segmented control ('대화 에디터' vs '바이브 캔버스') */}
           <div
@@ -1859,7 +2024,29 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             )}
           </button>
         </div>
+        </div>
       </div>
+
+      {/* Undocked Floating Toolbar Windows */}
+      {toolbarLayout.order.map((groupId) => {
+        const floatingPos = toolbarLayout.floating[groupId];
+        if (!floatingPos) return null;
+        const content = renderToolbarGroupContent(groupId);
+        if (!content) return null;
+        return (
+          <FloatingToolbarWindow
+            key={`floating-${groupId}`}
+            groupId={groupId}
+            title={TOOLBAR_GROUP_LABELS[groupId]}
+            position={floatingPos}
+            onMove={handleMoveFloatingGroup}
+            onToggleCollapse={handleToggleFloatingCollapse}
+            onDock={handleDockGroup}
+          >
+            {content}
+          </FloatingToolbarWindow>
+        );
+      })}
 
       {/* Typography Dropdown Popovers (Anchored outside overflow-x-auto strip, Vibe Canvas only) */}
       {isVibeCanvasMode && openTypographyMenu === 'font' && (
@@ -2113,7 +2300,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             fontSize={vibeFontSize}
             fontFamily={activeFontPreset.stack}
             lineHeight={vibeLineHeight}
-            canvasWidth={isVibeCanvasMode ? canvasWidth : 'standard'}
+            canvasWidth={canvasWidth}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}

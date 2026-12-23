@@ -168,7 +168,7 @@ export interface LexicalEditorEngineProps {
   fontSize?: number;
   fontFamily?: string;
   lineHeight?: number;
-  canvasWidth?: 'standard' | 'wide';
+  canvasWidth?: 'standard' | 'wide' | 'full';
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -947,7 +947,11 @@ export const LexicalEditorEngine = memo(
       };
 
       const maxWidthClass =
-        editorMode === 'vibe-canvas' && canvasWidth === 'wide' ? 'max-w-5xl' : 'max-w-3xl';
+        canvasWidth === 'full'
+          ? 'max-w-none'
+          : canvasWidth === 'wide'
+          ? 'max-w-5xl'
+          : 'max-w-3xl';
 
       return (
         <div
