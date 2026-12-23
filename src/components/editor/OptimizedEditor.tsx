@@ -46,6 +46,8 @@ export interface OptimizedEditorProps {
   onOpenFindReplace?: () => void;
   onCloseFindReplace?: () => void;
   showLineNumbers?: boolean;
+  showIndentGuides?: boolean;
+  showStickyScroll?: boolean;
   quickJumpMode?: QuickJumpMode | null;
   onOpenQuickJump?: (mode: QuickJumpMode) => void;
   onCloseQuickJump?: () => void;
@@ -82,6 +84,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   onOpenFindReplace,
   onCloseFindReplace,
   showLineNumbers = true,
+  showIndentGuides = true,
+  showStickyScroll = true,
   quickJumpMode = null,
   onOpenQuickJump,
   onCloseQuickJump,
@@ -354,6 +358,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           onOpenFindReplace={onOpenFindReplace}
           onCloseFindReplace={onCloseFindReplace}
           showLineNumbers={showLineNumbers}
+          showIndentGuides={showIndentGuides}
+          showStickyScroll={showStickyScroll}
           quickJumpMode={quickJumpMode}
           onOpenQuickJump={onOpenQuickJump}
           onCloseQuickJump={onCloseQuickJump}

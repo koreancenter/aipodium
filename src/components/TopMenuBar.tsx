@@ -48,6 +48,10 @@ export interface TopMenuBarProps {
   setIsTocOpen: (val: boolean | ((prev: boolean) => boolean)) => void;
   showLineNumbers?: boolean;
   setShowLineNumbers?: (val: boolean | ((prev: boolean) => boolean)) => void;
+  showIndentGuides?: boolean;
+  setShowIndentGuides?: (val: boolean | ((prev: boolean) => boolean)) => void;
+  showStickyScroll?: boolean;
+  setShowStickyScroll?: (val: boolean | ((prev: boolean) => boolean)) => void;
   onOpenQuickJump?: (mode: 'line' | 'page') => void;
   editorTab: any;
   setEditorTab?: (tab: any) => void;
@@ -122,6 +126,10 @@ export const TopMenuBar: React.FC<TopMenuBarProps> = ({
   setIsTocOpen,
   showLineNumbers = true,
   setShowLineNumbers,
+  showIndentGuides = true,
+  setShowIndentGuides,
+  showStickyScroll = true,
+  setShowStickyScroll,
   onOpenQuickJump,
   editorTab,
   onUpdateSessionEditorTab,
@@ -686,6 +694,40 @@ const MENU_DIVIDER_CLASS =
                 <span>줄 번호 표시</span>
                 <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
                   {showLineNumbers ? t.show : t.hide}
+                </span>
+              </button>
+            )}
+
+            {setShowIndentGuides && (
+              <button
+                id="view-menu-toggle-indent-guides"
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  setShowIndentGuides((prev: boolean) => !prev);
+                }}
+                className={MENU_ITEM_CLASS}
+              >
+                <span>들여쓰기 안내선</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
+                  {showIndentGuides ? t.show : t.hide}
+                </span>
+              </button>
+            )}
+
+            {setShowStickyScroll && (
+              <button
+                id="view-menu-toggle-sticky-scroll"
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  setShowStickyScroll((prev: boolean) => !prev);
+                }}
+                className={MENU_ITEM_CLASS}
+              >
+                <span>고정 스크롤</span>
+                <span className="text-[11px] text-[var(--text-tertiary)] shrink-0">
+                  {showStickyScroll ? t.show : t.hide}
                 </span>
               </button>
             )}

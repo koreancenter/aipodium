@@ -1592,6 +1592,22 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
       return true;
     }
   });
+  const [showIndentGuides, setShowIndentGuides] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_indent_guides');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [showStickyScroll, setShowStickyScroll] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_sticky_scroll');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [quickJumpRequest, setQuickJumpRequest] = useState<{ mode: 'line' | 'page'; nonce: number } | null>(null);
 
   useEffect(() => {
@@ -1599,6 +1615,18 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
       localStorage.setItem('aipodium_editor_line_numbers', String(showLineNumbers));
     } catch {}
   }, [showLineNumbers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aipodium_editor_indent_guides', String(showIndentGuides));
+    } catch {}
+  }, [showIndentGuides]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aipodium_editor_sticky_scroll', String(showStickyScroll));
+    } catch {}
+  }, [showStickyScroll]);
   const [activeTocIndex, setActiveTocIndex] = useState<number>(0);
   const tocItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const [isSsotAuditorOpen, setIsSsotAuditorOpen] = useState<boolean>(false);
@@ -9368,6 +9396,10 @@ ${projectEvents
             setIsTocOpen={setIsTocOpen}
             showLineNumbers={showLineNumbers}
             setShowLineNumbers={setShowLineNumbers}
+            showIndentGuides={showIndentGuides}
+            setShowIndentGuides={setShowIndentGuides}
+            showStickyScroll={showStickyScroll}
+            setShowStickyScroll={setShowStickyScroll}
             onOpenQuickJump={(mode) => setQuickJumpRequest({ mode, nonce: Date.now() })}
             editorTab={editorTab}
             setEditorTab={setEditorTab}
@@ -10471,6 +10503,8 @@ ${projectEvents
                           onCloseDrawing={() => setIsDrawingOverlayOpen(false)}
                           isFullscreen={isSection1Collapsed && isSection3Collapsed}
                           showLineNumbers={showLineNumbers}
+                          showIndentGuides={showIndentGuides}
+                          showStickyScroll={showStickyScroll}
                           quickJumpRequest={quickJumpRequest}
                           onToggleFullscreen={() => {
                             const isFocus = isSection1Collapsed && isSection3Collapsed;
