@@ -20,7 +20,6 @@ import {
   ChevronUp,
   ArrowRight,
   FileCheck2,
-  PenTool,
   Sparkles,
   BookOpen,
   FileText,
@@ -606,91 +605,74 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
             className="py-5 sm:py-8 lg:py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-stretch"
           >
           {/* Introduction panel */}
-          <div className="w-full lg:col-span-7 flex flex-col justify-between h-full space-y-5 sm:space-y-6 lg:space-y-0">
+          <div className="w-full lg:col-span-7 flex flex-col justify-between h-full space-y-6 lg:space-y-0">
             {/* Workspace introduction */}
-            <div className="space-y-3 sm:space-y-4 lg:space-y-5 text-center lg:text-left flex flex-col items-center lg:items-start">
+            <div className="space-y-3.5 sm:space-y-4 text-center lg:text-left flex flex-col items-center lg:items-start">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.03] border border-white/[0.08] text-[11px] font-medium tracking-tight text-[var(--accent-primary)] select-none">
                 <span className="w-1.5 h-1.5 rounded-full bg-[var(--secondary-accent)]" />
-                <span>{lang === 'KR' ? '프라이버시 우선 로컬 AI 워크스페이스' : 'Privacy-First Local AI Workspace'}</span>
+                <span>{lang === 'KR' ? '로컬 우선 AI 문서 워크스페이스' : 'Local-First AI Document Workspace'}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-[2.6rem] xl:text-5xl font-bold tracking-tight bg-gradient-to-br from-[var(--text-main)] via-[var(--text-secondary)] to-[var(--text-muted)] bg-clip-text text-transparent break-keep leading-[1.15]">
+              <h1 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight bg-gradient-to-br from-[var(--text-main)] via-[var(--text-secondary)] to-[var(--text-muted)] bg-clip-text text-transparent break-keep leading-[1.16]">
                 {t.heroTitle}
               </h1>
-              <p className="text-xs sm:text-sm lg:text-[15px] text-[var(--text-muted)] leading-relaxed max-w-xl mx-auto lg:mx-0 break-keep tracking-tight">
+              <p className="text-sm sm:text-[15px] text-[var(--text-muted)] leading-relaxed max-w-lg mx-auto lg:mx-0 break-keep tracking-tight">
                 {t.heroDesc}
               </p>
             </div>
 
-            {/* Mobile Only: Sleek Unboxed Typographic Feature Strip (< lg viewport) */}
-            <div className="flex lg:hidden items-center justify-center gap-3 text-xs text-[var(--text-muted)] my-1 sm:my-2 select-none font-normal tracking-tight">
-              <span>{lang === 'KR' ? '데이터 주권' : 'Data Sovereignty'}</span>
-              <span className="text-[var(--text-tertiary)] select-none">·</span>
-              <span>{lang === 'KR' ? '자유로운 AI' : 'Flexible AI'}</span>
-              <span className="text-[var(--text-tertiary)] select-none">·</span>
-              <span>{lang === 'KR' ? '원클릭 가공' : '1-Click Workflow'}</span>
+            {/* Mobile Only: Compact Single-Row Trust Strip (< lg viewport) */}
+            <div className="flex lg:hidden items-center justify-center gap-3 text-xs text-[var(--text-muted)] select-none tracking-tight whitespace-nowrap">
+              <span>{lang === 'KR' ? '서버 저장 0%' : 'Zero Server Storage'}</span>
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <span>{lang === 'KR' ? '클라우드 · 로컬 AI' : 'Hybrid AI'}</span>
+              <span className="text-[var(--text-tertiary)]">·</span>
+              <span>{lang === 'KR' ? 'PDF · DOCX 내보내기' : 'PDF · DOCX Export'}</span>
             </div>
 
-            {/* Desktop Only: Unboxed Editorial Spec Pillars + Architecture Metrics (>= lg viewport) */}
-            <div className="hidden lg:flex flex-col gap-6 pt-8">
-              <div className="grid grid-cols-3 gap-5 border-t border-white/[0.08] pt-5">
-                <div className="space-y-2 min-w-0">
-                  <div className="flex items-center gap-2 text-[var(--accent-primary)]">
-                    <span className="text-[10px] font-mono text-[var(--text-tertiary)] tabular-nums">01</span>
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                  </div>
-                  <h2 className="text-[13px] font-semibold text-[var(--text-main)] tracking-tight break-keep">
-                    {t.card1Title}
-                  </h2>
-                  <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed break-keep">
-                    {t.card1Desc}
-                  </p>
+            {/* Desktop Only: Single Unified 3-Pillar Value Strip (>= lg viewport) */}
+            <ul className="hidden lg:grid grid-cols-3 gap-6 border-t border-white/[0.08] pt-6">
+              <li className="space-y-1.5 min-w-0">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)]">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight whitespace-nowrap">
+                    {lang === 'KR' ? '서버 저장 0%' : 'Zero Server Storage'}
+                  </span>
                 </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                  {lang === 'KR'
+                    ? '모든 문서와 API 키는 사용자 기기 브라우저에만 암호화 보관됩니다.'
+                    : 'Documents and API keys stay encrypted strictly inside your browser.'}
+                </p>
+              </li>
 
-                <div className="space-y-2 min-w-0 border-l border-white/[0.07] pl-5">
-                  <div className="flex items-center gap-2 text-[var(--accent-primary)]">
-                    <span className="text-[10px] font-mono text-[var(--text-tertiary)] tabular-nums">02</span>
-                    <Cpu className="w-4 h-4 shrink-0" />
-                  </div>
-                  <h2 className="text-[13px] font-semibold text-[var(--text-main)] tracking-tight break-keep">
-                    {t.card2Title}
-                  </h2>
-                  <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed break-keep">
-                    {t.card2Desc}
-                  </p>
+              <li className="space-y-1.5 min-w-0 border-l border-white/[0.07] pl-6">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)]">
+                  <Cpu className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight whitespace-nowrap">
+                    {lang === 'KR' ? '클라우드 · 로컬 AI' : 'Hybrid AI Engine'}
+                  </span>
                 </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                  {lang === 'KR'
+                    ? 'Gemini API부터 오프라인 Ollama·WebLLM까지 자유롭게 전환합니다.'
+                    : 'Switch freely between Gemini BYOK and offline Ollama or WebLLM.'}
+                </p>
+              </li>
 
-                <div className="space-y-2 min-w-0 border-l border-white/[0.07] pl-5">
-                  <div className="flex items-center gap-2 text-[var(--accent-primary)]">
-                    <span className="text-[10px] font-mono text-[var(--text-tertiary)] tabular-nums">03</span>
-                    <Layers className="w-4 h-4 shrink-0" />
-                  </div>
-                  <h2 className="text-[13px] font-semibold text-[var(--text-main)] tracking-tight break-keep">
-                    {t.card3Title}
-                  </h2>
-                  <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed break-keep">
-                    {t.card3Desc}
-                  </p>
+              <li className="space-y-1.5 min-w-0 border-l border-white/[0.07] pl-6">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)]">
+                  <Layers className="w-4 h-4 shrink-0" />
+                  <span className="text-xs font-semibold text-[var(--text-main)] tracking-tight whitespace-nowrap">
+                    {lang === 'KR' ? '바이브 캔버스' : 'Vibe Canvas'}
+                  </span>
                 </div>
-              </div>
-
-              {/* Minimalist Monospace Architecture Strip */}
-              <div className="flex items-center justify-between gap-4 border-t border-white/[0.06] pt-4 text-[11px] text-[var(--text-tertiary)] select-none">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[var(--text-main)] font-semibold">0%</span>
-                  <span>{lang === 'KR' ? '외부 서버 문서 저장' : 'Server Document Storage'}</span>
-                </div>
-                <span className="h-3 w-px bg-white/[0.08]" />
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[var(--text-main)] font-semibold">BYOK · Local</span>
-                  <span>{lang === 'KR' ? '하이브리드 AI 엔진' : 'Hybrid AI Engine'}</span>
-                </div>
-                <span className="h-3 w-px bg-white/[0.08]" />
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[var(--text-main)] font-semibold">MD · PDF · DOCX</span>
-                  <span>{lang === 'KR' ? '손실 없는 내보내기' : 'Lossless Export'}</span>
-                </div>
-              </div>
-            </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                  {lang === 'KR'
+                    ? '용지 보기, 표·차트·수식 편집부터 PDF·DOCX 내보내기까지 지원합니다.'
+                    : 'Page view, tables, charts, equations, and clean PDF or DOCX export.'}
+                </p>
+              </li>
+            </ul>
           </div>
 
           {/* [Structural Change 3] Right Column (5 cols): Cool-Slate Elevated Card */}
@@ -1268,46 +1250,46 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
           </div>
           </section>
 
-          {/* Public SEO Landing Section: Interactive Showcase, Asymmetric Capabilities, Workflow & Accordion FAQ */}
-          <div className="mt-8 sm:mt-14 pt-10 sm:pt-16 border-t border-[var(--border-structural)] space-y-16 sm:space-y-24">
-            {/* 1. Product Overview + Interactive Miniature IDE Showcase */}
-            <section aria-labelledby="landing-overview-heading" className="space-y-6 sm:space-y-8">
+          {/* Public SEO Landing Section: Streamlined 3-Section Architecture (Preview · Core Capabilities · FAQ) */}
+          <div className="mt-8 sm:mt-14 pt-10 sm:pt-14 border-t border-[var(--border-structural)] space-y-14 sm:space-y-20">
+            {/* 1. Interactive Workspace Preview */}
+            <section aria-labelledby="landing-overview-heading" className="space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="space-y-2 max-w-2xl">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
+                <div className="space-y-1.5 max-w-2xl">
+                  <p className="text-[11px] font-medium tracking-wide text-[var(--accent-primary)]">
                     {lang === 'KR' ? '워크스페이스 미리보기' : 'Workspace Preview'}
                   </p>
                   <h2
                     id="landing-overview-heading"
-                    className="text-xl sm:text-2xl lg:text-[1.75rem] font-semibold tracking-tight text-[var(--text-main)] break-keep leading-snug"
+                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)] break-keep leading-snug"
                   >
                     {lang === 'KR'
-                      ? '클라우드 종속 없이 완성하는 로컬 우선 AI 지식 워크스페이스'
-                      : 'A Local-First AI Knowledge Workspace Without Cloud Lock-In'}
+                      ? '하나의 화면에서 집필·검증·보관까지'
+                      : 'Draft, Audit, and Store in One Private Workspace'}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed break-keep">
+                  <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed break-keep">
                     {lang === 'KR'
-                      ? 'AI Podium은 기밀 보고서, 학술 논문, 기획 문서를 외부 서버에 업로드하지 않고 브라우저 내부에서 안전하게 작성·검증·관리하도록 설계되었습니다. 개인 API 키와 로컬 오프라인 AI 모델을 자유롭게 조합해 하나의 일관된 기준 문서를 완성하세요.'
-                      : 'AI Podium lets you draft, audit, and organize confidential reports, academic manuscripts, and specifications directly inside your browser without uploading files to external servers.'}
+                      ? '탐색기, 바이브 캔버스, AI 지휘 패널이 유기적으로 연동되는 3단 로컬 워크스페이스입니다.'
+                      : 'A 3-pane local-first workbench connecting your files, Vibe Canvas editor, and hybrid AI panel.'}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <a
                     href="/features"
                     onClick={(e) => handlePublicAnchorClick(e, '/features')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors whitespace-nowrap"
                   >
-                    <span>{lang === 'KR' ? '전체 기능 보기' : 'Explore Features'}</span>
+                    <span>{lang === 'KR' ? '전체 기능' : 'Features'}</span>
                     <ArrowRight className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                   </a>
                   <a
                     href="/guide"
                     onClick={(e) => handlePublicAnchorClick(e, '/guide')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-editor)] border border-[var(--border-structural)] text-xs font-medium text-[var(--text-main)] transition-colors whitespace-nowrap"
                   >
                     <BookOpen className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                    <span>{lang === 'KR' ? '사용 가이드' : 'User Guide'}</span>
+                    <span>{lang === 'KR' ? '사용 가이드' : 'Guide'}</span>
                   </a>
                 </div>
               </div>
@@ -1332,12 +1314,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                         {
                           id: 'ssot' as const,
                           icon: GitCompare,
-                          label: lang === 'KR' ? 'SSOT 정합성 검사' : 'SSOT Drift Audit',
+                          label: lang === 'KR' ? '정합성 검사' : 'Consistency Audit',
                         },
                         {
                           id: 'local' as const,
                           icon: WifiOff,
-                          label: lang === 'KR' ? '로컬 오프라인 추론' : 'Offline Local AI',
+                          label: lang === 'KR' ? '로컬 오프라인' : 'Offline Local AI',
                         },
                       ]).map((tab) => {
                         const Icon = tab.icon;
@@ -1369,7 +1351,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                 </div>
 
                 {/* Interactive Showcase Stage */}
-                <div className="min-h-[270px] sm:min-h-[300px] bg-[var(--bg-main)]/60">
+                <div className="min-h-[250px] sm:min-h-[270px] bg-[var(--bg-main)]/60">
                   {activeShowcaseTab === 'canvas' && (
                     <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.06] h-full">
                       {/* Left Mini Explorer */}
@@ -1396,8 +1378,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       {/* Center Mini Vibe Canvas Editor */}
                       <div className="md:col-span-5 p-5 sm:p-6 space-y-3.5 relative">
                         <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-tertiary)]">
-                          <span>Vibe Canvas</span>
-                          <span>{lang === 'KR' ? '서식 · 마크다운 동기화' : 'WYSIWYG · MD Sync'}</span>
+                          <span>{lang === 'KR' ? '바이브 캔버스' : 'Vibe Canvas'}</span>
+                          <span>{lang === 'KR' ? '용지 보기 · 인라인 AI' : 'Page View · Inline AI'}</span>
                         </div>
                         <div className="space-y-2.5">
                           <div className="text-sm sm:text-base font-semibold text-[var(--text-main)] tracking-tight">
@@ -1418,7 +1400,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                             <span className="px-1.5 py-0.5 rounded bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] font-medium">
                               {lang === 'KR' ? '다듬기' : 'Refine'}
                             </span>
-                            <span className="px-1.5 py-0.5">{lang === 'KR' ? '축약' : 'Shorten'}</span>
+                            <span className="px-1.5 py-0.5">{lang === 'KR' ? '요약' : 'Summarize'}</span>
                             <span className="px-1.5 py-0.5">{lang === 'KR' ? '번역' : 'Translate'}</span>
                           </div>
                         </div>
@@ -1437,8 +1419,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                           <div className="space-y-2 text-xs">
                             <div className="rounded-lg bg-white/[0.04] border border-white/[0.06] p-2.5 text-[var(--text-secondary)] leading-relaxed break-keep">
                               {lang === 'KR'
-                                ? '선택한 문단의 어조를 보고서 형식으로 정제하고, 수치 표를 추가했습니다.'
-                                : 'Refined the selected paragraph into an executive tone and appended a summary table.'}
+                                ? '선택한 문단의 어조를 보고서 형식으로 정제하고, 수치 차트를 추가했습니다.'
+                                : 'Refined the selected paragraph into an executive tone and appended a summary chart.'}
                             </div>
                           </div>
                         </div>
@@ -1455,7 +1437,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       <div className="md:col-span-6 p-5 sm:p-6 space-y-3">
                         <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-tertiary)]">
                           <span>{lang === 'KR' ? '기준 문서' : 'Reference Spec'}</span>
-                          <span className="text-[var(--secondary-accent)]">SSOT v2.4</span>
+                          <span className="text-[var(--secondary-accent)]">v2.4</span>
                         </div>
                         <div className="space-y-2 text-xs font-mono leading-relaxed">
                           <div className="p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-[var(--text-secondary)]">
@@ -1496,7 +1478,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                   )}
 
                   {activeShowcaseTab === 'local' && (
-                    <div className="p-6 sm:p-8 flex flex-col justify-center gap-6">
+                    <div className="p-6 sm:p-8 flex flex-col justify-center gap-5">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
                         <div className="rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] p-4 space-y-1.5">
                           <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-main)]">
@@ -1529,7 +1511,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-4 text-[11px] font-mono text-[var(--text-tertiary)]">
-                        <span>{lang === 'KR' ? '네트워크 격리 검증 완료 · 서버 저장 제로' : 'Zero Server Storage · Air-Gapped Ready'}</span>
+                        <span>{lang === 'KR' ? '네트워크 격리 검증 완료 · 서버 저장 0%' : 'Zero Server Storage · Air-Gapped Ready'}</span>
                         <span className="text-[var(--accent-primary)]">{lang === 'KR' ? '필요 시 클라우드 모델과 즉시 전환' : 'Switch to Cloud BYOK Anytime'}</span>
                       </div>
                     </div>
@@ -1538,241 +1520,92 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
               </div>
             </section>
 
-            {/* 2. Asymmetric Capabilities Showcase: 2 Visual Spotlights + 4 Unboxed Editorial Items */}
-            <section aria-labelledby="landing-capabilities-heading" className="space-y-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                <div className="space-y-1.5">
-                  <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-                    {lang === 'KR' ? '핵심 아키텍처' : 'Core Architecture'}
-                  </p>
-                  <h2
-                    id="landing-capabilities-heading"
-                    className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)]"
-                  >
-                    {lang === 'KR' ? '핵심 기능' : 'Core Capabilities'}
-                  </h2>
-                </div>
-                <p className="text-xs sm:text-sm text-[var(--text-muted)] max-w-md break-keep sm:text-right">
-                  {lang === 'KR'
-                    ? '초안 작성부터 정합성 검증, 시각화, 로컬 암호화까지 하나의 흐름으로 연결됩니다.'
-                    : 'Drafting, consistency auditing, diagramming, and local vault encryption in one unified workspace.'}
+            {/* 2. Core Capabilities: Single Unboxed 2x2 Hairline Matrix (Zero Redundancy) */}
+            <section aria-labelledby="landing-capabilities-heading" className="space-y-6">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium tracking-wide text-[var(--accent-primary)]">
+                  {lang === 'KR' ? '핵심 기능' : 'Core Capabilities'}
                 </p>
+                <h2
+                  id="landing-capabilities-heading"
+                  className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)] break-keep"
+                >
+                  {lang === 'KR' ? '로컬 문서 작업을 위한 4가지 핵심 역량' : 'Four Pillars of Local-First AI Authoring'}
+                </h2>
               </div>
 
-              {/* Top Row: 2 Rich Visual Spotlight Panels */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <article className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-6 flex flex-col justify-between gap-6">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--accent-primary)]">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Vibe Canvas</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--text-tertiary)]">WYSIWYG ↔ Markdown</span>
-                    </div>
-                    <h3 className="text-base font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? 'Vibe Canvas AI 워드프로세서' : 'Vibe Canvas AI Word Processor'}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                      {lang === 'KR'
-                        ? '리치 편집기와 마크다운 원문을 실시간 동기화하고, 슬래시 명령어와 인라인 버블 메뉴로 문단을 즉시 교정·확장합니다.'
-                        : 'Real-time sync between rich WYSIWYG editing and Markdown source with slash commands and inline AI rewrites.'}
-                    </p>
-                  </div>
-
-                  {/* Embedded Miniature Split Visual */}
-                  <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-[var(--bg-main)] border border-white/[0.06] p-3 text-[11px] font-mono">
-                    <div className="space-y-1 text-[var(--text-tertiary)] border-r border-white/[0.06] pr-2.5">
-                      <div className="text-[var(--accent-primary)]">## {lang === 'KR' ? '핵심 요약' : 'Summary'}</div>
-                      <div>- **{lang === 'KR' ? '로컬 우선' : 'Local-First'}**</div>
-                      <div>- `/table` · `/diagram`</div>
-                    </div>
-                    <div className="space-y-1 font-sans pl-1">
-                      <div className="font-semibold text-[var(--text-main)]">{lang === 'KR' ? '핵심 요약' : 'Summary'}</div>
-                      <div className="text-[var(--text-secondary)]">• <strong className="text-[var(--text-main)]">{lang === 'KR' ? '로컬 우선' : 'Local-First'}</strong></div>
-                      <div className="text-[10px] text-[var(--secondary-accent)]">{lang === 'KR' ? '실시간 렌더링 동기화' : 'Live Synced'}</div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-structural)] p-6 flex flex-col justify-between gap-6">
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--accent-primary)]">
-                        <PenTool className="w-3.5 h-3.5" />
-                        <span>Vector Canvas</span>
-                      </span>
-                      <span className="text-[10px] font-mono text-[var(--text-tertiary)]">SVG · Diagrams</span>
-                    </div>
-                    <h3 className="text-base font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? '인터랙티브 벡터 다이어그램 캔버스' : 'Interactive Vector Diagram Canvas'}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                      {lang === 'KR'
-                        ? '문서 위에 직접 아키텍처 도식과 자유 주석을 벡터 레이어로 그려 텍스트와 시각 자료를 함께 관리합니다.'
-                        : 'Sketch architecture diagrams and vector annotations directly alongside your manuscript.'}
-                    </p>
-                  </div>
-
-                  {/* Embedded Miniature Vector Flow SVG */}
-                  <div className="rounded-xl bg-[var(--bg-main)] border border-white/[0.06] p-3">
-                    <svg viewBox="0 0 360 72" className="w-full h-[64px] block" aria-hidden="true">
-                      <defs>
-                        <marker id="auth-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-                          <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" className="text-[var(--accent-primary)]" />
-                        </marker>
-                      </defs>
-                      <rect x="8" y="18" width="90" height="36" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-                      <text x="53" y="40" textAnchor="middle" fill="currentColor" className="text-[10px] fill-[var(--text-secondary)] font-mono">
-                        {lang === 'KR' ? '초안 작성' : 'Draft'}
-                      </text>
-                      <line x1="98" y1="36" x2="132" y2="36" stroke="currentColor" strokeWidth="1.2" className="text-[var(--accent-primary)]" markerEnd="url(#auth-arrow)" />
-                      <rect x="135" y="18" width="90" height="36" rx="8" fill="rgba(99,102,241,0.12)" stroke="rgba(99,102,241,0.45)" strokeWidth="1" />
-                      <text x="180" y="40" textAnchor="middle" fill="currentColor" className="text-[10px] fill-[var(--text-main)] font-mono">
-                        {lang === 'KR' ? 'AI 검증' : 'AI Audit'}
-                      </text>
-                      <line x1="225" y1="36" x2="259" y2="36" stroke="currentColor" strokeWidth="1.2" className="text-[var(--accent-primary)]" markerEnd="url(#auth-arrow)" />
-                      <rect x="262" y="18" width="90" height="36" rx="8" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
-                      <text x="307" y="40" textAnchor="middle" fill="currentColor" className="text-[10px] fill-[var(--secondary-accent)] font-mono">
-                        {lang === 'KR' ? '기준 문서' : 'SSOT Doc'}
-                      </text>
-                    </svg>
-                  </div>
-                </article>
-              </div>
-
-              {/* Bottom Row: Unboxed 2x2 Typographic Matrix with Hairline Dividers (Zero Boxes) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 border-t border-white/[0.08]">
+                <article className="py-6 border-b border-white/[0.07] flex items-start gap-4">
+                  <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)] shrink-0 mt-0.5">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight break-keep">
+                      {lang === 'KR' ? '바이브 캔버스 및 용지 편집기' : 'Vibe Canvas & Print Page Editor'}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
+                      {lang === 'KR'
+                        ? '대화 에디터와 A4·Letter 인쇄 용지 보기를 오가며 표, 차트, 수식, 벡터 도식, 문서 목차와 미니맵으로 문서를 정교하게 편집합니다.'
+                        : 'Switch between chat editor and print-ready page view with tables, charts, equations, vector diagrams, outline navigation, and minimap.'}
+                    </p>
+                  </div>
+                </article>
+
                 <article className="py-6 border-b border-white/[0.07] flex items-start gap-4">
                   <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)] shrink-0 mt-0.5">
                     <Cpu className="w-4 h-4" />
                   </div>
                   <div className="space-y-1.5 min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? '로컬 Ollama 및 WebLLM 오프라인 AI' : 'Local Ollama & WebLLM Offline AI'}
+                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight break-keep">
+                      {lang === 'KR' ? '하이브리드 AI 오케스트라' : 'Hybrid Cloud & Offline AI'}
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
                       {lang === 'KR'
-                        ? '외부 클라우드 전송 없이 로컬 Ollama 서버와 브라우저 WebGPU 모델로 기밀 문서를 안전하게 분석하고 요약합니다.'
-                        : 'Run private inference locally through Ollama or in-browser WebGPU WebLLM without sending drafts to the cloud.'}
-                    </p>
-                  </div>
-                </article>
-
-                <article className="py-6 border-b border-white/[0.07] flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)] shrink-0 mt-0.5">
-                    <FileCheck2 className="w-4 h-4" />
-                  </div>
-                  <div className="space-y-1.5 min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? 'SSOT 문서 적합성 검사' : 'SSOT Drift Auditor'}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                      {lang === 'KR'
-                        ? '기준 문서와 작업 원고 사이의 용어 불일치, 수치 충돌, 규칙 이탈을 자동 탐지해 문서 신뢰도를 유지합니다.'
-                        : 'Detect terminology mismatches, numeric conflicts, and policy drift against your single source of truth.'}
+                        ? 'Gemini 개인 API 키와 오프라인 Ollama·브라우저 WebLLM을 자유롭게 전환하고, 인라인 버블 메뉴로 문단 번역·요약·교정을 실행합니다.'
+                        : 'Switch seamlessly between Gemini BYOK and offline Ollama or browser WebLLM, with inline AI rewrite, summary, and translation.'}
                     </p>
                   </div>
                 </article>
 
                 <article className="py-6 border-b md:border-b-0 border-white/[0.07] flex items-start gap-4">
                   <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)] shrink-0 mt-0.5">
-                    <Lock className="w-4 h-4" />
+                    <FileCheck2 className="w-4 h-4" />
                   </div>
                   <div className="space-y-1.5 min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? '제로 지식 볼트 암호화' : 'Zero-Knowledge Vault Encryption'}
+                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight break-keep">
+                      {lang === 'KR' ? '기준 문서 정합성 검사' : 'SSOT Consistency Auditor'}
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
                       {lang === 'KR'
-                        ? '마스터 PIN과 비상 복구 키로 로컬 저장소를 암호화하며, 운영자 서버에는 어떤 문서나 키도 보관하지 않습니다.'
-                        : 'Protect local IndexedDB data and API keys with Master PIN vault encryption and zero server storage.'}
+                        ? '기준 문서와 작업 원고 사이의 용어 불일치, 수치 충돌, 정책 이탈을 자동 탐지해 장문 보고서와 논문의 신뢰도를 유지합니다.'
+                        : 'Automatically detect terminology mismatches, numeric conflicts, and policy drift against your single source of truth.'}
                     </p>
                   </div>
                 </article>
 
                 <article className="py-6 flex items-start gap-4">
                   <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-[var(--accent-primary)] shrink-0 mt-0.5">
-                    <Layers className="w-4 h-4" />
+                    <Lock className="w-4 h-4" />
                   </div>
                   <div className="space-y-1.5 min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight">
-                      {lang === 'KR' ? '다중 형식 내보내기 및 로컬 폴더 연동' : 'Multi-Format Export & Local Sync'}
+                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight break-keep">
+                      {lang === 'KR' ? '제로 지식 로컬 볼트 및 내보내기' : 'Zero-Knowledge Vault & Export'}
                     </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
                       {lang === 'KR'
-                        ? '완성된 문서를 마크다운, PDF, DOCX로 손실 없이 내보내고 로컬 디렉터리나 GitHub 저장소와 유연하게 연동합니다.'
-                        : 'Export clean Markdown, PDF, and DOCX files or sync seamlessly with local directories and GitHub.'}
+                        ? '마스터 PIN과 비상 복구 키로 로컬 저장소를 암호화하며, 로컬 폴더 연동과 PDF·DOCX·마크다운 손실 없는 내보내기를 제공합니다.'
+                        : 'Encrypt local storage with Master PIN and recovery key, connect local folders, and export cleanly to PDF, DOCX, and Markdown.'}
                     </p>
                   </div>
                 </article>
               </div>
             </section>
 
-            {/* 3. Architectural 3-Step Horizontal Workflow Track */}
-            <section aria-labelledby="landing-workflow-heading" className="space-y-6">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-                  {lang === 'KR' ? '작업 흐름' : 'Workflow'}
-                </p>
-                <h2
-                  id="landing-workflow-heading"
-                  className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-main)]"
-                >
-                  {lang === 'KR' ? '세 단계로 완성하는 기준 문서' : 'Three Steps to a Unified Source of Truth'}
-                </h2>
-              </div>
-
-              <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 relative">
-                {([
-                  {
-                    step: '01',
-                    title: lang === 'KR' ? '자료 연결 및 불러오기' : 'Connect & Import Sources',
-                    desc:
-                      lang === 'KR'
-                        ? '로컬 폴더, 마크다운, PDF, 워드 문서를 브라우저로 불러와 하나의 프로젝트로 정리합니다.'
-                        : 'Bring local folders, Markdown, PDF, and Word documents into one private browser workspace.',
-                  },
-                  {
-                    step: '02',
-                    title: lang === 'KR' ? 'AI 협업 및 정합성 검증' : 'Co-Author & Audit with AI',
-                    desc:
-                      lang === 'KR'
-                        ? 'Gemini API와 로컬 Ollama를 오가며 문단을 다듬고 기준 문서와의 불일치를 즉시 교정합니다.'
-                        : 'Refine prose across Gemini BYOK or local Ollama models and resolve terminology drift inline.',
-                  },
-                  {
-                    step: '03',
-                    title: lang === 'KR' ? '암호화 보관 및 다중 내보내기' : 'Encrypt & Publish Anywhere',
-                    desc:
-                      lang === 'KR'
-                        ? '로컬 볼트에 안전하게 보관하거나 마크다운, PDF, DOCX 및 GitHub으로 바로 내보냅니다.'
-                        : 'Keep everything encrypted locally or export cleanly to Markdown, PDF, DOCX, and GitHub.',
-                  },
-                ]).map((item) => (
-                  <li key={item.step} className="relative pt-4 border-t border-white/[0.1] space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
-                      <span className="text-[11px] font-mono text-[var(--text-tertiary)] tabular-nums">
-                        STEP {item.step}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-semibold text-[var(--text-main)] tracking-tight break-keep">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
-                      {item.desc}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            {/* 4. Editorial Split FAQ with Native Accessible Accordion */}
+            {/* 3. Editorial Split FAQ (Synced 1:1 with index.html FAQPage JSON-LD) */}
             <section aria-labelledby="landing-faq-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-              <div className="lg:col-span-4 space-y-3">
-                <p className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
-                  {lang === 'KR' ? '도움말' : 'Support'}
+              <div className="lg:col-span-4 space-y-2.5">
+                <p className="text-[11px] font-medium tracking-wide text-[var(--accent-primary)]">
+                  {lang === 'KR' ? '도움말' : 'FAQ'}
                 </p>
                 <h2
                   id="landing-faq-heading"
@@ -1780,10 +1613,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                 >
                   {lang === 'KR' ? '자주 묻는 질문' : 'Frequently Asked Questions'}
                 </h2>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                <p className="text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
                   {lang === 'KR'
-                    ? '로컬 보안 구조, 하이브리드 AI 설정, 내보내기 지원에 대해 가장 자주 묻는 핵심 질문입니다.'
-                    : 'Quick answers on local security, hybrid AI setup, and document export.'}
+                    ? '로컬 보안, 오프라인 AI, 내보내기 지원에 대한 핵심 안내입니다.'
+                    : 'Key answers on local privacy, offline AI, and document exports.'}
                 </p>
                 <div className="pt-1">
                   <a
@@ -1791,7 +1624,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                     onClick={(e) => handlePublicAnchorClick(e, '/guide')}
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-primary)] hover:underline"
                   >
-                    <span>{lang === 'KR' ? '가이드 전체 보기' : 'Read Full Guide'}</span>
+                    <span>{lang === 'KR' ? '사용 가이드 전체 보기' : 'Read Full Guide'}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -1803,29 +1636,29 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                     q: lang === 'KR' ? '회원가입 없이 바로 사용할 수 있나요?' : 'Can I start without creating an account?',
                     a:
                       lang === 'KR'
-                        ? '네. 상단에서 약관에 동의한 뒤 즉시 워크스페이스를 열 수 있으며, 원할 때만 기기 내 마스터 PIN 잠금을 활성화할 수 있습니다.'
-                        : 'Yes. Agree to the local-first terms above to open the workspace immediately, or enable an optional Master PIN vault lock.',
+                        ? '네. 별도 서버 회원가입 없이 상단에서 게스트 모드로 즉시 체험하거나, 기기 내 마스터 PIN을 설정해 로컬 계정을 만들어 안전하게 문서를 보관할 수 있습니다.'
+                        : 'Yes. Try instantly in Guest Mode with zero sign-up, or create an on-device local account protected by a Master PIN.',
                   },
                   {
                     q: lang === 'KR' ? '내 문서와 API 키는 어디에 저장되나요?' : 'Where are my documents and API keys stored?',
                     a:
                       lang === 'KR'
-                        ? '모든 문서와 개인 API 키는 사용자 기기의 브라우저 저장소에만 보관되며 운영자 서버로 전송되거나 수집되지 않습니다.'
-                        : 'All documents and BYOK API keys stay strictly in your device browser storage and are never collected by our servers.',
+                        ? '모든 문서와 개인 API 키는 사용자 기기의 브라우저 로컬 저장소에만 암호화되어 보관되며, 운영자 서버로 전송되거나 수집되지 않습니다.'
+                        : 'All documents and personal API keys are encrypted strictly in your device browser storage and are never sent to our servers.',
                   },
                   {
                     q: lang === 'KR' ? 'Gemini와 로컬 Ollama를 함께 쓸 수 있나요?' : 'Can I use both Gemini and local Ollama?',
                     a:
                       lang === 'KR'
-                        ? '네. 환경설정에서 Gemini 개인 API 키와 로컬 Ollama 엔드포인트를 모두 등록해 두고 문서 보안 수준에 따라 모델을 즉시 전환할 수 있습니다.'
-                        : 'Yes. Configure both your Gemini BYOK key and a local Ollama endpoint in preferences and switch models anytime.',
+                        ? '네. 환경설정에서 Gemini 개인 API 키와 로컬 Ollama 서버 또는 브라우저 WebLLM을 함께 등록해 두고, 문서 보안 수준에 따라 모델을 즉시 전환할 수 있습니다.'
+                        : 'Yes. Configure Gemini BYOK alongside local Ollama or in-browser WebLLM in settings and switch models anytime.',
                   },
                   {
                     q: lang === 'KR' ? '작성한 문서를 PDF나 DOCX로 내보낼 수 있나요?' : 'Can I export documents to PDF or DOCX?',
                     a:
                       lang === 'KR'
-                        ? '네. 마크다운 원문 저장은 물론 인쇄용 PDF와 워드 호환 DOCX 내보내기를 기본 지원합니다.'
-                        : 'Yes. Native export to Markdown, print-ready PDF, and Word-compatible DOCX is built in.',
+                        ? '네. 바이브 캔버스에서 편집한 문서를 인쇄용 PDF, 워드 호환 DOCX, 표준 마크다운 형식으로 손실 없이 내보내고 로컬 폴더와 직접 연동할 수 있습니다.'
+                        : 'Yes. Export Vibe Canvas documents cleanly to print-ready PDF, Word-compatible DOCX, and Markdown, or sync with local folders.',
                   },
                 ]).map((faq, idx) => (
                   <details key={faq.q} open={idx === 0} className="group py-4">
@@ -1833,7 +1666,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated, onNavigateP
                       <h3 className="text-sm font-medium tracking-tight break-keep">{faq.q}</h3>
                       <ChevronDown className="w-4 h-4 text-[var(--text-tertiary)] shrink-0 transition-transform duration-200 motion-reduce:transition-none group-open:rotate-180" />
                     </summary>
-                    <p className="mt-2.5 pr-8 text-xs text-[var(--text-muted)] leading-relaxed break-keep">
+                    <p className="mt-2.5 pr-8 text-xs sm:text-[13px] text-[var(--text-muted)] leading-relaxed break-keep">
                       {faq.a}
                     </p>
                   </details>

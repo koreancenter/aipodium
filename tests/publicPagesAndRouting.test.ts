@@ -55,8 +55,9 @@ test('PublicPages covers all required editorial sections, legal routes, and work
   assert.ok(source.includes('워크스페이스 시작하기'));
 });
 
-test('AuthPage renders semantic public landing section and crawlable anchor links', () => {
+test('AuthPage renders semantic public landing section, single h1, and 1:1 FAQ parity with index.html JSON-LD', () => {
   const source = readFile('src/components/AuthPage.tsx');
+  const html = readFile('index.html');
 
   assert.ok(source.includes('<main'));
   assert.ok(source.includes('<section'));
@@ -64,10 +65,31 @@ test('AuthPage renders semantic public landing section and crawlable anchor link
   assert.ok(source.includes('<h3'));
   assert.ok(source.includes('<p'));
 
+  // Exactly one <h1> on the Welcome Screen for clean Google SEO outline
+  assert.equal((source.match(/<h1\b/g) ?? []).length, 1);
+  // Outdated / duplicated landing clutter removed
+  assert.ok(!source.includes('WYSIWYG ↔ Markdown'));
+  assert.ok(!source.includes('STEP {item.step}'));
+
   assert.ok(source.includes('href="/features"'));
   assert.ok(source.includes('href="/guide"'));
   assert.ok(source.includes('href="/privacy"'));
   assert.ok(source.includes('href="/terms"'));
+
+  // Verify absolute raster OG/Twitter image for rich Google/social previews
+  assert.ok(html.includes('property="og:image" content="https://aipodium.net/pwa-512x512.png"'));
+  assert.ok(html.includes('name="twitter:image" content="https://aipodium.net/pwa-512x512.png"'));
+
+  // Verify 1:1 FAQPage JSON-LD parity with visible AuthPage FAQ items
+  const jsonLdMatches = Array.from(
+    html.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)
+  );
+  const faqPage = jsonLdMatches.map((m) => JSON.parse(m[1])).find((s) => s['@type'] === 'FAQPage');
+  assert.ok(faqPage && Array.isArray(faqPage.mainEntity) && faqPage.mainEntity.length === 4);
+  for (const item of faqPage.mainEntity) {
+    assert.ok(source.includes(item.name), `AuthPage must render visible FAQ question: ${item.name}`);
+    assert.ok(source.includes(item.acceptedAnswer.text), `AuthPage must render visible FAQ answer for: ${item.name}`);
+  }
 });
 
 test('App.tsx wires History API popstate routing and PublicPages before AuthPage guard', () => {
