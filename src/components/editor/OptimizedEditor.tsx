@@ -36,6 +36,8 @@ export interface OptimizedEditorProps {
   lineHeight?: number;
   canvasWidth?: 'standard' | 'wide' | 'full';
   paperLayout?: PaperLayoutSettings;
+  showOutline?: boolean;
+  onCloseOutline?: () => void;
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
@@ -60,6 +62,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   lineHeight,
   canvasWidth = 'standard',
   paperLayout,
+  showOutline = false,
+  onCloseOutline,
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
@@ -320,6 +324,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           lineHeight={lineHeight}
           canvasWidth={canvasWidth}
           paperLayout={paperLayout}
+          showOutline={showOutline}
+          onCloseOutline={onCloseOutline}
         />
       </React.Suspense>
     );

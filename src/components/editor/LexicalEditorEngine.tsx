@@ -90,6 +90,7 @@ import { CodeBlockHeaderPlugin } from './lexical/CodeBlockHeaderPlugin';
 import { TableActionPlugin } from './lexical/TableActionPlugin';
 import { ListIndentPlugin } from './lexical/ListIndentPlugin';
 import { ObjectClipboardPlugin } from './lexical/ObjectClipboardPlugin';
+import { DocumentOutlinePlugin } from './lexical/DocumentOutlinePlugin';
 import {
   type PaperLayoutSettings,
   getEffectivePaperDimensionsMm,
@@ -176,6 +177,8 @@ export interface LexicalEditorEngineProps {
   lineHeight?: number;
   canvasWidth?: 'standard' | 'wide' | 'full';
   paperLayout?: PaperLayoutSettings;
+  showOutline?: boolean;
+  onCloseOutline?: () => void;
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -931,6 +934,8 @@ export const LexicalEditorEngine = memo(
         lineHeight,
         canvasWidth = 'standard',
         paperLayout,
+        showOutline = false,
+        onCloseOutline,
       },
       ref
     ) => {
@@ -1010,15 +1015,21 @@ export const LexicalEditorEngine = memo(
           };
 
       return (
-        <div
-          ref={setContainerNode}
-          data-editor-surface-mode={isPaperView ? 'paper' : 'continuous'}
-          className={`relative flex-1 min-h-0 h-full overflow-auto custom-scrollbar ${
-            isPaperView ? 'bg-[var(--bg-main)] py-8 px-6' : 'bg-[var(--bg-editor)]'
-          } text-[var(--text-main)] ${className}`}
-          onFocus={onFocus}
-        >
-          <LexicalComposer initialConfig={initialConfig}>
+        <LexicalComposer initialConfig={initialConfig}>
+          <div className={`relative flex-1 min-h-0 h-full flex flex-row overflow-hidden ${className}`}>
+            <DocumentOutlinePlugin
+              isOpen={showOutline}
+              scrollContainer={anchorElem}
+              onClose={onCloseOutline}
+            />
+            <div
+              ref={setContainerNode}
+              data-editor-surface-mode={isPaperView ? 'paper' : 'continuous'}
+              className={`relative flex-1 min-w-0 min-h-0 h-full overflow-auto custom-scrollbar ${
+                isPaperView ? 'bg-[var(--bg-main)] py-8 px-6' : 'bg-[var(--bg-editor)]'
+              } text-[var(--text-main)]`}
+              onFocus={onFocus}
+            >
             <div
               style={
                 zoomScale !== 1
@@ -1113,8 +1124,9 @@ export const LexicalEditorEngine = memo(
               />
               </div>
             </div>
-          </LexicalComposer>
-        </div>
+            </div>
+          </div>
+        </LexicalComposer>
       );
     }
   )
