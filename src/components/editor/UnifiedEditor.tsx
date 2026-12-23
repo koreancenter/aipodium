@@ -48,7 +48,9 @@ import {
   FileText,
   ZoomIn,
   ZoomOut,
-  ListTree
+  ListTree,
+  Map as MapIcon,
+  AlignVerticalSpaceAround
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
@@ -496,6 +498,21 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       return false;
     }
   });
+  const [showMinimap, setShowMinimap] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aipodium_editor_minimap_open');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [typewriterScroll, setTypewriterScroll] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aipodium_editor_typewriter_scroll') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const paperTriggerRef = useRef<HTMLButtonElement | null>(null);
   const paperPopoverRef = useRef<HTMLDivElement | null>(null);
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
@@ -713,6 +730,26 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       const next = !prev;
       try {
         localStorage.setItem('aipodium_editor_outline_open', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleToggleMinimap = useCallback(() => {
+    setShowMinimap((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('aipodium_editor_minimap_open', String(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleToggleTypewriterScroll = useCallback(() => {
+    setTypewriterScroll((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('aipodium_editor_typewriter_scroll', String(next));
       } catch {}
       return next;
     });
@@ -2047,6 +2084,42 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               <ListTree className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
 
+            {/* VS Code-Style Document Minimap Toggle */}
+            <button
+              id="editor-minimap-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleMinimap}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                showMinimap
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={showMinimap ? '문서 미니맵 숨기기' : '문서 미니맵 보기'}
+              aria-label="문서 미니맵 전환"
+              aria-pressed={showMinimap}
+            >
+              <MapIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Typewriter Scroll Toggle */}
+            <button
+              id="editor-typewriter-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleTypewriterScroll}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                typewriterScroll
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={typewriterScroll ? '타자기 스크롤 끄기' : '타자기 스크롤 켜기'}
+              aria-label="타자기 스크롤 전환"
+              aria-pressed={typewriterScroll}
+            >
+              <AlignVerticalSpaceAround className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
             {/* Continuous Edit View vs Paged Paper View Toggle */}
             <button
               id="editor-paper-view-toggle"
@@ -2584,6 +2657,8 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 localStorage.setItem('aipodium_editor_outline_open', 'false');
               } catch {}
             }}
+            showMinimap={showMinimap}
+            typewriterScroll={typewriterScroll}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}

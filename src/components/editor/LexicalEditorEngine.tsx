@@ -91,6 +91,9 @@ import { TableActionPlugin } from './lexical/TableActionPlugin';
 import { ListIndentPlugin } from './lexical/ListIndentPlugin';
 import { ObjectClipboardPlugin } from './lexical/ObjectClipboardPlugin';
 import { DocumentOutlinePlugin } from './lexical/DocumentOutlinePlugin';
+import { DocumentMinimapPlugin } from './lexical/DocumentMinimapPlugin';
+import { PageNavigationPlugin } from './lexical/PageNavigationPlugin';
+import { PaperRuler } from './PaperRuler';
 import {
   type PaperLayoutSettings,
   getEffectivePaperDimensionsMm,
@@ -179,6 +182,8 @@ export interface LexicalEditorEngineProps {
   paperLayout?: PaperLayoutSettings;
   showOutline?: boolean;
   onCloseOutline?: () => void;
+  showMinimap?: boolean;
+  typewriterScroll?: boolean;
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -936,6 +941,8 @@ export const LexicalEditorEngine = memo(
         paperLayout,
         showOutline = false,
         onCloseOutline,
+        showMinimap = false,
+        typewriterScroll = false,
       },
       ref
     ) => {
@@ -1041,6 +1048,13 @@ export const LexicalEditorEngine = memo(
                   : undefined
               }
             >
+              {isPaperView && paperDimsMm && (
+                <PaperRuler
+                  widthMm={paperDimsMm.widthMm}
+                  marginMm={paperDimsMm.marginMm}
+                  isLightPaper={isLightPaper}
+                />
+              )}
               <div
                 ref={setInnerCanvasElem}
                 data-lexical-paper-sheet={isPaperView ? paperLayout?.paperSize : undefined}
@@ -1091,6 +1105,10 @@ export const LexicalEditorEngine = memo(
               <HorizontalRulePlugin />
               <MarkdownShortcutPlugin transformers={LEXICAL_TRANSFORMERS} />
               <ObjectClipboardPlugin onToast={onToast} />
+              <PageNavigationPlugin
+                scrollContainer={anchorElem}
+                typewriterScroll={typewriterScroll}
+              />
               <SlashCommandPlugin
                 editorMode={editorMode}
                 onOpenImagePicker={() => {
@@ -1125,6 +1143,7 @@ export const LexicalEditorEngine = memo(
               </div>
             </div>
             </div>
+            <DocumentMinimapPlugin isOpen={showMinimap} scrollContainer={anchorElem} />
           </div>
         </LexicalComposer>
       );

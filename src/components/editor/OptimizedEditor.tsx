@@ -38,6 +38,8 @@ export interface OptimizedEditorProps {
   paperLayout?: PaperLayoutSettings;
   showOutline?: boolean;
   onCloseOutline?: () => void;
+  showMinimap?: boolean;
+  typewriterScroll?: boolean;
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
@@ -64,6 +66,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   paperLayout,
   showOutline = false,
   onCloseOutline,
+  showMinimap = false,
+  typewriterScroll = false,
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
@@ -326,6 +330,8 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           paperLayout={paperLayout}
           showOutline={showOutline}
           onCloseOutline={onCloseOutline}
+          showMinimap={showMinimap}
+          typewriterScroll={typewriterScroll}
         />
       </React.Suspense>
     );
