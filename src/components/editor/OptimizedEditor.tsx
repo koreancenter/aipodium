@@ -40,6 +40,9 @@ export interface OptimizedEditorProps {
   onCloseOutline?: () => void;
   showMinimap?: boolean;
   typewriterScroll?: boolean;
+  isFindReplaceOpen?: boolean;
+  onOpenFindReplace?: () => void;
+  onCloseFindReplace?: () => void;
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
@@ -68,6 +71,9 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   onCloseOutline,
   showMinimap = false,
   typewriterScroll = false,
+  isFindReplaceOpen = false,
+  onOpenFindReplace,
+  onCloseFindReplace,
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
@@ -332,6 +338,9 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           onCloseOutline={onCloseOutline}
           showMinimap={showMinimap}
           typewriterScroll={typewriterScroll}
+          isFindReplaceOpen={isFindReplaceOpen}
+          onOpenFindReplace={onOpenFindReplace}
+          onCloseFindReplace={onCloseFindReplace}
         />
       </React.Suspense>
     );

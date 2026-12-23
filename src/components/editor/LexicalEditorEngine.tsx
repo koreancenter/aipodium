@@ -93,7 +93,9 @@ import { ObjectClipboardPlugin } from './lexical/ObjectClipboardPlugin';
 import { DocumentOutlinePlugin } from './lexical/DocumentOutlinePlugin';
 import { DocumentMinimapPlugin } from './lexical/DocumentMinimapPlugin';
 import { PageNavigationPlugin } from './lexical/PageNavigationPlugin';
+import { FindReplacePlugin } from './lexical/FindReplacePlugin';
 import { PaperRuler } from './PaperRuler';
+import { ArrowUp } from 'lucide-react';
 import {
   type PaperLayoutSettings,
   getEffectivePaperDimensionsMm,
@@ -184,6 +186,9 @@ export interface LexicalEditorEngineProps {
   onCloseOutline?: () => void;
   showMinimap?: boolean;
   typewriterScroll?: boolean;
+  isFindReplaceOpen?: boolean;
+  onOpenFindReplace?: () => void;
+  onCloseFindReplace?: () => void;
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -943,14 +948,25 @@ export const LexicalEditorEngine = memo(
         onCloseOutline,
         showMinimap = false,
         typewriterScroll = false,
+        isFindReplaceOpen = false,
+        onOpenFindReplace,
+        onCloseFindReplace,
       },
       ref
     ) => {
       const containerRef = useRef<HTMLDivElement>(null);
       const [anchorElem, setAnchorElem] = useState<HTMLDivElement | null>(null);
       const [innerCanvasElem, setInnerCanvasElem] = useState<HTMLDivElement | null>(null);
+      const [showScrollTop, setShowScrollTop] = useState(false);
       const { language } = useLanguage();
       const tt = getEditorTranslations(language).tiptap;
+
+      useEffect(() => {
+        if (!anchorElem) return;
+        const onScroll = () => setShowScrollTop(anchorElem.scrollTop > 360);
+        anchorElem.addEventListener('scroll', onScroll, { passive: true });
+        return () => anchorElem.removeEventListener('scroll', onScroll);
+      }, [anchorElem]);
 
       const setContainerNode = useCallback((node: HTMLDivElement | null) => {
         (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
@@ -1109,6 +1125,11 @@ export const LexicalEditorEngine = memo(
                 scrollContainer={anchorElem}
                 typewriterScroll={typewriterScroll}
               />
+              <FindReplacePlugin
+                isOpen={isFindReplaceOpen}
+                onOpen={() => onOpenFindReplace?.()}
+                onClose={() => onCloseFindReplace?.()}
+              />
               <SlashCommandPlugin
                 editorMode={editorMode}
                 onOpenImagePicker={() => {
@@ -1143,6 +1164,18 @@ export const LexicalEditorEngine = memo(
               </div>
             </div>
             </div>
+            {showScrollTop && (
+              <button
+                id="lexical-scroll-to-top-btn"
+                type="button"
+                onClick={() => anchorElem?.scrollTo({ top: 0, behavior: 'smooth' })}
+                className={`absolute bottom-4 ${showMinimap ? 'right-28' : 'right-5'} z-30 w-8 h-8 rounded-full bg-[var(--bg-elevated)]/95 border border-white/[0.12] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/40 shadow-lg flex items-center justify-center transition cursor-pointer print:hidden`}
+                title="문서 맨 위로 이동"
+                aria-label="문서 맨 위로 이동"
+              >
+                <ArrowUp className="w-4 h-4" />
+              </button>
+            )}
             <DocumentMinimapPlugin isOpen={showMinimap} scrollContainer={anchorElem} />
           </div>
         </LexicalComposer>

@@ -417,83 +417,90 @@ const WordImageComponent: React.FC<{
           </div>
         )}
 
-        {/* Resizable Image Frame */}
+        {/* Resizable Image + Caption Lock Container (keeps caption width 1:1 synced during and after resize) */}
         <div
-          ref={frameRef}
           style={{ width: activeWidth, maxWidth: '100%' }}
-          className={`relative inline-block rounded-lg transition-shadow ${
-            isSelected
-              ? 'ring-2 ring-[var(--accent-primary)]/75'
-              : 'hover:ring-1 hover:ring-white/[0.18]'
-          }`}
+          className="inline-flex flex-col items-center"
         >
-          <img
-            src={safeSrc}
-            alt={localAlt}
-            draggable={false}
-            onDoubleClick={() => setIsLightboxOpen(true)}
-            className="block w-full h-auto rounded-lg border border-white/[0.08] bg-white/[0.02]"
-          />
+          <div
+            ref={frameRef}
+            className={`relative w-full rounded-lg transition-shadow ${
+              isSelected
+                ? 'ring-2 ring-[var(--accent-primary)]/75'
+                : 'hover:ring-1 hover:ring-white/[0.18]'
+            }`}
+          >
+            <img
+              src={safeSrc}
+              alt={localAlt}
+              draggable={false}
+              onDoubleClick={() => setIsLightboxOpen(true)}
+              className="block w-full h-auto rounded-lg border border-white/[0.08] bg-white/[0.02]"
+            />
 
-          {/* Live Dimension Badge during resize */}
-          {dimensionBadge && (
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[10px] font-mono tabular-nums pointer-events-none">
-              {dimensionBadge}
-            </div>
-          )}
+            {/* Live Dimension Badge during resize */}
+            {dimensionBadge && (
+              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[10px] font-mono tabular-nums pointer-events-none">
+                {dimensionBadge}
+              </div>
+            )}
 
-          {/* 4 Corner + 2 Side Aspect-Ratio-Locked Handles */}
-          {isSelected && (
-            <>
-              <div
-                onPointerDown={startResize('nw')}
-                className="absolute -top-1.5 -left-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nwse-resize print:hidden"
-                title="크기 조절"
+            {/* 4 Corner + 2 Side Aspect-Ratio-Locked Handles */}
+            {isSelected && (
+              <>
+                <div
+                  onPointerDown={startResize('nw')}
+                  className="absolute -top-1.5 -left-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nwse-resize print:hidden"
+                  title="크기 조절"
+                />
+                <div
+                  onPointerDown={startResize('ne')}
+                  className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nesw-resize print:hidden"
+                  title="크기 조절"
+                />
+                <div
+                  onPointerDown={startResize('sw')}
+                  className="absolute -bottom-1.5 -left-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nesw-resize print:hidden"
+                  title="크기 조절"
+                />
+                <div
+                  onPointerDown={startResize('se')}
+                  className="absolute -bottom-1.5 -right-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nwse-resize print:hidden"
+                  title="크기 조절"
+                />
+                <div
+                  onPointerDown={startResize('w')}
+                  className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-2 h-8 rounded-full bg-[var(--accent-primary)]/90 border border-[var(--bg-editor)] cursor-ew-resize print:hidden"
+                  title="너비 조절"
+                />
+                <div
+                  onPointerDown={startResize('e')}
+                  className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2 h-8 rounded-full bg-[var(--accent-primary)]/90 border border-[var(--bg-editor)] cursor-ew-resize print:hidden"
+                  title="너비 조절"
+                />
+              </>
+            )}
+          </div>
+
+          {/* Editable Image Caption (exact width match to image) */}
+          {(isSelected || localCaption.trim().length > 0) && (
+            <figcaption
+              data-lexical-image-caption="true"
+              className="mt-1.5 w-full"
+            >
+              <input
+                type="text"
+                value={localCaption}
+                onChange={(e) => {
+                  setLocalCaption(e.target.value);
+                  updateNode({ caption: e.target.value });
+                }}
+                placeholder="이미지 캡션 입력..."
+                className="w-full bg-transparent text-center text-[11px] text-[var(--text-muted)] focus:text-[var(--text-main)] focus:outline-none placeholder:text-[var(--text-tertiary)]/70"
               />
-              <div
-                onPointerDown={startResize('ne')}
-                className="absolute -top-1.5 -right-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nesw-resize print:hidden"
-                title="크기 조절"
-              />
-              <div
-                onPointerDown={startResize('sw')}
-                className="absolute -bottom-1.5 -left-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nesw-resize print:hidden"
-                title="크기 조절"
-              />
-              <div
-                onPointerDown={startResize('se')}
-                className="absolute -bottom-1.5 -right-1.5 w-3 h-3 rounded-full bg-[var(--accent-primary)] border-2 border-[var(--bg-editor)] cursor-nwse-resize print:hidden"
-                title="크기 조절"
-              />
-              <div
-                onPointerDown={startResize('w')}
-                className="absolute top-1/2 -left-1.5 -translate-y-1/2 w-2 h-8 rounded-full bg-[var(--accent-primary)]/90 border border-[var(--bg-editor)] cursor-ew-resize print:hidden"
-                title="너비 조절"
-              />
-              <div
-                onPointerDown={startResize('e')}
-                className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-2 h-8 rounded-full bg-[var(--accent-primary)]/90 border border-[var(--bg-editor)] cursor-ew-resize print:hidden"
-                title="너비 조절"
-              />
-            </>
+            </figcaption>
           )}
         </div>
-
-        {/* Editable Image Caption */}
-        {(isSelected || localCaption.trim().length > 0) && (
-          <figcaption className="mt-1.5 w-full max-w-md">
-            <input
-              type="text"
-              value={localCaption}
-              onChange={(e) => {
-                setLocalCaption(e.target.value);
-                updateNode({ caption: e.target.value });
-              }}
-              placeholder="이미지 캡션 입력..."
-              className="w-full bg-transparent text-center text-[11px] text-[var(--text-muted)] focus:text-[var(--text-main)] focus:outline-none placeholder:text-[var(--text-tertiary)]/70"
-            />
-          </figcaption>
-        )}
       </figure>
 
       {/* Lightbox Overlay */}

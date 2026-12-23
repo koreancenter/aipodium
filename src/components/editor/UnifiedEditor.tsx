@@ -50,7 +50,14 @@ import {
   ZoomOut,
   ListTree,
   Map as MapIcon,
-  AlignVerticalSpaceAround
+  AlignVerticalSpaceAround,
+  Type,
+  ALargeSmall,
+  SlidersHorizontal,
+  LayoutGrid,
+  Search,
+  Pin,
+  PinOff
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
@@ -513,6 +520,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       return false;
     }
   });
+  const [isFindReplaceOpen, setIsFindReplaceOpen] = useState(false);
+  const [modulesPopoverOpen, setModulesPopoverOpen] = useState(false);
+  const [modulesPopoverPos, setModulesPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 260 });
+  const modulesTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const modulesPopoverRef = useRef<HTMLDivElement | null>(null);
   const paperTriggerRef = useRef<HTMLButtonElement | null>(null);
   const paperPopoverRef = useRef<HTMLDivElement | null>(null);
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
@@ -670,19 +682,31 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   }, [paperLayout]);
 
   useEffect(() => {
-    if (!paperPopoverOpen) return;
+    if (!paperPopoverOpen && !modulesPopoverOpen) return;
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as globalThis.Node;
       if (
+        paperPopoverOpen &&
         paperPopoverRef.current &&
         !paperPopoverRef.current.contains(target) &&
         (!paperTriggerRef.current || !paperTriggerRef.current.contains(target))
       ) {
         setPaperPopoverOpen(false);
       }
+      if (
+        modulesPopoverOpen &&
+        modulesPopoverRef.current &&
+        !modulesPopoverRef.current.contains(target) &&
+        (!modulesTriggerRef.current || !modulesTriggerRef.current.contains(target))
+      ) {
+        setModulesPopoverOpen(false);
+      }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPaperPopoverOpen(false);
+      if (e.key === 'Escape') {
+        setPaperPopoverOpen(false);
+        setModulesPopoverOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleKey);
@@ -690,7 +714,26 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [paperPopoverOpen]);
+  }, [paperPopoverOpen, modulesPopoverOpen]);
+
+  const handleToggleModulesPopover = useCallback(() => {
+    setOpenTypographyMenu(null);
+    setColorPopoverOpen(false);
+    setPaperPopoverOpen(false);
+    setModulesPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && modulesTriggerRef.current && editorContainerRef.current) {
+        const btnRect = modulesTriggerRef.current.getBoundingClientRect();
+        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        const popoverWidth = 208;
+        const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+        const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+        const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+        setModulesPopoverPos({ top, left });
+      }
+      return next;
+    });
+  }, []);
 
   const handleTogglePaperViewMode = useCallback(() => {
     setPaperPopoverOpen(false);
@@ -1473,7 +1516,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
     if (groupId === 'typography') {
       if (!isVibeCanvasMode) return null;
       return (
-        <div ref={typographyMenuRef} className="flex items-center gap-1 shrink-0">
+        <div ref={typographyMenuRef} className="flex items-center gap-0.5 shrink-0">
           <div className="relative shrink-0" id="vibe-font-family-dropdown">
             <button
               ref={fontTriggerRef}
@@ -1481,13 +1524,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleToggleTypographyMenu('font')}
-              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0"
-              title="문서 서체 선택"
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'font'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={`문서 서체 선택 (${activeFontPreset.label})`}
               aria-label="문서 서체 선택"
               aria-expanded={openTypographyMenu === 'font'}
             >
-              <span style={{ fontFamily: activeFontPreset.stack }}>{activeFontPreset.label}</span>
-              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+              <Type className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
           <div className="relative shrink-0" id="vibe-font-size-control">
@@ -1497,13 +1543,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleToggleTypographyMenu('size')}
-              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-              title="글자 크기"
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'size'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={`글자 크기 (${vibeFontSize}px)`}
               aria-label="글자 크기"
               aria-expanded={openTypographyMenu === 'size'}
             >
-              <span>{vibeFontSize}px</span>
-              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+              <ALargeSmall className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
           <div className="relative shrink-0" id="vibe-line-height-control">
@@ -1513,14 +1562,16 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleToggleTypographyMenu('lineHeight')}
-              className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono tabular-nums"
-              title="줄간격"
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                openTypographyMenu === 'lineHeight'
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={`줄간격 (${vibeLineHeight})`}
               aria-label="줄간격"
               aria-expanded={openTypographyMenu === 'lineHeight'}
             >
-              <AlignJustify className="w-3 h-3 opacity-65 shrink-0" strokeWidth={1.75} />
-              <span>{vibeLineHeight}</span>
-              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+              <AlignJustify className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -2120,13 +2171,50 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               <AlignVerticalSpaceAround className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
 
-            {/* Continuous Edit View vs Paged Paper View Toggle */}
+            {/* Find & Replace Toggle */}
+            <button
+              id="editor-find-replace-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setIsFindReplaceOpen((prev) => !prev)}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                isFindReplaceOpen
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="찾기 및 바꾸기 (Ctrl+F)"
+              aria-label="찾기 및 바꾸기"
+              aria-pressed={isFindReplaceOpen}
+            >
+              <Search className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Toolbar Modules Dock / Float Manager */}
+            <button
+              ref={modulesTriggerRef}
+              id="toolbar-modules-trigger"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleToggleModulesPopover}
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                modulesPopoverOpen || Object.keys(toolbarLayout.floating).length > 0
+                  ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title="툴바 그룹 플로팅 분리 및 도킹 관리"
+              aria-label="툴바 그룹 관리"
+              aria-expanded={modulesPopoverOpen}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.75} />
+            </button>
+
+            {/* Continuous Edit View vs Paged Paper View Toggle (Icon-Only) */}
             <button
               id="editor-paper-view-toggle"
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={handleTogglePaperViewMode}
-              className={`h-6 px-2 rounded-md transition flex items-center gap-1 cursor-pointer select-none text-[11px] font-medium shrink-0 ${
+              className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
                 paperLayout.viewMode === 'paper'
                   ? 'bg-white/[0.09] text-[var(--accent-primary)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
@@ -2135,11 +2223,10 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               aria-label="편집 화면과 용지 화면 전환"
               aria-pressed={paperLayout.viewMode === 'paper'}
             >
-              <FileText className="w-3 h-3 shrink-0" strokeWidth={1.75} />
-              <span>{paperLayout.viewMode === 'paper' ? '용지 화면' : '편집 화면'}</span>
+              <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             </button>
 
-            {/* Paper Size / Orientation / Margin Settings Trigger (visible in Paper View) */}
+            {/* Paper Size / Orientation / Margin Settings Trigger (Icon-Only, visible in Paper View) */}
             {paperLayout.viewMode === 'paper' && (
               <button
                 ref={paperTriggerRef}
@@ -2147,16 +2234,18 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleTogglePaperPopover}
-                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono"
-                title="인쇄 용지 크기 및 여백 설정"
+                className={`h-6 w-6 rounded-md transition flex items-center justify-center cursor-pointer select-none shrink-0 ${
+                  paperPopoverOpen
+                    ? 'bg-white/[0.09] text-[var(--accent-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+                }`}
+                title={`인쇄 용지 설정 (${getPaperSizeSpec(paperLayout.paperSize).label} ${
+                  paperLayout.orientation === 'landscape' ? '가로' : '세로'
+                })`}
                 aria-label="인쇄 용지 크기 및 여백 설정"
                 aria-expanded={paperPopoverOpen}
               >
-                <span>{getPaperSizeSpec(paperLayout.paperSize).label}</span>
-                <span className="text-[10px] text-[var(--text-tertiary)]">
-                  {paperLayout.orientation === 'landscape' ? '가로' : '세로'}
-                </span>
-                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               </button>
             )}
 
@@ -2184,7 +2273,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
 
-          {/* View Mode Switcher: 2-mode segmented control ('대화 에디터' vs '바이브 캔버스') */}
+          {/* View Mode Switcher: Icon-Only 2-mode segmented control ('대화 에디터' vs '바이브 캔버스') */}
           <div
             id="editor-mode-switcher"
             role="group"
@@ -2195,7 +2284,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('wysiwyg')}
-              className={`h-6 px-2 rounded-md transition flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium ${
+              className={`w-6 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'wysiwyg'
                   ? 'bg-white/[0.09] text-[var(--text-main)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -2204,14 +2293,13 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               aria-label={et.wysiwyg}
               aria-pressed={internalMode === 'wysiwyg'}
             >
-              <PenLine className="w-3 h-3" strokeWidth={1.75} />
-              <span>{et.wysiwyg}</span>
+              <PenLine className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => handleModeSelect('vibe-canvas')}
-              className={`h-6 px-2 rounded-md transition flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-medium ${
+              className={`w-6 h-6 rounded-md transition flex items-center justify-center cursor-pointer select-none ${
                 internalMode === 'vibe-canvas'
                   ? 'bg-white/[0.09] text-[var(--accent-primary)] shadow-sm'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -2220,8 +2308,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               aria-label="바이브 캔버스"
               aria-pressed={internalMode === 'vibe-canvas'}
             >
-              <BookOpen className="w-3 h-3" strokeWidth={1.75} />
-              <span>바이브 캔버스</span>
+              <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -2509,6 +2596,71 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
       )}
 
+      {/* Toolbar Group Dock / Float Manager Popover */}
+      {modulesPopoverOpen && (
+        <div
+          ref={modulesPopoverRef}
+          id="toolbar-modules-popover"
+          style={{ top: `${modulesPopoverPos.top}px`, left: `${modulesPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-[var(--z-floating-menu)] w-52 rounded-xl bg-[var(--bg-elevated)] border border-white/[0.09] shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] p-2 space-y-1.5 select-none"
+          role="dialog"
+          aria-label="툴바 그룹 관리"
+        >
+          <div className="px-1.5 py-0.5 flex items-center justify-between">
+            <span className="text-[10px] font-medium text-[var(--text-tertiary)]">
+              툴바 그룹 분리 · 도킹
+            </span>
+            {isToolbarCustomized && (
+              <button
+                type="button"
+                onClick={handleResetToolbarLayout}
+                className="text-[10px] text-[var(--accent-primary)] hover:underline cursor-pointer"
+              >
+                모두 도킹
+              </button>
+            )}
+          </div>
+          {toolbarLayout.order.map((groupId) => {
+            if ((groupId === 'typography' || groupId === 'insert') && !isVibeCanvasMode) return null;
+            const isFloating = Boolean(toolbarLayout.floating[groupId]);
+            return (
+              <button
+                key={groupId}
+                type="button"
+                onClick={() => {
+                  if (isFloating) {
+                    handleDockGroup(groupId);
+                  } else {
+                    const offsetIdx = Object.keys(toolbarLayout.floating).length;
+                    handleUndockGroup(
+                      groupId,
+                      new DOMRect(120 + offsetIdx * 36, 92 + offsetIdx * 42, 80, 24)
+                    );
+                  }
+                }}
+                className="w-full h-7 px-2 rounded-lg flex items-center justify-between text-[11px] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)] transition cursor-pointer"
+              >
+                <span>{TOOLBAR_GROUP_LABELS[groupId]}</span>
+                <span className="flex items-center gap-1 text-[10px] text-[var(--text-tertiary)]">
+                  {isFloating ? (
+                    <>
+                      <Pin className="w-3 h-3 text-[var(--accent-primary)]" />
+                      <span className="text-[var(--accent-primary)]">플로팅</span>
+                    </>
+                  ) : (
+                    <>
+                      <PinOff className="w-3 h-3" />
+                      <span>도킹</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Paper Size, Orientation, Margin & Tone Popover */}
       {paperLayout.viewMode === 'paper' && paperPopoverOpen && (
         <div
@@ -2659,6 +2811,9 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             }}
             showMinimap={showMinimap}
             typewriterScroll={typewriterScroll}
+            isFindReplaceOpen={isFindReplaceOpen}
+            onOpenFindReplace={() => setIsFindReplaceOpen(true)}
+            onCloseFindReplace={() => setIsFindReplaceOpen(false)}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}
