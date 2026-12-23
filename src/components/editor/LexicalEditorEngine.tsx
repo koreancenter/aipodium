@@ -91,6 +91,12 @@ import { TableActionPlugin } from './lexical/TableActionPlugin';
 import { ListIndentPlugin } from './lexical/ListIndentPlugin';
 import { ObjectClipboardPlugin } from './lexical/ObjectClipboardPlugin';
 import {
+  type PaperLayoutSettings,
+  getEffectivePaperDimensionsMm,
+  getPaperSizeSpec,
+  mmToPx,
+} from './PaperLayoutConfig';
+import {
   ACCEPTED_IMAGE_INPUT_ACCEPT,
   isSupportedImageFile,
   processImageOrSvgFile,
@@ -169,6 +175,7 @@ export interface LexicalEditorEngineProps {
   fontFamily?: string;
   lineHeight?: number;
   canvasWidth?: 'standard' | 'wide' | 'full';
+  paperLayout?: PaperLayoutSettings;
 }
 
 const LEXICAL_TRANSFORMERS = VIBE_MARKDOWN_TRANSFORMERS;
@@ -923,6 +930,7 @@ export const LexicalEditorEngine = memo(
         fontFamily,
         lineHeight,
         canvasWidth = 'standard',
+        paperLayout,
       },
       ref
     ) => {
@@ -946,6 +954,19 @@ export const LexicalEditorEngine = memo(
         },
       };
 
+      const isPaperView = paperLayout?.viewMode === 'paper';
+      const paperDimsMm = paperLayout ? getEffectivePaperDimensionsMm(paperLayout) : null;
+      const paperWidthPx = paperDimsMm ? mmToPx(paperDimsMm.widthMm) : 794;
+      const paperHeightPx = paperDimsMm ? mmToPx(paperDimsMm.heightMm) : 1123;
+      const paperMarginPx = paperDimsMm ? mmToPx(paperDimsMm.marginMm) : 76;
+      const zoomScale = (paperLayout?.zoom ?? 100) / 100;
+      const isLightPaper = isPaperView && paperLayout?.paperTone === 'light';
+      const paperSpecLabel = paperLayout
+        ? `${getPaperSizeSpec(paperLayout.paperSize).label} · ${
+            paperLayout.orientation === 'landscape' ? '가로' : '세로'
+          } · ${Math.round(paperDimsMm!.widthMm)}×${Math.round(paperDimsMm!.heightMm)}mm`
+        : '';
+
       const maxWidthClass =
         canvasWidth === 'full'
           ? 'max-w-none'
@@ -953,22 +974,84 @@ export const LexicalEditorEngine = memo(
           ? 'max-w-5xl'
           : 'max-w-3xl';
 
+      const paperSheetStyle: React.CSSProperties = isPaperView
+        ? {
+            width: `${paperWidthPx}px`,
+            minHeight: `${paperHeightPx}px`,
+            padding: `${paperMarginPx}px`,
+            fontSize: fontSize ? `${fontSize}px` : undefined,
+            fontFamily: fontFamily || undefined,
+            lineHeight: lineHeight || undefined,
+            backgroundImage: isLightPaper
+              ? `repeating-linear-gradient(to bottom, transparent 0, transparent ${paperHeightPx - 1}px, rgba(15, 23, 42, 0.14) ${paperHeightPx - 1}px, rgba(15, 23, 42, 0.14) ${paperHeightPx}px)`
+              : `repeating-linear-gradient(to bottom, transparent 0, transparent ${paperHeightPx - 1}px, rgba(255, 255, 255, 0.09) ${paperHeightPx - 1}px, rgba(255, 255, 255, 0.09) ${paperHeightPx}px)`,
+            ...(isLightPaper
+              ? ({
+                  '--bg-editor': '#FFFFFF',
+                  '--bg-surface': '#F6F8FA',
+                  '--bg-main': '#F0F3F6',
+                  '--text-main': '#1F2328',
+                  '--text-secondary': '#424A53',
+                  '--text-muted': '#59636E',
+                  '--text-tertiary': '#636C76',
+                  '--border-color': '#D1D9E0',
+                  '--border-hairline': '#D8DEE4',
+                  backgroundColor: '#FFFFFF',
+                  color: '#1F2328',
+                } as React.CSSProperties)
+              : ({
+                  backgroundColor: '#13161F',
+                } as React.CSSProperties)),
+          }
+        : {
+            fontSize: fontSize ? `${fontSize}px` : undefined,
+            fontFamily: fontFamily || undefined,
+            lineHeight: lineHeight || undefined,
+          };
+
       return (
         <div
           ref={setContainerNode}
-          className={`relative flex-1 min-h-0 h-full overflow-y-auto custom-scrollbar bg-[var(--bg-editor)] text-[var(--text-main)] ${className}`}
+          data-editor-surface-mode={isPaperView ? 'paper' : 'continuous'}
+          className={`relative flex-1 min-h-0 h-full overflow-auto custom-scrollbar ${
+            isPaperView ? 'bg-[var(--bg-main)] py-8 px-6' : 'bg-[var(--bg-editor)]'
+          } text-[var(--text-main)] ${className}`}
           onFocus={onFocus}
         >
           <LexicalComposer initialConfig={initialConfig}>
             <div
-              ref={setInnerCanvasElem}
-              className={`relative mx-auto w-full ${maxWidthClass} px-6 sm:px-10 py-8 min-h-full`}
-              style={{
-                fontSize: fontSize ? `${fontSize}px` : undefined,
-                fontFamily: fontFamily || undefined,
-                lineHeight: lineHeight || undefined,
-              }}
+              style={
+                zoomScale !== 1
+                  ? {
+                      transform: `scale(${zoomScale})`,
+                      transformOrigin: 'top center',
+                      marginBottom: isPaperView ? `${Math.round(paperHeightPx * Math.max(0, zoomScale - 1))}px` : undefined,
+                    }
+                  : undefined
+              }
             >
+              <div
+                ref={setInnerCanvasElem}
+                data-lexical-paper-sheet={isPaperView ? paperLayout?.paperSize : undefined}
+                className={
+                  isPaperView
+                    ? `relative mx-auto rounded-sm border transition-colors ${
+                        isLightPaper
+                          ? 'border-black/15 shadow-[0_18px_48px_-14px_rgba(0,0,0,0.55)]'
+                          : 'border-white/[0.1] shadow-[0_20px_50px_-14px_rgba(0,0,0,0.8)]'
+                      }`
+                    : `relative mx-auto w-full ${maxWidthClass} px-6 sm:px-10 py-8 min-h-full`
+                }
+                style={paperSheetStyle}
+              >
+                {isPaperView && (
+                  <div
+                    contentEditable={false}
+                    className="pointer-events-none select-none absolute -top-6 right-0 text-[10px] font-mono text-[var(--text-tertiary)] print:hidden"
+                  >
+                    {paperSpecLabel}
+                  </div>
+                )}
               <RichTextPlugin
                 contentEditable={
                   <ContentEditable
@@ -1028,6 +1111,7 @@ export const LexicalEditorEngine = memo(
                 containerRef={containerRef}
                 imperativeRef={ref}
               />
+              </div>
             </div>
           </LexicalComposer>
         </div>

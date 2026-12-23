@@ -44,7 +44,10 @@ import {
   BarChart3,
   GripVertical,
   ExternalLink,
-  RotateCcw
+  RotateCcw,
+  FileText,
+  ZoomIn,
+  ZoomOut
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOptionalEditorEventBus } from '../../context/EditorEventBusContext';
@@ -52,6 +55,17 @@ import { getEditorTranslations } from '../../locales/editorLocale';
 import { FreeformDrawingOverlay } from './FreeformDrawingOverlay';
 import { TableGridPicker } from './TableGridPicker';
 import { FloatingToolbarWindow } from './FloatingToolbarWindow';
+import {
+  type PaperLayoutSettings,
+  PAPER_SIZE_SPECS,
+  PAPER_MARGIN_SPECS,
+  MIN_EDITOR_ZOOM,
+  MAX_EDITOR_ZOOM,
+  getPaperSizeSpec,
+  buildDynamicPrintPageCss,
+  loadPaperLayout,
+  savePaperLayout,
+} from './PaperLayoutConfig';
 import {
   type ToolbarGroupId,
   type ToolbarLayoutState,
@@ -471,6 +485,11 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   const [canvasWidth, setCanvasWidth] = useState<'standard' | 'wide' | 'full'>('wide');
   const [toolbarLayout, setToolbarLayout] = useState<ToolbarLayoutState>(() => loadToolbarLayout());
   const [draggingGroupId, setDraggingGroupId] = useState<ToolbarGroupId | null>(null);
+  const [paperLayout, setPaperLayout] = useState<PaperLayoutSettings>(() => loadPaperLayout());
+  const [paperPopoverOpen, setPaperPopoverOpen] = useState(false);
+  const [paperPopoverPos, setPaperPopoverPos] = useState<{ top: number; left: number }>({ top: 40, left: 240 });
+  const paperTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const paperPopoverRef = useRef<HTMLDivElement | null>(null);
   const [vibeFontFamily, setVibeFontFamily] = useState<VibeFontFamilyId>(() => {
     try {
       const saved = localStorage.getItem(VIBE_FONT_FAMILY_STORAGE_KEY);
@@ -610,6 +629,76 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
   useEffect(() => {
     saveToolbarLayout(toolbarLayout);
   }, [toolbarLayout]);
+
+  useEffect(() => {
+    savePaperLayout(paperLayout);
+    if (typeof document !== 'undefined') {
+      const styleId = 'vibe-dynamic-page-style';
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = buildDynamicPrintPageCss(paperLayout);
+    }
+  }, [paperLayout]);
+
+  useEffect(() => {
+    if (!paperPopoverOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      const target = e.target as globalThis.Node;
+      if (
+        paperPopoverRef.current &&
+        !paperPopoverRef.current.contains(target) &&
+        (!paperTriggerRef.current || !paperTriggerRef.current.contains(target))
+      ) {
+        setPaperPopoverOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPaperPopoverOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [paperPopoverOpen]);
+
+  const handleTogglePaperViewMode = useCallback(() => {
+    setPaperPopoverOpen(false);
+    setPaperLayout((prev) => ({
+      ...prev,
+      viewMode: prev.viewMode === 'paper' ? 'continuous' : 'paper',
+    }));
+  }, []);
+
+  const handleTogglePaperPopover = useCallback(() => {
+    setOpenTypographyMenu(null);
+    setColorPopoverOpen(false);
+    setPaperPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && paperTriggerRef.current && editorContainerRef.current) {
+        const btnRect = paperTriggerRef.current.getBoundingClientRect();
+        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        const popoverWidth = 256;
+        const maxLeft = Math.max(8, containerRect.width - popoverWidth - 8);
+        const left = Math.min(Math.max(8, btnRect.left - containerRect.left), maxLeft);
+        const top = Math.max(36, btnRect.bottom - containerRect.top + 4);
+        setPaperPopoverPos({ top, left });
+      }
+      return next;
+    });
+  }, []);
+
+  const handleAdjustZoom = useCallback((delta: number) => {
+    setPaperLayout((prev) => ({
+      ...prev,
+      zoom: Math.max(MIN_EDITOR_ZOOM, Math.min(MAX_EDITOR_ZOOM, prev.zoom + delta)),
+    }));
+  }, []);
 
   const handleUndockGroup = useCallback((groupId: ToolbarGroupId, anchorRect?: DOMRect) => {
     const x = anchorRect ? Math.max(16, Math.min(window.innerWidth - 280, Math.round(anchorRect.left))) : 120;
@@ -1922,6 +2011,46 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
               </button>
             )}
 
+            {/* Continuous Edit View vs Paged Paper View Toggle */}
+            <button
+              id="editor-paper-view-toggle"
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleTogglePaperViewMode}
+              className={`h-6 px-2 rounded-md transition flex items-center gap-1 cursor-pointer select-none text-[11px] font-medium shrink-0 ${
+                paperLayout.viewMode === 'paper'
+                  ? 'bg-white/[0.09] text-[var(--accent-primary)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.05]'
+              }`}
+              title={paperLayout.viewMode === 'paper' ? '편집 화면으로 전환' : '용지 화면으로 전환'}
+              aria-label="편집 화면과 용지 화면 전환"
+              aria-pressed={paperLayout.viewMode === 'paper'}
+            >
+              <FileText className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+              <span>{paperLayout.viewMode === 'paper' ? '용지 화면' : '편집 화면'}</span>
+            </button>
+
+            {/* Paper Size / Orientation / Margin Settings Trigger (visible in Paper View) */}
+            {paperLayout.viewMode === 'paper' && (
+              <button
+                ref={paperTriggerRef}
+                id="vibe-paper-settings-trigger"
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleTogglePaperPopover}
+                className="h-6 px-2 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-main)] flex items-center gap-1 cursor-pointer transition select-none shrink-0 font-mono"
+                title="인쇄 용지 크기 및 여백 설정"
+                aria-label="인쇄 용지 크기 및 여백 설정"
+                aria-expanded={paperPopoverOpen}
+              >
+                <span>{getPaperSizeSpec(paperLayout.paperSize).label}</span>
+                <span className="text-[10px] text-[var(--text-tertiary)]">
+                  {paperLayout.orientation === 'landscape' ? '가로' : '세로'}
+                </span>
+                <ChevronDown className="w-3 h-3 opacity-60 shrink-0" strokeWidth={1.75} />
+              </button>
+            )}
+
             {/* Document Width Cycle: Wide (1024px) -> Full -> Standard (768px) */}
             <button
               id="editor-canvas-width-toggle"
@@ -2271,6 +2400,116 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </div>
       )}
 
+      {/* Paper Size, Orientation, Margin & Tone Popover */}
+      {paperLayout.viewMode === 'paper' && paperPopoverOpen && (
+        <div
+          ref={paperPopoverRef}
+          id="vibe-paper-settings-popover"
+          style={{ top: `${paperPopoverPos.top}px`, left: `${paperPopoverPos.left}px` }}
+          onMouseDown={(e) => e.preventDefault()}
+          className="absolute z-[var(--z-floating-menu)] w-64 rounded-xl bg-[var(--bg-elevated)] border border-white/[0.09] shadow-[0_18px_40px_-10px_rgba(0,0,0,0.85)] p-3 space-y-3 select-none"
+          role="dialog"
+          aria-label="인쇄 용지 설정"
+        >
+          {/* Paper Sizes */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 크기</div>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_SIZE_SPECS.map((spec) => {
+                const isSelected = paperLayout.paperSize === spec.id;
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    onClick={() => setPaperLayout((prev) => ({ ...prev, paperSize: spec.id }))}
+                    className={`h-7 px-2 rounded-lg text-[11px] font-mono transition cursor-pointer border ${
+                      isSelected
+                        ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-semibold'
+                        : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {spec.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Orientation */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 방향</div>
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  { id: 'portrait', label: '세로' },
+                  { id: 'landscape', label: '가로' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, orientation: opt.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.orientation === opt.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Margin */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 여백</div>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_MARGIN_SPECS.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, margin: m.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.margin === m.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Paper Surface Tone */}
+          <div>
+            <div className="text-[10px] font-medium text-[var(--text-tertiary)] mb-1.5">용지 배경</div>
+            <div className="grid grid-cols-2 gap-1">
+              {(
+                [
+                  { id: 'dark', label: '다크 용지' },
+                  { id: 'light', label: '인쇄 용지' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperLayout((prev) => ({ ...prev, paperTone: opt.id }))}
+                  className={`h-7 rounded-lg text-[11px] transition cursor-pointer border ${
+                    paperLayout.paperTone === opt.id
+                      ? 'bg-[var(--accent-primary)]/18 border-[var(--accent-primary)]/50 text-[var(--text-main)] font-medium'
+                      : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         <Suspense
           fallback={
@@ -2301,6 +2540,7 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
             fontFamily={activeFontPreset.stack}
             lineHeight={vibeLineHeight}
             canvasWidth={canvasWidth}
+            paperLayout={paperLayout}
             onToast={onToast}
             activeProvider={activeProvider}
             localEndpoint={localEndpoint}
@@ -2312,25 +2552,68 @@ export const UnifiedEditor: React.FC<UnifiedEditorProps> = (props) => {
         </Suspense>
       </div>
 
-      {/* Whisper-quiet Live Character & Word Counter Footer (Vibe Canvas mode only) */}
+      {/* Whisper-quiet Live Character & Word Counter + Zoom Footer (Vibe Canvas mode only) */}
       {isVibeCanvasMode && (
         <footer
           id="vibe-canvas-status-footer"
           aria-label="문서 글자 수 및 읽기 시간"
-          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
+          className="shrink-0 h-6 px-4 border-t border-white/[0.05] flex items-center justify-between gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none tabular-nums print:hidden"
         >
-          <span>
-            공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
-          </span>
-          <span>
-            공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
-          </span>
-          <span>
-            단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
-          </span>
-          <span>
-            예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
-          </span>
+          {/* Left: Zoom Controls & Active Paper Spec */}
+          <div className="flex items-center gap-1.5">
+            <button
+              id="editor-zoom-out-btn"
+              type="button"
+              onClick={() => handleAdjustZoom(-10)}
+              disabled={paperLayout.zoom <= MIN_EDITOR_ZOOM}
+              className="w-5 h-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+              title="화면 축소"
+              aria-label="화면 축소"
+            >
+              <ZoomOut className="w-3 h-3" />
+            </button>
+            <button
+              id="editor-zoom-reset-btn"
+              type="button"
+              onClick={() => setPaperLayout((prev) => ({ ...prev, zoom: 100 }))}
+              className="px-1.5 h-5 rounded text-[10.5px] text-[var(--text-secondary)] hover:bg-white/[0.06] transition cursor-pointer"
+              title="100% 기본 배율로 복원"
+            >
+              {paperLayout.zoom}%
+            </button>
+            <button
+              id="editor-zoom-in-btn"
+              type="button"
+              onClick={() => handleAdjustZoom(10)}
+              disabled={paperLayout.zoom >= MAX_EDITOR_ZOOM}
+              className="w-5 h-5 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/[0.06] disabled:opacity-35 transition cursor-pointer"
+              title="화면 확대"
+              aria-label="화면 확대"
+            >
+              <ZoomIn className="w-3 h-3" />
+            </button>
+            {paperLayout.viewMode === 'paper' && (
+              <span className="ml-2 text-[10.5px] text-[var(--text-tertiary)]">
+                {getPaperSizeSpec(paperLayout.paperSize).label} · {paperLayout.orientation === 'landscape' ? '가로' : '세로'}
+              </span>
+            )}
+          </div>
+
+          {/* Right: Live Document Stats */}
+          <div className="flex items-center gap-4">
+            <span>
+              공백 포함 <span className="text-[var(--text-secondary)]/80">{docStats.charWithSpaces.toLocaleString()}자</span>
+            </span>
+            <span>
+              공백 제외 <span className="text-[var(--text-secondary)]/80">{docStats.charWithoutSpaces.toLocaleString()}자</span>
+            </span>
+            <span>
+              단어 수 <span className="text-[var(--text-secondary)]/80">{docStats.wordCount.toLocaleString()}단어</span>
+            </span>
+            <span>
+              예상 읽기 시간 <span className="text-[var(--text-secondary)]/80">약 {docStats.readingMinutes}분</span>
+            </span>
+          </div>
         </footer>
       )}
 

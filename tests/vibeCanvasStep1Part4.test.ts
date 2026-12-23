@@ -13,7 +13,7 @@ test('Vibe Canvas Step 1 Part 4 — Subtle Live Character & Word Counter Footer'
     assert.ok(src.includes('id="vibe-canvas-status-footer"'));
     assert.ok(
       src.includes(
-        'h-6 px-4 border-t border-white/[0.05] flex items-center justify-end gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none'
+        'h-6 px-4 border-t border-white/[0.05] flex items-center justify-between gap-4 text-[11px] font-mono text-[var(--text-tertiary)] select-none'
       )
     );
     assert.ok(src.includes('공백 포함'));

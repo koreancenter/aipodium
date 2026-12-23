@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { TextFloatingBubbleMenu, TextFormatAction } from './TextFloatingBubbleMenu';
 import type { LexicalEditorRef, ActiveEditorFormats } from './LexicalEditorEngine';
+import type { PaperLayoutSettings } from './PaperLayoutConfig';
 import { getTextareaSelectionCoordinates } from '../../utils/caretCoordinates';
 import { getModelDisplayName } from '../../config/models.config';
 import {
@@ -34,6 +35,7 @@ export interface OptimizedEditorProps {
   fontFamily?: string;
   lineHeight?: number;
   canvasWidth?: 'standard' | 'wide' | 'full';
+  paperLayout?: PaperLayoutSettings;
   activeProvider?: 'cloud' | 'local-pc' | 'local-server' | 'webllm';
   localEndpoint?: string;
   selectedModel?: string;
@@ -57,6 +59,7 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
   fontFamily,
   lineHeight,
   canvasWidth = 'standard',
+  paperLayout,
   activeProvider: propActiveProvider,
   localEndpoint: propLocalEndpoint,
   selectedModel: propSelectedModel,
@@ -316,6 +319,7 @@ export const OptimizedEditor: React.FC<OptimizedEditorProps> = memo(({
           fontFamily={fontFamily}
           lineHeight={lineHeight}
           canvasWidth={canvasWidth}
+          paperLayout={paperLayout}
         />
       </React.Suspense>
     );
