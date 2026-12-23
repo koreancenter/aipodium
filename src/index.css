@@ -41,13 +41,14 @@ code::selection,
    Design System CSS Custom Properties: Korean Four Seasons + Cool-Slate Default
    ========================================================================== */
 :root {
-  --z-sticky: 10;
-  --z-dropdown: 20;
-  --z-floating-menu: 30;
-  --z-modal: 40;
-  --z-modal-nested: 41;
-  --z-tooltip: 42;
-  --z-toast: 50;
+  --z-sticky: 20;
+  --z-overlay-drawer: 30;
+  --z-dropdown: 40;
+  --z-floating-menu: 45;
+  --z-modal: 60;
+  --z-modal-nested: 65;
+  --z-tooltip: 70;
+  --z-toast: 80;
   --btn-primary-bg: #F1F5F9;
   --btn-primary-fg: #0F172A;
   --surface-pill: var(--bg-surface);

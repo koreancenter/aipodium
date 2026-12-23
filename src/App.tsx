@@ -230,6 +230,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
+  Pin,
   MessageSquare,
   Bot,
 } from 'lucide-react';
@@ -1608,7 +1609,33 @@ export default function App({ initialAuthPayload }: AppProps = {}) {
       return true;
     }
   });
+  const [isLeftPanelPinned, setIsLeftPanelPinned] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aipodium_left_panel_pinned') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isRightPanelPinned, setIsRightPanelPinned] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('aipodium_right_panel_pinned') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [quickJumpRequest, setQuickJumpRequest] = useState<{ mode: 'line' | 'page'; nonce: number } | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aipodium_left_panel_pinned', String(isLeftPanelPinned));
+    } catch {}
+  }, [isLeftPanelPinned]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('aipodium_right_panel_pinned', String(isRightPanelPinned));
+    } catch {}
+  }, [isRightPanelPinned]);
 
   useEffect(() => {
     try {
@@ -9577,37 +9604,104 @@ ${projectEvents
         </React.Suspense>
       )}
 
-      {/* MAIN AREA: 3-PANE FIXED GOLDEN RATIO LAYOUT WITH COLLAPSIBLE SIDEBARS */}
+      {/* MAIN AREA: 3-PANE OVERLAY-FIRST LAYOUT WITH OPTIONAL PIN-TO-DOCK SIDEBARS */}
       <main ref={mainContainerRef} className={`flex-1 flex items-stretch min-h-0 overflow-hidden relative w-full ${isMobile ? '' : 'h-full'}`}>
 
-        {/* Mobile / Tablet Overlay Backdrop for Left Pane (< lg) */}
-        {isLeftPanelVisible && !isMobile && (
+        {/* Left Chat Overlay Mode: Permanent 40px Left Activity Rail keeps Center Editor width 100% stable */}
+        {!isMobile && !isLeftPanelPinned && (
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 lg:hidden"
-            onClick={() => toggleLeftPanel(false)}
-            aria-hidden="true"
-          />
+            id="chat-activity-rail-placeholder"
+            className="relative w-10 h-full min-h-0 shrink-0 bg-[var(--bg-surface)] season-shell border-r border-white/[0.07] z-20 select-none"
+          >
+            <div
+              id="chat-activity-rail"
+              className="w-10 h-full flex flex-col items-center pt-1.5 pb-3 select-none"
+            >
+              <div className="flex flex-col items-start gap-3 self-start pl-2">
+                <button
+                  type="button"
+                  id="chat-rail-open-btn"
+                  onClick={() => toggleLeftPanel(true)}
+                  className="p-1 rounded-md hover:bg-white/[0.05] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors duration-150 flex items-center justify-center cursor-pointer"
+                  title="대화창 펼치기"
+                  aria-label="대화창 펼치기"
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
-        {/* ==================== LEFT PANE: AI Chat Area ==================== */}
+        {/* ==================== LEFT PANE: AI Chat Area (Overlay by default on z-30; docked when Pinned) ==================== */}
         <aside
+          data-panel-mode={!isMobile && !isLeftPanelPinned ? 'overlay' : 'pinned'}
           style={{
-            width: isMobile ? '100%' : isLeftPanelVisible ? `${panelWidths.chat}px` : '40px',
+            width: isMobile
+              ? '100%'
+              : !isLeftPanelPinned
+              ? `${panelWidths.chat}px`
+              : isLeftPanelVisible
+              ? `${panelWidths.chat}px`
+              : '40px',
             transitionTimingFunction: activeResizer === 'chat' ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
           }}
-          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 relative overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
-            isMobile ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-r-0 ${mobileTab === 'chat' ? '' : '!hidden'} ` : ''
-          }${
-            activeResizer === 'chat'
-              ? 'transition-none'
-              : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-          } z-40 lg:z-10 ${
-            (isLeftPanelVisible || isMobile)
-              ? 'opacity-100 pointer-events-auto border-r border-white/[0.07] lg:border-r-0 fixed lg:relative inset-y-0 left-0 shadow-2xl shadow-black/70 lg:shadow-none'
-              : 'relative bg-[var(--bg-surface)] z-20 select-none'
+          className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
+            isMobile
+              ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-r-0 ${mobileTab === 'chat' ? '' : '!hidden'}`
+              : !isLeftPanelPinned
+              ? `absolute inset-y-0 left-0 z-30 border-r border-white/[0.09] ${
+                  activeResizer === 'chat'
+                    ? 'transition-none'
+                    : 'transition-[transform,opacity] duration-[300ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+                } ${
+                  isLeftPanelVisible
+                    ? 'translate-x-0 opacity-100 pointer-events-auto shadow-[16px_0_40px_-12px_rgba(0,0,0,0.75)]'
+                    : '-translate-x-full opacity-0 pointer-events-none shadow-none'
+                }`
+              : `relative ${
+                  activeResizer === 'chat'
+                    ? 'transition-none'
+                    : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+                } ${
+                  isLeftPanelVisible
+                    ? 'z-10 opacity-100 pointer-events-auto border-r border-white/[0.07]'
+                    : 'z-20 select-none border-r border-white/[0.07]'
+                }`
           }`}
         >
-          {!isMobile && (
+          {/* Overlay Right-Edge Resize Handle */}
+          {!isMobile && !isLeftPanelPinned && isLeftPanelVisible && (
+            <div
+              id="chat-resizer-handle"
+              onMouseDown={handleLeftResizeStart}
+              className="hidden lg:flex absolute top-0 right-0 bottom-0 w-2 z-40 cursor-col-resize items-center justify-center select-none group"
+              title={`드래그하여 대화 패널 너비 조절 (${CHAT_PANEL_MIN_WIDTH}px ~ 520px)`}
+            >
+              <div
+                className={`w-[1px] h-full transition-colors duration-150 ${
+                  activeResizer === 'chat'
+                    ? 'bg-[var(--accent-primary)]'
+                    : 'bg-transparent group-hover:bg-[var(--accent-primary)]/60'
+                }`}
+              />
+              <div
+                className={`absolute top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-1 w-2 h-7 rounded-full border transition-all duration-150 pointer-events-none ${
+                  activeResizer === 'chat'
+                    ? 'opacity-100 bg-[var(--accent-primary)] border-[var(--accent-primary)] scale-110'
+                    : 'opacity-0 group-hover:opacity-100 bg-[var(--bg-elevated)] border-white/[0.14]'
+                }`}
+              >
+                <div
+                  className={`w-0.5 h-2 rounded-full transition-colors ${
+                    activeResizer === 'chat' ? 'bg-[var(--bg-main)]' : 'bg-[var(--text-muted)] group-hover:bg-[var(--accent-primary)]'
+                  }`}
+                />
+              </div>
+            </div>
+          )}
+
+          {!isMobile && isLeftPanelPinned && (
             <div
               id="chat-activity-rail"
               aria-hidden={isLeftPanelVisible}
@@ -9666,6 +9760,23 @@ ${projectEvents
                   >
                     <PanelLeftClose className="w-4 h-4" />
                   </button>
+                  {!isMobile && (
+                    <button
+                      type="button"
+                      id="left-drawer-pin-btn"
+                      onClick={() => setIsLeftPanelPinned((prev) => !prev)}
+                      className={`p-1 rounded-md hover:bg-white/[0.05] transition-colors duration-150 flex items-center justify-center shrink-0 cursor-pointer ${
+                        isLeftPanelPinned
+                          ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                      }`}
+                      title={isLeftPanelPinned ? '오버레이 모드로 전환' : '화면에 고정'}
+                      aria-label={isLeftPanelPinned ? '오버레이 모드로 전환' : '화면에 고정'}
+                      aria-pressed={isLeftPanelPinned}
+                    >
+                      <Pin className={`w-3.5 h-3.5 transition-transform ${isLeftPanelPinned ? 'rotate-0' : 'rotate-45 opacity-75'}`} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     id="project-drawer-header-toggle-btn"
@@ -10034,8 +10145,8 @@ ${projectEvents
           </div>
         </aside>
 
-        {/* ==================== RESIZE HANDLE: ChatPanel <-> UnifiedEditor ==================== */}
-        {isLeftPanelVisible && !isMobile && (
+        {/* ==================== RESIZE HANDLE: ChatPanel <-> UnifiedEditor (Pinned mode) ==================== */}
+        {isLeftPanelVisible && isLeftPanelPinned && !isMobile && (
           <div
             id="chat-resizer-handle"
             onMouseDown={handleLeftResizeStart}
@@ -10646,8 +10757,8 @@ ${projectEvents
               </div>
         </section>
 
-        {/* ==================== RESIZE HANDLE: UnifiedEditor <-> WorkspaceDrawer ==================== */}
-        {isRightPanelVisible && !isMobile && (
+        {/* ==================== RESIZE HANDLE: UnifiedEditor <-> WorkspaceDrawer (Pinned mode) ==================== */}
+        {isRightPanelVisible && isRightPanelPinned && !isMobile && (
           <div
             id="explorer-resizer-handle"
             onMouseDown={handleRightResizeStart}
@@ -10705,6 +10816,9 @@ ${projectEvents
             width={panelWidths.explorer}
             isMobile={isMobile}
             isResizing={activeResizer === 'explorer'}
+            isPinned={isRightPanelPinned}
+            onTogglePin={() => setIsRightPanelPinned((prev) => !prev)}
+            onResizeStart={handleRightResizeStart}
             className={
               isMobile
                 ? (mobileTab === 'explorer' ? '' : '!hidden')

@@ -28,7 +28,8 @@ import {
   X,
   FileText,
   FolderTree,
-  MoreHorizontal
+  MoreHorizontal,
+  Pin
 } from 'lucide-react';
 import type { ChatSession } from '../../types';
 import type { GoogleUserProfile } from '../../services/googleDriveService';
@@ -105,6 +106,9 @@ export interface WorkspaceDrawerProps {
   onOpenDriftModal?: () => void;
   isOpen: boolean;
   onToggleOpen: () => void;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
+  onResizeStart?: (e: React.MouseEvent) => void;
   width?: number;
   isMobile?: boolean;
   isResizing?: boolean;
@@ -151,6 +155,9 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
   onOpenDriftModal,
   isOpen,
   onToggleOpen,
+  isPinned = false,
+  onTogglePin,
+  onResizeStart,
   width = 240,
   isMobile = false,
   isResizing = false,
@@ -335,32 +342,62 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
 
   return (
     <>
-      {/* Mobile / Tablet Overlay Backdrop for Right Pane (< lg) */}
-      {isOpen && !isMobile && (
+      {/* Explorer Overlay Mode: Permanent 40px Right Activity Rail keeps Center Editor width 100% stable */}
+      {!isMobile && !isPinned && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 lg:hidden"
-          onClick={onToggleOpen}
-          aria-hidden="true"
-        />
+          id="workspace-activity-rail-placeholder"
+          className="relative w-10 h-full min-h-0 shrink-0 bg-[var(--bg-surface)] season-shell border-l border-white/[0.07] z-20 select-none"
+        >
+          <button
+            type="button"
+            id="workspace-drawer-rail-open-btn"
+            onClick={onToggleOpen}
+            className="absolute top-1.5 right-2 z-30 w-6 h-6 rounded hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition flex items-center justify-center cursor-pointer"
+            title={isOpen ? t.collapse : t.expand}
+            aria-label={isOpen ? t.collapse : t.expand}
+          >
+            <PanelRightOpen className="w-4 h-4" />
+          </button>
+          <WorkspaceActivityRail onOpen={onToggleOpen} className="!pt-10" />
+        </div>
       )}
 
-      {/* Explorer Drawer Container */}
+      {/* Explorer Drawer Container (Overlay by default on z-30; docked flex pane when Pinned) */}
       <aside
+        data-panel-mode={!isMobile && !isPinned ? 'overlay' : 'pinned'}
         style={{
-          width: isMobile ? '100%' : isOpen ? `${width}px` : '40px',
+          width: isMobile
+            ? '100%'
+            : !isPinned
+            ? `${width}px`
+            : isOpen
+            ? `${width}px`
+            : '40px',
           transitionTimingFunction: isResizing ? undefined : 'cubic-bezier(0.16, 1, 0.3, 1)',
         }}
-        className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 relative overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
-          isMobile ? '!relative !w-full !max-w-none !flex-1 !shrink !shadow-none !border-l-0 ' : ''
-        }${
-          isResizing
-            ? 'transition-none'
-            : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
-        } z-40 lg:z-10 ${
-          isOpen
-            ? 'opacity-100 pointer-events-auto border-l border-white/[0.07] lg:border-l-0 fixed lg:relative inset-y-0 right-0 shadow-2xl shadow-black/80 lg:shadow-none'
-            : 'relative bg-[var(--bg-surface)] border-l border-white/[0.07] lg:border-l-0 z-20 select-none'
-        } ${className}`}
+        className={`h-full min-h-0 flex flex-col bg-[var(--bg-surface)] season-shell shrink-0 overflow-hidden max-w-[calc(100vw-32px)] sm:max-w-none ${
+          isMobile
+            ? `!relative !w-full !max-w-none !flex-1 !shrink !inset-auto !shadow-none !border-l-0 ${className}`
+            : !isPinned
+            ? `absolute inset-y-0 right-0 z-30 border-l border-white/[0.09] ${
+                isResizing
+                  ? 'transition-none'
+                  : 'transition-[transform,opacity] duration-[300ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+              } ${
+                isOpen
+                  ? 'translate-x-0 opacity-100 pointer-events-auto shadow-[-16px_0_40px_-12px_rgba(0,0,0,0.75)]'
+                  : 'translate-x-full opacity-0 pointer-events-none shadow-none'
+              } ${className}`
+            : `relative ${
+                isResizing
+                  ? 'transition-none'
+                  : 'transition-[width] duration-[350ms] ease-[cubic-bezier(0.16,1,0.3,1)]'
+              } ${
+                isOpen
+                  ? 'z-10 opacity-100 pointer-events-auto border-l border-white/[0.07]'
+                  : 'z-20 select-none border-l border-white/[0.07]'
+              } ${className}`
+        }`}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {
             e.preventDefault();
@@ -374,6 +411,37 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
           }
         }}
       >
+        {/* Overlay Left-Edge Resize Handle */}
+        {!isMobile && !isPinned && isOpen && onResizeStart && (
+          <div
+            id="explorer-resizer-handle"
+            onMouseDown={onResizeStart}
+            className="hidden lg:flex absolute top-0 left-0 bottom-0 w-2 z-40 cursor-col-resize items-center justify-center select-none group"
+            title="드래그하여 파일 탐색기 너비 조절"
+          >
+            <div
+              className={`w-[1px] h-full transition-colors duration-150 ${
+                isResizing
+                  ? 'bg-[var(--accent-primary)]'
+                  : 'bg-transparent group-hover:bg-[var(--accent-primary)]/60'
+              }`}
+            />
+            <div
+              className={`absolute top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-1 w-2 h-7 rounded-full border transition-all duration-150 pointer-events-none ${
+                isResizing
+                  ? 'opacity-100 bg-[var(--accent-primary)] border-[var(--accent-primary)] scale-110'
+                  : 'opacity-0 group-hover:opacity-100 bg-[var(--bg-elevated)] border-white/[0.14]'
+              }`}
+            >
+              <div
+                className={`w-0.5 h-2 rounded-full transition-colors ${
+                  isResizing ? 'bg-[var(--bg-main)]' : 'bg-[var(--text-muted)] group-hover:bg-[var(--accent-primary)]'
+                }`}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Persistent toggle: same top-right slot in both open and collapsed states */}
         {!isMobile && (
           <button
@@ -392,8 +460,8 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
           </button>
         )}
 
-        {/* Collapsed 40px Activity Rail Layer */}
-        {!isMobile && (
+        {/* Collapsed 40px Activity Rail Layer (Pinned mode only) */}
+        {!isMobile && isPinned && (
           <div
             aria-hidden={isOpen}
             style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
@@ -428,6 +496,25 @@ export const WorkspaceDrawer: React.FC<WorkspaceDrawerProps> = ({
                 {t.shortTitle}
               </span>
               <div className="flex items-center gap-0.5 shrink-0">
+                {/* [Pin / Overlay Mode Toggle] */}
+                {!isMobile && onTogglePin && (
+                  <button
+                    type="button"
+                    id="workspace-drawer-pin-btn"
+                    onClick={onTogglePin}
+                    className={`p-1 rounded transition cursor-pointer ${
+                      isPinned
+                        ? 'bg-white/[0.08] text-[var(--accent-primary)]'
+                        : 'hover:bg-white/[0.06] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                    }`}
+                    title={isPinned ? '오버레이 모드로 전환' : '화면에 고정'}
+                    aria-label={isPinned ? '오버레이 모드로 전환' : '화면에 고정'}
+                    aria-pressed={isPinned}
+                  >
+                    <Pin className={`w-3.5 h-3.5 transition-transform ${isPinned ? 'rotate-0' : 'rotate-45 opacity-75'}`} />
+                  </button>
+                )}
+
                 {/* [+ New File] */}
                 <button
                   type="button"
